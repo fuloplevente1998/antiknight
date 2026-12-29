@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 720" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" fill="#2b2118">
+<rect width="1600" height="720" fill="#fbf6ec"/>
+<text x="60" y="28" font-size="19" font-weight="bold">1. pálya, z = −15…85 m: oldalnézet (méretarányos)</text>
+<line x1="60" y1="60" x2="60" y2="315" stroke="#d9cdb8" stroke-width="1"/>
+<text x="60" y="332" text-anchor="middle" font-size="11">−15</text>
+<line x1="120" y1="60" x2="120" y2="315" stroke="#d9cdb8" stroke-width="1"/>
+<text x="120" y="332" text-anchor="middle" font-size="11">−11</text>
+<line x1="180" y1="60" x2="180" y2="315" stroke="#d9cdb8" stroke-width="1"/>
+<text x="180" y="332" text-anchor="middle" font-size="11">−7</text>
+<line x1="240" y1="60" x2="240" y2="315" stroke="#d9cdb8" stroke-width="1"/>
+<text x="240" y="332" text-anchor="middle" font-size="11">−3</text>
+<line x1="300" y1="60" x2="300" y2="315" stroke="#d9cdb8" stroke-width="1"/>
+<text x="300" y="332" text-anchor="middle" font-size="11">1</text>
+<line x1="360" y1="60" x2="360" y2="315" stroke="#d9cdb8" stroke-width="1"/>
+<text x="360" y="332" text-anchor="middle" font-size="11">5</text>
+<line x1="420" y1="60" x2="420" y2="315" stroke="#d9cdb8" stroke-width="1"/>
+<text x="420" y="332" text-anchor="middle" font-size="11">9</text>
+<line x1="480" y1="60" x2="480" y2="315" stroke="#d9cdb8" stroke-width="1"/>
+<text x="480" y="332" text-anchor="middle" font-size="11">13</text>
+<line x1="540" y1="60" x2="540" y2="315" stroke="#d9cdb8" stroke-width="1"/>
+<text x="540" y="332" text-anchor="middle" font-size="11">17</text>
+<line x1="600" y1="60" x2="600" y2="315" stroke="#d9cdb8" stroke-width="1"/>
+<text x="600" y="332" text-anchor="middle" font-size="11">21</text>
+<line x1="660" y1="60" x2="660" y2="315" stroke="#d9cdb8" stroke-width="1"/>
+<text x="660" y="332" text-anchor="middle" font-size="11">25</text>
+<line x1="720" y1="60" x2="720" y2="315" stroke="#d9cdb8" stroke-width="1"/>
+<text x="720" y="332" text-anchor="middle" font-size="11">29</text>
+<line x1="780" y1="60" x2="780" y2="315" stroke="#d9cdb8" stroke-width="1"/>
+<text x="780" y="332" text-anchor="middle" font-size="11">33</text>
+<line x1="840" y1="60" x2="840" y2="315" stroke="#d9cdb8" stroke-width="1"/>
+<text x="840" y="332" text-anchor="middle" font-size="11">37</text>
+<line x1="900" y1="60" x2="900" y2="315" stroke="#d9cdb8" stroke-width="1"/>
+<text x="900" y="332" text-anchor="middle" font-size="11">41</text>
+<line x1="960" y1="60" x2="960" y2="315" stroke="#d9cdb8" stroke-width="1"/>
+<text x="960" y="332" text-anchor="middle" font-size="11">45</text>
+<line x1="1020" y1="60" x2="1020" y2="315" stroke="#d9cdb8" stroke-width="1"/>
+<text x="1020" y="332" text-anchor="middle" font-size="11">49</text>
+<line x1="1080" y1="60" x2="1080" y2="315" stroke="#d9cdb8" stroke-width="1"/>
+<text x="1080" y="332" text-anchor="middle" font-size="11">53</text>
+<line x1="1140" y1="60" x2="1140" y2="315" stroke="#d9cdb8" stroke-width="1"/>
+<text x="1140" y="332" text-anchor="middle" font-size="11">57</text>
+<line x1="1200" y1="60" x2="1200" y2="315" stroke="#d9cdb8" stroke-width="1"/>
+<text x="1200" y="332" text-anchor="middle" font-size="11">61</text>
+<line x1="1260" y1="60" x2="1260" y2="315" stroke="#d9cdb8" stroke-width="1"/>
+<text x="1260" y="332" text-anchor="middle" font-size="11">65</text>
+<line x1="1320" y1="60" x2="1320" y2="315" stroke="#d9cdb8" stroke-width="1"/>
+<text x="1320" y="332" text-anchor="middle" font-size="11">69</text>
+<line x1="1380" y1="60" x2="1380" y2="315" stroke="#d9cdb8" stroke-width="1"/>
+<text x="1380" y="332" text-anchor="middle" font-size="11">73</text>
+<line x1="1440" y1="60" x2="1440" y2="315" stroke="#d9cdb8" stroke-width="1"/>
+<text x="1440" y="332" text-anchor="middle" font-size="11">77</text>
+<line x1="1500" y1="60" x2="1500" y2="315" stroke="#d9cdb8" stroke-width="1"/>
+<text x="1500" y="332" text-anchor="middle" font-size="11">81</text>
+<line x1="1560" y1="60" x2="1560" y2="315" stroke="#d9cdb8" stroke-width="1"/>
+<text x="1560" y="332" text-anchor="middle" font-size="11">85</text>
+<text x="60" y="350" font-size="11">z (m), 4 m-es rács, 25 modul</text>
+<polygon points="60,250 420,250 420,296.8 60,296.8" fill="#d9b48a" stroke="#6b4c34"/>
+<polygon points="420,232.0 480,232.0 480,278.8 420,278.8" fill="#d9b48a" stroke="#6b4c34"/>
+<polygon points="480,214.0 720,214.0 720,260.8 480,260.8" fill="#d9b48a" stroke="#6b4c34"/>
+<polygon points="720,214.0 900,250 900,296.8 720,260.8" fill="#c99a6b" stroke="#6b4c34"/>
+<polygon points="900,250 1020,250 1020,296.8 900,296.8" fill="#d9b48a" stroke="#6b4c34"/>
+<polygon points="1080,250 1200,250 1200,296.8 1080,296.8" fill="#d9b48a" stroke="#6b4c34"/>
+<polygon points="1200,250 1320,274.0 1320,320.8 1200,296.8" fill="#c99a6b" stroke="#6b4c34"/>
+<polygon points="1320,274.0 1440,274.0 1440,320.8 1320,320.8" fill="#d9b48a" stroke="#6b4c34"/>
+<polygon points="1440,274.0 1560,250 1560,296.8 1440,320.8" fill="#c99a6b" stroke="#6b4c34"/>
+<rect x="231.75" y="239.5" width="16.499999999999993" height="10.5" fill="#8f6a4e" stroke="#2b2118"/>
+<text x="240" y="233.5" text-anchor="middle" fill="#2b2118">gát 0,7</text>
+<rect x="1366.5" y="263.5" width="27.00000000000017" height="10.500000000000002" fill="#8f6a4e" stroke="#2b2118"/>
+<text x="1386.0" y="257.5" text-anchor="middle" fill="#2b2118">tömb 0,7</text>
+<path d="M648.75,214.0 l2.8125,-10.5 l2.8125,10.5 M654.375,214.0 l2.8125,-10.5 l2.8125,10.5 M660.0,214.0 l2.8125,-10.5 l2.8125,10.5 M665.625,214.0 l2.8125,-10.5 l2.8125,10.5" fill="#777" stroke="#333"/>
+<text x="660" y="197.5" text-anchor="middle" fill="#2b2118">tüske</text>
+<rect x="130.05" y="223.0" width="9.9" height="27.0" rx="6" fill="#25252b"/>
+<text x="135" y="217.0" text-anchor="middle" fill="#2b2118">hős</text>
+<rect x="385.05" y="223.0" width="9.9" height="27.0" rx="6" fill="#2450a0"/>
+<text x="390" y="217.0" text-anchor="middle" fill="#2b2118">őr</text>
+<rect x="565.05" y="187.0" width="9.9" height="27.0" rx="6" fill="#2f7a50"/>
+<text x="570" y="181.0" text-anchor="middle" fill="#2b2118">felderítő</text>
+<rect x="1330.05" y="247.0" width="9.9" height="27.0" rx="6" fill="#2450a0"/>
+<text x="1335" y="241.0" text-anchor="middle" fill="#2b2118">őr</text>
+<rect x="1510.05" y="232.0" width="9.9" height="27.0" rx="6" fill="#7fae93"/>
+<text x="1515" y="226.0" text-anchor="middle" fill="#2b2118">felderítő*</text>
+<line x1="945" y1="250" x2="945" y2="205" stroke="#333" stroke-width="2"/><polygon points="945,205 969.0,212.5 945,220" fill="#b3151f"/>
+<text x="945" y="199.0" text-anchor="middle" fill="#2b2118">ellenőrzőpont</text>
+<text x="1050" y="274.0" text-anchor="middle" fill="#2b2118">rés</text>
+<text x="1050" y="289.0" text-anchor="middle" fill="#2b2118">4 m</text>
+<text x="120" y="274.0" text-anchor="middle" fill="#2b2118">0 m</text>
+<text x="450" y="259.0" text-anchor="middle" fill="#2b2118">+1,2</text>
+<text x="585" y="238.0" text-anchor="middle" fill="#2b2118">+2,4 m</text>
+<text x="810" y="256.0" text-anchor="middle" fill="#2b2118">lejtő 20%</text>
+<text x="960" y="274.0" text-anchor="middle" fill="#2b2118">0 m</text>
+<text x="1140" y="274.0" text-anchor="middle" fill="#2b2118">0 m</text>
+<text x="1260" y="289.0" text-anchor="middle" fill="#2b2118">lejtő</text>
+<text x="1413.0" y="304.0" text-anchor="middle" fill="#2b2118">−1,6 m</text>
+<text x="1494.0" y="293.5" text-anchor="middle" fill="#2b2118">emelkedő</text>
+<polyline points="195.0,250.0 196.8,248.0 198.6,246.1 200.4,244.2 202.2,242.4 204.0,240.6 205.8,238.9 207.6,237.1 209.4,235.5 211.2,233.8 213.0,232.2 214.8,230.7 216.6,229.2 218.4,227.7 220.2,226.3 222.0,224.9 223.8,223.6 225.6,222.2 227.4,221.0 229.2,219.8 231.0,218.6 232.8,217.4 234.6,216.3 236.4,215.3 238.2,214.2 240.0,213.3 241.8,212.3 243.6,211.4 245.4,210.6 247.2,209.8 249.0,209.0 250.8,208.3 252.6,207.6 254.4,206.9 256.2,206.3 258.0,205.7 259.8,205.2 261.6,204.7 263.4,204.3 265.2,203.8 267.0,203.5 268.8,203.2 270.6,202.9 272.4,202.6 274.2,202.4 276.0,202.3 277.8,202.1 279.6,202.1 281.4,202.0 283.2,202.0 285.0,202.1 286.8,202.1 288.6,202.3 290.4,202.4 292.2,202.6 294.0,202.9 295.8,203.2 297.6,203.5 299.4,203.9 301.2,204.3 303.0,204.7 304.8,205.2 306.6,205.7 308.4,206.3 310.2,206.9 312.0,207.6 313.8,208.3 315.6,209.0 317.4,209.8 319.2,210.6 321.0,211.5 322.8,212.4 324.6,213.3 326.4,214.3 328.2,215.3 330.0,216.4 331.8,217.5 333.6,218.6 335.4,219.8 337.2,221.0 339.0,222.3 340.8,223.6 342.6,225.0 344.4,226.3 346.2,227.8 348.0,229.2 349.8,230.8 351.6,232.3 353.4,233.9 355.2,235.5 357.0,237.2 358.8,238.9 360.6,240.7 362.4,242.5 364.2,244.3 366.0,246.2 367.8,248.1" fill="none" stroke="#b3151f" stroke-width="1.6" stroke-dasharray="5 4"/>
+<polyline points="360.0,250.0 361.8,248.0 363.6,246.1 365.4,244.2 367.2,242.4 369.0,240.6 370.8,238.9 372.6,237.1 374.4,235.5 376.2,233.8 378.0,232.2 379.8,230.7 381.6,229.2 383.4,227.7 385.2,226.3 387.0,224.9 388.8,223.6 390.6,222.2 392.4,221.0 394.2,219.8 396.0,218.6 397.8,217.4 399.6,216.3 401.4,215.3 403.2,214.2 405.0,213.3 406.8,212.3 408.6,211.4 410.4,210.6 412.2,209.8 414.0,209.0 415.8,208.3 417.6,207.6 419.4,206.9 421.2,206.3 423.0,205.7 424.8,205.2 426.6,204.7 428.4,204.3 430.2,203.8 432.0,203.5 433.8,203.2 435.6,202.9 437.4,202.6 439.2,202.4 441.0,202.3 442.8,202.1 444.6,202.1 446.4,202.0 448.2,202.0 450.0,202.1 451.8,202.1 453.6,202.3 455.4,202.4 457.2,202.6 459.0,202.9 460.8,203.2 462.6,203.5 464.4,203.9 466.2,204.3 468.0,204.7 469.8,205.2 471.6,205.7 473.4,206.3 475.2,206.9 477.0,207.6 478.8,208.3 480.6,209.0 482.4,209.8 484.2,210.6 486.0,211.5 487.8,212.4 489.6,213.3" fill="none" stroke="#b3151f" stroke-width="1.6" stroke-dasharray="5 4"/>
+<polyline points="600.0,214.0 601.8,212.0 603.6,210.1 605.4,208.2 607.2,206.4 609.0,204.6 610.8,202.9 612.6,201.1 614.4,199.5 616.2,197.8 618.0,196.2 619.8,194.7 621.6,193.2 623.4,191.7 625.2,190.3 627.0,188.9 628.8,187.6 630.6,186.2 632.4,185.0 634.2,183.8 636.0,182.6 637.8,181.4 639.6,180.3 641.4,179.3 643.2,178.2 645.0,177.3 646.8,176.3 648.6,175.4 650.4,174.6 652.2,173.8 654.0,173.0 655.8,172.3 657.6,171.6 659.4,170.9 661.2,170.3 663.0,169.7 664.8,169.2 666.6,168.7 668.4,168.3 670.2,167.8 672.0,167.5 673.8,167.2 675.6,166.9 677.4,166.6 679.2,166.4 681.0,166.3 682.8,166.1 684.6,166.1 686.4,166.0 688.2,166.0 690.0,166.1 691.8,166.1 693.6,166.3 695.4,166.4 697.2,166.6 699.0,166.9 700.8,167.2 702.6,167.5 704.4,167.9 706.2,168.3 708.0,168.7 709.8,169.2 711.6,169.7 713.4,170.3 715.2,170.9 717.0,171.6 718.8,172.3 720.6,173.0 722.4,173.8 724.2,174.6 726.0,175.5 727.8,176.4 729.6,177.3 731.4,178.3 733.2,179.3 735.0,180.4 736.8,181.5 738.6,182.6 740.4,183.8 742.2,185.0 744.0,186.3 745.8,187.6 747.6,189.0 749.4,190.3 751.2,191.8 753.0,193.2 754.8,194.8 756.6,196.3 758.4,197.9 760.2,199.5 762.0,201.2 763.8,202.9 765.6,204.7 767.4,206.5 769.2,208.3 771.0,210.2 772.8,212.1 774.6,214.1 776.4,216.1 778.2,218.1 780.0,220.2 781.8,222.3 783.6,224.5 785.4,226.7" fill="none" stroke="#b3151f" stroke-width="1.6" stroke-dasharray="5 4"/>
+<polyline points="997.5,250.0 999.3,248.0 1001.1,246.1 1002.9,244.2 1004.7,242.4 1006.5,240.6 1008.3,238.9 1010.1,237.1 1011.9,235.5 1013.7,233.8 1015.5,232.2 1017.3,230.7 1019.1,229.2 1020.9,227.7 1022.7,226.3 1024.5,224.9 1026.3,223.6 1028.1,222.2 1029.9,221.0 1031.7,219.8 1033.5,218.6 1035.3,217.4 1037.1,216.3 1038.9,215.3 1040.7,214.2 1042.5,213.3 1044.3,212.3 1046.1,211.4 1047.9,210.6 1049.7,209.8 1051.5,209.0 1053.3,208.3 1055.1,207.6 1056.9,206.9 1058.7,206.3 1060.5,205.7 1062.3,205.2 1064.1,204.7 1065.9,204.3 1067.7,203.8 1069.5,203.5 1071.3,203.2 1073.1,202.9 1074.9,202.6 1076.7,202.4 1078.5,202.3 1080.3,202.1 1082.1,202.1 1083.9,202.0 1085.7,202.0 1087.5,202.1 1089.3,202.1 1091.1,202.3 1092.9,202.4 1094.7,202.6 1096.5,202.9 1098.3,203.2 1100.1,203.5 1101.9,203.9 1103.7,204.3 1105.5,204.7 1107.3,205.2 1109.1,205.7 1110.9,206.3 1112.7,206.9 1114.5,207.6 1116.3,208.3 1118.1,209.0 1119.9,209.8 1121.7,210.6 1123.5,211.5 1125.3,212.4 1127.1,213.3 1128.9,214.3 1130.7,215.3 1132.5,216.4 1134.3,217.5 1136.1,218.6 1137.9,219.8 1139.7,221.0 1141.5,222.3 1143.3,223.6 1145.1,225.0 1146.9,226.3 1148.7,227.8 1150.5,229.2 1152.3,230.8 1154.1,232.3 1155.9,233.9 1157.7,235.5 1159.5,237.2 1161.3,238.9 1163.1,240.7 1164.9,242.5 1166.7,244.3 1168.5,246.2 1170.3,248.1" fill="none" stroke="#b3151f" stroke-width="1.6" stroke-dasharray="5 4"/>
+<polyline points="1305.0,271.0 1306.8,269.0 1308.6,267.1 1310.4,265.2 1312.2,263.4 1314.0,261.6 1315.8,259.9 1317.6,258.1 1319.4,256.5 1321.2,254.8 1323.0,253.2 1324.8,251.7 1326.6,250.2 1328.4,248.7 1330.2,247.3 1332.0,245.9 1333.8,244.6 1335.6,243.2 1337.4,242.0 1339.2,240.8 1341.0,239.6 1342.8,238.4 1344.6,237.3 1346.4,236.3 1348.2,235.2 1350.0,234.3 1351.8,233.3 1353.6,232.4 1355.4,231.6 1357.2,230.8 1359.0,230.0 1360.8,229.3 1362.6,228.6 1364.4,227.9 1366.2,227.3 1368.0,226.7 1369.8,226.2 1371.6,225.7 1373.4,225.3 1375.2,224.8 1377.0,224.5 1378.8,224.2 1380.6,223.9 1382.4,223.6 1384.2,223.4 1386.0,223.3 1387.8,223.1 1389.6,223.1 1391.4,223.0 1393.2,223.0 1395.0,223.1 1396.8,223.1 1398.6,223.3 1400.4,223.4 1402.2,223.6 1404.0,223.9 1405.8,224.2 1407.6,224.5 1409.4,224.9 1411.2,225.3 1413.0,225.7 1414.8,226.2 1416.6,226.7 1418.4,227.3 1420.2,227.9 1422.0,228.6 1423.8,229.3 1425.6,230.0 1427.4,230.8 1429.2,231.6 1431.0,232.5 1432.8,233.4 1434.6,234.3 1436.4,235.3 1438.2,236.3 1440.0,237.4 1441.8,238.5 1443.6,239.6 1445.4,240.8 1447.2,242.0 1449.0,243.3 1450.8,244.6 1452.6,246.0 1454.4,247.3 1456.2,248.8 1458.0,250.2 1459.8,251.8 1461.6,253.3 1463.4,254.9 1465.2,256.5 1467.0,258.2 1468.8,259.9 1470.6,261.7 1472.4,263.5 1474.2,265.3" fill="none" stroke="#b3151f" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="1560" y="350" text-anchor="end" font-size="12" fill="#b3151f">szaggatott: számított ugrásív 7,2 m/s-nál, a talpon mérve</text>
+<text x="60" y="395" font-size="19" font-weight="bold">Felülnézet (a szakasz modulsorai)</text>
+<rect x="60" y="481.0" width="360" height="78.0" fill="#ead9b4" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="60" y="451.0" width="60" height="29.999999999999993" fill="#cfa679" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="120" y="451.0" width="60" height="29.999999999999993" fill="#cfa679" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="180" y="451.0" width="60" height="29.999999999999993" fill="#cfa679" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="240" y="451.0" width="60" height="29.999999999999993" fill="#cfa679" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="300" y="451.0" width="60" height="29.999999999999993" fill="#cfa679" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="360" y="451.0" width="60" height="29.999999999999993" fill="#cfa679" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="420" y="481.0" width="60" height="78.0" fill="#ead9b4" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="420" y="451.0" width="60" height="29.999999999999993" fill="#cfa679" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="480" y="481.0" width="240" height="78.0" fill="#ead9b4" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="480" y="451.0" width="60" height="29.999999999999993" fill="#cfa679" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="540" y="451.0" width="60" height="29.999999999999993" fill="#cfa679" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="600" y="451.0" width="60" height="29.999999999999993" fill="#cfa679" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="660" y="451.0" width="60" height="29.999999999999993" fill="#cfa679" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="720" y="481.0" width="180" height="78.0" fill="#dcbf94" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="720" y="451.0" width="60" height="29.999999999999993" fill="#b98a5c" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="780" y="451.0" width="60" height="29.999999999999993" fill="#b98a5c" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="840" y="451.0" width="60" height="29.999999999999993" fill="#b98a5c" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="900" y="481.0" width="120" height="78.0" fill="#ead9b4" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="900" y="451.0" width="60" height="29.999999999999993" fill="#cfa679" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="960" y="451.0" width="60" height="29.999999999999993" fill="#cfa679" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="1080" y="481.0" width="120" height="78.0" fill="#ead9b4" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="1080" y="451.0" width="60" height="29.999999999999993" fill="#cfa679" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="1140" y="451.0" width="60" height="29.999999999999993" fill="#cfa679" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="1200" y="481.0" width="120" height="78.0" fill="#dcbf94" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="1200" y="451.0" width="60" height="29.999999999999993" fill="#b98a5c" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="1260" y="451.0" width="60" height="29.999999999999993" fill="#b98a5c" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="1320" y="481.0" width="120" height="78.0" fill="#ead9b4" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="1320" y="451.0" width="60" height="29.999999999999993" fill="#cfa679" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="1380" y="451.0" width="60" height="29.999999999999993" fill="#cfa679" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="1440" y="481.0" width="120" height="78.0" fill="#dcbf94" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="1440" y="451.0" width="60" height="29.999999999999993" fill="#b98a5c" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="1500" y="451.0" width="60" height="29.999999999999993" fill="#b98a5c" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="60" y="421.0" width="60" height="30.0" fill="#a57c57" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="120" y="421.0" width="60" height="30.0" fill="#a57c57" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="180" y="421.0" width="60" height="30.0" fill="#a57c57" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="240" y="421.0" width="60" height="30.0" fill="#a57c57" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="300" y="421.0" width="60" height="30.0" fill="#a57c57" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="360" y="421.0" width="60" height="30.0" fill="#a57c57" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="480" y="421.0" width="60" height="30.0" fill="#a57c57" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="540" y="421.0" width="60" height="30.0" fill="#a57c57" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="600" y="421.0" width="60" height="30.0" fill="#a57c57" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="660" y="421.0" width="60" height="30.0" fill="#a57c57" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="900" y="421.0" width="60" height="30.0" fill="#a57c57" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="960" y="421.0" width="60" height="30.0" fill="#a57c57" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="1080" y="421.0" width="60" height="30.0" fill="#a57c57" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="1140" y="421.0" width="60" height="30.0" fill="#a57c57" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="1320" y="421.0" width="60" height="30.0" fill="#a57c57" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="1380" y="421.0" width="60" height="30.0" fill="#a57c57" stroke="#6b4c34" stroke-width=".7"/>
+<circle cx="150" cy="466.0" r="9" fill="#e0a030" stroke="#333"/>
+<circle cx="270" cy="466.0" r="9" fill="#e0a030" stroke="#333"/>
+<circle cx="390" cy="466.0" r="9" fill="#e0a030" stroke="#333"/>
+<circle cx="540" cy="466.0" r="9" fill="#e0a030" stroke="#333"/>
+<circle cx="660" cy="466.0" r="9" fill="#e0a030" stroke="#333"/>
+<circle cx="930" cy="466.0" r="9" fill="#e0a030" stroke="#333"/>
+<circle cx="1140" cy="466.0" r="9" fill="#e0a030" stroke="#333"/>
+<circle cx="1410" cy="466.0" r="9" fill="#e0a030" stroke="#333"/>
+<circle cx="750" cy="463.0" r="10" fill="#5e7a2a" stroke="#333"/>
+<circle cx="810" cy="463.0" r="10" fill="#5e7a2a" stroke="#333"/>
+<circle cx="870" cy="463.0" r="10" fill="#5e7a2a" stroke="#333"/>
+<circle cx="1230" cy="463.0" r="10" fill="#5e7a2a" stroke="#333"/>
+<circle cx="1290" cy="463.0" r="10" fill="#5e7a2a" stroke="#333"/>
+<circle cx="1470" cy="463.0" r="10" fill="#5e7a2a" stroke="#333"/>
+<circle cx="1530" cy="463.0" r="10" fill="#5e7a2a" stroke="#333"/>
+<rect x="231.75" y="484.0" width="16.499999999999993" height="72.0" fill="#8f6a4e" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="648.75" y="490" width="22.5" height="60" fill="#999" stroke="#6b4c34" stroke-width=".7"/>
+<rect x="1366.5" y="484.0" width="27.00000000000017" height="72.0" fill="#8f6a4e" stroke="#6b4c34" stroke-width=".7"/>
+<circle cx="135" cy="520" r="8.25" fill="#25252b"/>
+<circle cx="390" cy="520" r="8.25" fill="#2450a0"/>
+<circle cx="570" cy="520" r="8.25" fill="#2f7a50"/>
+<circle cx="1335" cy="520" r="8.25" fill="#2450a0"/>
+<circle cx="1515" cy="520" r="8.25" fill="#7fae93"/>
+<line x1="60" y1="556.75" x2="1560" y2="556.75" stroke="#b3151f" stroke-dasharray="3 4"/>
+<line x1="60" y1="483.25" x2="1560" y2="483.25" stroke="#b3151f" stroke-dasharray="3 4"/>
+<text x="52" y="439.0" text-anchor="end" font-size="11">+X</text><text x="52" y="556.0" text-anchor="end" font-size="11">−X</text>
+<text x="60" y="610">Világos sáv: járósík, 5,2 m (sötétebb: lejtő). Pontozott piros vonal: a láthatatlan oldalfal belső lapja, x = ±2,45 m.</text>
+<text x="60" y="634">Felette +X felé: 2 m-es díszterasz (x 2,6–4,6), mögötte 3,12 m-es háttérfal (x 4,6–6,6). Sárga kör: oroszlános talapzat, zöld: ciprus.</text>
+<text x="60" y="658">−X oldal: az oldalkamera innen néz, ezért itt a közös készletből csak a támfal és a 0,18 m-es szegély áll. 3D-ben külön 3D-rétegű korlát jön rá.</text>
+<text x="60" y="682">A 7 m-es, 19 m-es és 70 m-es ellenfél minden fokozaton jelen van; a *-gal jelölt csak a 2. fokozattól.</text>
+</svg>

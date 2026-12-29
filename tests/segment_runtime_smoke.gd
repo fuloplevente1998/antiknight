@@ -37,8 +37,51 @@ func _verify() -> void:
     var signature_ok: bool = await _verify_signature_placements()
     if not signature_ok:
         return
-    print("PASS: encounter director key elements and density, instancer node counts, streamer window for 10 stages, biome kit decor, populated tail on every stage, finish line at the real stage end, signature centerpieces placed and visible")
+    var parallax_ok: bool = await _verify_parallax()
+    if not parallax_ok:
+        return
+    print("PASS: encounter director key elements and density, instancer node counts, streamer window for 10 stages, biome kit decor, populated tail on every stage, finish line at the real stage end, signature centerpieces placed and visible, parallax backdrop layers with kit textures in both views")
     quit(0)
+
+# Parallax backdrops (KIT_MATRIX): every long stage builds a
+# ParallaxBackdrop whose five side layers carry the stage's own kit
+# textures on the side-only render layer, and whose three horizon
+# cards carry the distant layers on the third-person-only layer.
+func _verify_parallax() -> bool:
+    var side_names := ["01Sky", "02Far", "03Middle", "04Near", "05Foreground"]
+    var side_files := ["01_sky.webp", "02_far.webp", "03_middle.webp", "04_near.webp", "05_foreground.webp"]
+    for number in [2, 10]:
+        var stage = load("res://scenes/stage%d.tscn" % number).instantiate()
+        root.add_child(stage)
+        await process_frame
+        await process_frame
+        var backdrop = stage.get_node_or_null("ParallaxBackdrop")
+        if not _check(backdrop != null, "Stage %d has no ParallaxBackdrop" % number):
+            return false
+        for i in range(side_names.size()):
+            var group = backdrop.find_child("SideLayer%s" % side_names[i], true, false)
+            if not _check(group != null, "Stage %d is missing side parallax layer %s" % [number, side_names[i]]):
+                return false
+            if not _check(group.get_child_count() == 3, "Stage %d side layer %s must hold 3 tiles, found %d" % [number, side_names[i], group.get_child_count()]):
+                return false
+            var tile = group.get_child(0) as MeshInstance3D
+            if not _check(tile.layers == 4, "Stage %d side layer %s is not on the side-only render layer" % [number, side_names[i]]):
+                return false
+            var material = tile.material_override as StandardMaterial3D
+            if not _check(material != null and material.albedo_texture != null and material.albedo_texture.resource_path.ends_with("stage%02d/%s" % [number, side_files[i]]), "Stage %d side layer %s does not carry its kit texture" % [number, side_names[i]]):
+                return false
+        for i in range(3):
+            var card = backdrop.find_child("ParallaxHorizon%s" % side_names[i], true, false) as MeshInstance3D
+            if not _check(card != null, "Stage %d is missing horizon parallax layer %s" % [number, side_names[i]]):
+                return false
+            if not _check(card.layers == 2, "Stage %d horizon layer %s is not on the third-person-only render layer" % [number, side_names[i]]):
+                return false
+            var horizon_material = card.material_override as StandardMaterial3D
+            if not _check(horizon_material != null and horizon_material.albedo_texture != null and horizon_material.albedo_texture.resource_path.ends_with("stage%02d/%s" % [number, side_files[i]]), "Stage %d horizon layer %s does not carry its kit texture" % [number, side_names[i]]):
+                return false
+        stage.queue_free()
+        await process_frame
+    return true
 
 # Tail content (2026-12-29): the procedural scatter must keep the
 # director's final third of every long stage populated — at least one

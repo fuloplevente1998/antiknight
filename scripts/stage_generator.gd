@@ -392,3 +392,17 @@ static func _scenery(game: Node3D, number: int, recipe: Dictionary, stone: Mater
         for child in game.get_children():
             if child not in existing:
                 WorldScenery.set_render_layer(child, 3)
+    # Five-layer parallax backdrops (Astra kit, KIT_MATRIX). Built last:
+    # the render-layer passes above would overwrite the backdrop's own
+    # per-view layers (side set on layer 3, horizon set on layer 2).
+    # Loaded at runtime like the streamer/signature chain to stay out
+    # of the SegmentBuilder preload cycle.
+    var parallax_script = load("res://scripts/parallax_backdrop.gd")
+    if parallax_script:
+        parallax_script.build(game, number)
+    if number == 1:
+        # The matrix retires the courtyard panorama where the layered
+        # kit takes over; the node stays in the tree, just not drawn.
+        var panorama = game.get_node_or_null("SideBackdrop")
+        if panorama:
+            panorama.visible = false

@@ -9,31 +9,30 @@
 - #9 kódlánc mainen: segment builder/layouts (750–1300 m), encounter
   director, instancer, streamer; hosszú út a 2–10. pályán, Stage 1 a
   SideStageOne úton. Cél/zárófal a valódi pályavégen (7dca525).
-- Astra biome-készletek mainen (PR #12) + beépítés (7ecf97e):
-  instancer BIOME_MODELS tábla, 10. pálya vízesés UV-görgetéssel,
-  ellenfél-animációk bekötve (idle/walk/attack/hit/death).
-- Tartalom-szórás mainen: a builder a 60 m-es szerzői ív után fix
-  pályaseedből tölt (rés + mozgó híd, akadályok, ellenfelek,
-  hazardok, 175 m-es checkpoint-rács); a director a szórt poolon
-  is skáláz, a pinned +1/+2 invariáns áll.
-- **Aláírás-elhelyezés kész (2026-12-29, helyben ellenőrizve,
-  pushra vár):** új scripts/signature_placements.gd réteg a
-  build_long_stage-ból hívva — 2: rotunda + kút, 3: szirt + sas,
-  6: szélmalom + tanya, 9: őrtorony + őrszobor-pár, 10: trebuchet,
-  vízesés, oroszlán-pár, királyszobor-pár, citadella-homlokzat.
-  Horgonyok a hossz 1/3–2/3 pontjain és a végjátékban, rés- és
-  checkpoint-mentesre tolva, a sáv mellett, ütköző nélkül. A
-  vízesés lekerült a gate_crown helyről (z=43, a kapu mögött
-  láthatatlan volt): most a 10. pálya 2/3 pontján áll (z=791, sáv
-  mellett, a játékos felé), a görgetett Water anyag maradt, az
-  instancer crown-ága megszűnt (make_waterfall() statikus API).
-  Teljes tesztsor zöld (9/9); új runtime-ellenőrzés: aláírás-
-  node-ok a jelenetben, vízesés pontosan egyszer, látható helyen.
-  Bizonyíték: preview-jatekbol/stage10-kiralyszobor.png,
-  stage10-vizeses-uj.png, stage6-szelmalom.png.
+- Astra biome-készletek (PR #12) + beépítés (7ecf97e): instancer
+  BIOME_MODELS tábla, vízesés UV-görgetéssel, ellenfél-animációk
+  (idle/walk/attack/hit/death). Tartalom-szórás (61e4616): a builder
+  a 60 m-es ív után pályaseedből tölt, checkpoint-rács 175 m-enként.
+- Aláírás-elhelyezés mainen (9b6c0d2): signature_placements.gd —
+  2: rotunda + kút, 3: szirt + sas, 6: szélmalom + tanya, 9: őrtorony
+  + őrszobor-pár, 10: trebuchet, vízesés (z=791, látható helyen),
+  oroszlán- és királyszobor-pár, citadella-homlokzat.
+- **Parallax hátterek beépítve (2026-12-29, helyben ellenőrizve,
+  pushra vár):** új scripts/parallax_backdrop.gd, a _scenery végén
+  épül minden pályára. Side nézetben az 5 réteg (mátrix-faktorok:
+  0/7/19/43/112%) YZ-síkokon, render layer 3-on görög a kamerával
+  (rétegenként 3 csempe, fposmod-újrabázolással); third-personban a
+  3 távoli réteg horizont-kártyaként (layer 2) követi a kamerát a
+  3D díszlet mögött. Stage 1 a saját készletét kapja (csempe
+  15,644 m), a régi SideBackdrop panoráma a mátrix szerint
+  kikapcsolva (a node a fában marad). Teljes tesztsor zöld (9/9);
+  új runtime-ellenőrzés: réteg-node-ok + saját textúrák a 2. és
+  10. pályán, mindkét nézet rétegein. Bizonyíték:
+  preview-jatekbol/stage2-parallax-side.png,
+  stage10-parallax-third.png.
 
 ## Következő
-1. Az aláírás-elhelyezés pushja mainre + CI-próba (Levi szavára).
+1. A parallax-beépítés pushja mainre + CI-próba (Levi szavára).
 2. Játékbeli preview-képek pályánként, mockup-összevetéssel.
 3. Telefonos próba (FPS, érzet) — Levi.
 4. A 3 segment-teszt CI-lépései: workflow-fájl webes committal
@@ -43,8 +42,7 @@
 - stage10_grand_bridge kihagyva: −3,17 m-es pillértalpa valódi
   szurdokátívelést feltételez, a 10. pálya padlója folytonos.
 - További aláírás-darabok (4 jégkapu, 5 kohótorony, 7 boltozat,
-  8 viadukt) és a fal-rátétek/háttérrétegek még elhelyezésre
-  várnak, ugyanebben a rétegben.
+  8 viadukt) és a fal-rátétek még elhelyezésre várnak.
 - Régi mockup-pályanevek vs STAGES-nevek egyeztetése; 4 referencia-lap
   fájlként hiányzik.
 

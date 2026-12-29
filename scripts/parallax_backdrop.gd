@@ -1,0 +1,143 @@
+class_name ParallaxBackdrop
+extends Node3D
+
+# Five-layer parallax backdrops for every stage (Astra kit,
+# art/KIT_MATRIX.md "Oldalnézeti parallax"). The kit ships pre-rendered
+# 1280x720 WebP layers per stage under assets/backgrounds/parallax/:
+#
+#   01_sky.webp        factor 0.00  opaque, full sky
+#   02_far.webp        factor 0.07  distant vista
+#   03_middle.webp     factor 0.19  landmark buildings
+#   04_near.webp       factor 0.43  near backdrop behind the lane
+#   05_foreground.webp factor 1.12  foreground strip, bottom fifth only
+#
+# The actors and the physical course sit between 04 and 05. Layer edge
+# columns match, so tiles repeat horizontally (never vertically); one
+# tile spans 15.644 m on stage 1 and 21.333 m on stages 2-10 — exactly
+# the side camera's visible width, with the painted ground line at 75%
+# of the image height, where the side camera holds the floor at rest.
+#
+# Two node sets share the same five textures (loaded once):
+# - SideLayers: YZ quads behind the lane (+X, increasing distance per
+#   layer) plus the foreground strip in front of it (-X). They live on
+#   render layer 3, which only the side camera's cull mask includes,
+#   and scroll against the camera: each layer group is re-based every
+#   frame to cam_z - fposmod(cam_z * factor, tile_width) - tile_width,
+#   so a painted feature drifts at exactly its matrix factor relative
+#   to the world while three tiles always cover the view. 15 quads.
+# - HorizonLayers: the three distant layers (sky/far/middle) as large
+#   XY cards far ahead of the third-person camera, on render layer 2,
+#   which only the third-person cull mask includes. They follow the
+#   camera rigidly (at infinity, 0% relative motion) and leave the 3D
+#   WorldScenery in front of them untouched, as the matrix prescribes
+#   for the outside view. 3 quads.
+#
+# All materials are unshaded, nothing casts shadows, and the per-frame
+# cost is a handful of position writes — mobile-safe. Stage 1 uses its
+# own kit (tile 15.644 m, view height 8.8 m); per the matrix, its old
+# SideBackdrop panorama is switched off by StageGenerator when this
+# layer is built (the node stays in the tree).
+
+const LAYER_FILES := ["01_sky.webp", "02_far.webp", "03_middle.webp", "04_near.webp", "05_foreground.webp"]
+const LAYER_NAMES := ["01Sky", "02Far", "03Middle", "04Near", "05Foreground"]
+const LAYER_FACTORS := [0.0, 0.07, 0.19, 0.43, 1.12]
+const SIDE_X := [46.0, 34.0, 24.0, 15.0, -14.0]
+const SIDE_RENDER_LAYER := 4 # Render layer 3: side-view cull mask only.
+const HORIZON_RENDER_LAYER := 2 # Render layer 2: third-person cull mask only.
+# Horizon cards for sky / far / middle: [distance, width, height].
+const HORIZON_CARDS := [[260.0, 760.0, 340.0], [225.0, 640.0, 280.0], [190.0, 540.0, 230.0]]
+
+var _rig: Node3D = null
+var _tile_width := 21.333
+var _side_layers: Array = []
+var _horizon: Node3D = null
+
+static func build(game: Node3D, number: int) -> Node3D:
+    var backdrop := ParallaxBackdrop.new()
+    backdrop.name = "ParallaxBackdrop"
+    game.add_child(backdrop)
+    backdrop._setup(number)
+    return backdrop
+
+func _setup(number: int) -> void:
+    var stage_dir := "res://assets/backgrounds/parallax/stage%02d" % number
+    _tile_width = 15.644 if number == 1 else 21.333
+    var view_height := 8.8 if number == 1 else 12.0
+    var center_y := 2.2 if number == 1 else 3.0
+    var textures: Array = []
+    for file_name in LAYER_FILES:
+        var path := "%s/%s" % [stage_dir, file_name]
+        textures.append(load(path) as Texture2D if ResourceLoader.exists(path) else null)
+    _build_side_layers(textures, view_height, center_y)
+    _build_horizon_layers(textures)
+
+func _layer_material(texture: Texture2D, transparent: bool) -> StandardMaterial3D:
+    var mat := StandardMaterial3D.new()
+    mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    mat.albedo_texture = texture
+    if transparent:
+        mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+    return mat
+
+func _build_side_layers(textures: Array, view_height: float, center_y: float) -> void:
+    var root := Node3D.new()
+    root.name = "SideLayers"
+    add_child(root)
+    for i in range(LAYER_FILES.size()):
+        if textures[i] == null:
+            continue
+        var group := Node3D.new()
+        group.name = "SideLayer%s" % LAYER_NAMES[i]
+        root.add_child(group)
+        var mesh := QuadMesh.new()
+        mesh.size = Vector2(_tile_width, view_height)
+        var mat := _layer_material(textures[i], i > 0)
+        for k in range(3):
+            var tile := MeshInstance3D.new()
+            tile.name = "ParallaxSide%s" % LAYER_NAMES[i]
+            tile.mesh = mesh
+            tile.material_override = mat
+            tile.position = Vector3(SIDE_X[i], center_y, (float(k) + 0.5) * _tile_width)
+            tile.rotation.y = -PI * 0.5
+            tile.layers = SIDE_RENDER_LAYER
+            tile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+            group.add_child(tile)
+        _side_layers.append({"group": group, "factor": LAYER_FACTORS[i]})
+
+func _build_horizon_layers(textures: Array) -> void:
+    _horizon = Node3D.new()
+    _horizon.name = "HorizonLayers"
+    add_child(_horizon)
+    for i in range(HORIZON_CARDS.size()):
+        if textures[i] == null:
+            continue
+        var card: Array = HORIZON_CARDS[i]
+        var mesh := QuadMesh.new()
+        mesh.size = Vector2(card[1], card[2])
+        var tile := MeshInstance3D.new()
+        tile.name = "ParallaxHorizon%s" % LAYER_NAMES[i]
+        tile.mesh = mesh
+        tile.material_override = _layer_material(textures[i], i > 0)
+        # Painted ground line sits at 75% of the image: centre the card
+        # a quarter height above the world floor so the line meets y=0.
+        tile.position = Vector3(0, card[2] * 0.25, card[0])
+        tile.rotation.y = PI
+        tile.layers = HORIZON_RENDER_LAYER
+        tile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        _horizon.add_child(tile)
+
+func _process(_delta: float) -> void:
+    if _rig == null or not is_instance_valid(_rig):
+        var game := get_parent()
+        if game == null:
+            return
+        _rig = game.get_node_or_null("Player/CameraPivot") as Node3D
+        if _rig == null:
+            return
+    var cam_z := _rig.global_position.z
+    for entry in _side_layers:
+        var group := entry["group"] as Node3D
+        group.position.z = cam_z - fposmod(cam_z * float(entry["factor"]), _tile_width) - _tile_width
+    if _horizon != null:
+        _horizon.position = Vector3(_rig.global_position.x, 0, cam_z)

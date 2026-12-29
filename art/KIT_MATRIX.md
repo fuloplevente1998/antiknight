@@ -292,3 +292,17 @@ A rotunda 33% és a szökőkút 66% között 48%-nál keress 5 × 5 m-es sík te
 | [stage2_bank](../assets/models/stage2_bank.glb) | 4 × 2 × 0.92 | 2926 | [Blend](source/world/stage2_bank.blend) | Partfal |
 | [stage2_urn_reeds](../assets/models/stage2_urn_reeds.glb) | 1.4 × 1 × 0.65 | 950 | [Blend](source/world/stage2_urn_reeds.blend) | Oldaldísz |
 | [stage2_pond_rim](../assets/models/stage2_pond_rim.glb) | 4.7 × 0.58 × 4.7 | 1054 | [Blend](source/world/stage2_pond_rim.blend) | Tókeret |
+
+### 5.3 Sas-szirt
+
+[Oldalnézet](renders/complete/stage03_side.png) · [Külső kamera](renders/complete/stage03_third.png)
+
+A sas, a fészek, a daru és a kötélhíd megvolt. A szakadék két oldalán a kit egyenes falsíkja helyett réteges sziklapart és magas, fémfedeles jelzőlámpa készült.
+
+A 40%-nál lévő stage3_crag + stage3_eagle párost a meglévő kiosztás szerint hagyd meg, a fészket a szikla tetején a sas alatt igazítsd el. A hídfő előtt és után 3 m-rel legyen egy-egy 0,85× lámpa az 1 m széles oldalpárkányon, eltérő oldalon. A háttérben 24 méterenként válts a stage3_peaks és a stage3_cascade között. A kötélhíd alatti mélység maradjon nyitott.
+
+| Modell | Méret (m) | Háromszög | Blender | Megjegyzés |
+|---|---|---:|---|---|
+| [stage3_crag](../assets/models/stage3_crag.glb) | 4.08 × 5.437 × 3.666 | 1314 | [Blend](source/orm/stage3_crag.blend) | ORM minden felületen |
+| [stage3_bank](../assets/models/stage3_bank.glb) | 4 × 2 × 1.22 | 1459 | [Blend](source/world/stage3_bank.blend) | Partfal |
+| [stage3_beacon](../assets/models/stage3_beacon.glb) | 0.9 × 2.38 × 0.65 | 688 | [Blend](source/world/stage3_beacon.blend) | Oldaldísz |

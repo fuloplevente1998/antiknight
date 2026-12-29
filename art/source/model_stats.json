@@ -1,9 +1,9 @@
 {
-  "stage": "Third modeling pass: weighted cape, armor crests and procedural wear",
-  "character_triangles": 12452,
+  "stage": "Stage 1 side pass - graphite armour and horned visor",
+  "character_triangles": 8676,
   "runtime_meshes": 1,
   "runtime_materials": 1,
-  "texture_atlas": 1024,
+  "texture_atlas": 512,
   "bones": 17,
   "cape_bones": 3,
   "animations": [

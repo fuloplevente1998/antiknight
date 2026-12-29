@@ -27,6 +27,50 @@ var stage_panel: Control
 var difficulty_button: Button
 var difficulty_index := 1
 var checkpoint_position := Vector3(0, 1.1, -10)
+var side_view := false
+
+func set_side_view(enabled: bool) -> void:
+    if side_view == enabled:
+        return
+    side_view = enabled
+    if stage_number == 1:
+        var env: Environment = $WorldEnvironment.environment
+        # Reference pass: stronger warm key and restrained cool fill restore
+        # shape to armor/stone instead of flattening the foreground.
+        env.ambient_light_energy = 0.46 if enabled else 0.25
+        $Sun.light_energy = 1.12 if enabled else 0.60
+        if get_node_or_null("CharacterFill"):
+            $CharacterFill.light_energy = 0.36 if enabled else 0.18
+        player._update_side_presentation()
+    var actors: Array = [player]
+    for group in ["enemies", "hazards", "projectiles", "moving_platforms"]:
+        actors.append_array(get_tree().get_nodes_in_group(group))
+    for actor: Node3D in actors:
+        if not is_instance_valid(actor) or not is_ancestor_of(actor):
+            continue
+        if enabled:
+            actor.set_meta("free_view_x", actor.position.x)
+            actor.position.x = 0.0
+            if actor is CharacterBody3D:
+                actor.velocity.x = 0.0
+                _raise_to_safe_center(actor)
+        elif actor.has_meta("free_view_x"):
+            actor.position.x = float(actor.get_meta("free_view_x"))
+            actor.remove_meta("free_view_x")
+            if actor is CharacterBody3D:
+                actor.velocity.x = 0.0
+                _raise_to_safe_center(actor)
+
+func _raise_to_safe_center(actor: CharacterBody3D) -> void:
+    var query := PhysicsRayQueryParameters3D.create(actor.global_position + Vector3.UP * 8.0, actor.global_position - Vector3.UP * 2.0)
+    var excluded: Array[RID] = [player.get_rid()]
+    for enemy: CharacterBody3D in get_tree().get_nodes_in_group("enemies"):
+        excluded.append(enemy.get_rid())
+    query.exclude = excluded
+    var hit := get_world_3d().direct_space_state.intersect_ray(query)
+    if not hit.is_empty():
+        actor.global_position.y = maxf(actor.global_position.y, float(hit.position.y) + 0.92)
+        actor.velocity.y = maxf(actor.velocity.y, 0.0)
 
 func _ready() -> void:
     $UI.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -39,6 +83,8 @@ func _ready() -> void:
     _connect_gameplay()
     _bind_touch_buttons()
     _on_hp_changed(player.hp)
+    if stage_number == 1:
+        $Player/CameraPivot.set_view(true)
 
 func _physics_process(_delta: float) -> void:
     if not ended and player.global_position.y < -6.0:
@@ -52,10 +98,22 @@ func _on_trap_entered(body: Node3D) -> void:
     if body == player and not ended:
         player.take_damage(_hazard_damage(20))
 
-func _on_checkpoint_entered(body: Node3D) -> void:
-    if body == player and not ended:
-        checkpoint_position = Vector3(0, 1.1, 16.0)
+func _recover_water() -> void:
+    if ended:
+        return
+    player.global_position = checkpoint_position
+    player.velocity = Vector3.ZERO
+    player.take_damage(_hazard_damage(25))
+    if not ended:
+        _pulse_status("VIZES ÁROK — VISSZA AZ ELLENŐRZŐPONTRA")
+
+func _on_checkpoint_entered(body: Node3D, spawn: Vector3 = Vector3(0, 1.1, 16.0)) -> void:
+    if body == player and not ended and spawn.z > checkpoint_position.z:
+        checkpoint_position = spawn
         _pulse_status("ELLENŐRZŐPONT AKTÍV")
+
+func side_ground_height(z: float) -> float:
+    return StageGenerator.ground_height(stage_number, z)
 
 func _connect_gameplay() -> void:
     player.hp_changed.connect(_on_hp_changed)
@@ -76,30 +134,53 @@ func _connect_gameplay() -> void:
 func _style_interface() -> void:
     hp_label.text = ""
 
+    $UI/TopBar.visible = false
+    var health_panel := Panel.new()
+    health_panel.name = "HealthPanel"
+    health_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var health_style := StyleBoxFlat.new()
+    health_style.bg_color = Color("#211a20")
+    health_style.border_color = Color("#d5ac60")
+    health_style.set_border_width_all(2)
+    health_style.set_corner_radius_all(9)
+    health_panel.add_theme_stylebox_override("panel", health_style)
+    $UI.add_child(health_panel)
     hp_bar = ProgressBar.new()
     hp_bar.min_value = 0
     hp_bar.max_value = player.max_hp
     hp_bar.value = player.hp
     hp_bar.show_percentage = false
-    hp_bar.custom_minimum_size = Vector2(300, 26)
-    $UI/TopBar.add_child(hp_bar)
+    hp_bar.custom_minimum_size = Vector2(264, 20)
+    hp_bar.position = Vector2(12,31)
+    hp_bar.size = Vector2(264,24)
+    health_panel.add_child(hp_bar)
+    var health_bg := StyleBoxFlat.new()
+    health_bg.bg_color = Color("#120e16")
+    health_bg.border_color = Color("#c39a50")
+    health_bg.set_border_width_all(2)
+    health_bg.set_corner_radius_all(5)
+    hp_bar.add_theme_stylebox_override("background", health_bg)
+    var health_fill := StyleBoxFlat.new()
+    health_fill.bg_color = Color("#d73937")
+    health_fill.set_corner_radius_all(4)
+    hp_bar.add_theme_stylebox_override("fill", health_fill)
 
     var hp_text := Label.new()
     hp_text.name = "HPText"
     hp_text.text = "ÉLETERŐ"
-    hp_text.position = Vector2(0, -28)
+    hp_text.position = Vector2(12,5)
     hp_text.add_theme_font_size_override("font_size", 17)
-    $UI/TopBar.add_child(hp_text)
+    $UI/HealthPanel.add_child(hp_text)
 
     objective_label = Label.new()
     objective_label.text = "%d. PÁLYA: %s — ÉRD EL A KAPUT" % [stage_number, StageGenerator.title(stage_number)]
     objective_label.position = Vector2(24, 78)
-    objective_label.add_theme_font_size_override("font_size", 18)
+    objective_label.add_theme_font_size_override("font_size", 16)
     $UI.add_child(objective_label)
 
     kill_label = Label.new()
     kill_label.position = Vector2(24, 108)
-    kill_label.add_theme_font_size_override("font_size", 18)
+    kill_label.add_theme_font_size_override("font_size", 16)
     $UI.add_child(kill_label)
 
     status_label.add_theme_font_size_override("font_size", 42)
@@ -144,44 +225,119 @@ func _style_interface() -> void:
     $UI.move_child(vignette, 0)
 
     var view_button := Button.new()
+    view_button.name = "ViewMenu"
     view_button.text = "NÉZETVÁLTÁS  •  C"
-    view_button.position = Vector2(1000, 24)
-    view_button.size = Vector2(250, 64)
+    view_button.position = Vector2(1072, 20)
+    view_button.size = Vector2(186, 43)
+    _style_overlay_button(view_button)
     view_button.focus_mode = Control.FOCUS_NONE
     controls.add_child(view_button)
     view_button.pressed.connect($Player/CameraPivot.toggle_view)
     stage_button = Button.new()
-    stage_button.position = Vector2(1000, 98)
-    stage_button.size = Vector2(250, 57)
+    stage_button.position = Vector2(1072, 72)
+    stage_button.size = Vector2(186, 43)
+    _style_overlay_button(stage_button)
     stage_button.text = "PÁLYÁK"
     stage_button.focus_mode = Control.FOCUS_NONE
     controls.add_child(stage_button)
     stage_button.pressed.connect(_open_stage_panel)
     var home_button := Button.new()
+    home_button.name = "HomeMenu"
     home_button.text = "FŐMENÜ"
-    home_button.position = Vector2(1000, 165)
-    home_button.size = Vector2(250, 55)
+    home_button.position = Vector2(1072, 124)
+    home_button.size = Vector2(186, 43)
+    _style_overlay_button(home_button)
     home_button.focus_mode = Control.FOCUS_NONE
     controls.add_child(home_button)
     home_button.pressed.connect(_go_home)
     $UI/Controls/Joystick.changed.connect(player.set_touch_axis)
     _build_stage_panel()
     _style_control_buttons()
+    _layout_mobile_interface()
+    get_viewport().size_changed.connect(_layout_mobile_interface)
+
+func _style_overlay_button(button: Button) -> void:
+    # Still a real, full-size touch target; only remove the huge opaque HUD.
+    button.add_theme_font_size_override("font_size", 15)
+    button.add_theme_color_override("font_color", Color("#f6eadd"))
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color(0.10, 0.13, 0.18, 0.64)
+    normal.border_color = Color(0.73, 0.58, 0.38, 0.72)
+    normal.set_border_width_all(1)
+    normal.set_corner_radius_all(11)
+    button.add_theme_stylebox_override("normal", normal)
+    var pressed := normal.duplicate() as StyleBoxFlat
+    pressed.bg_color = Color(0.18, 0.22, 0.28, 0.89)
+    button.add_theme_stylebox_override("hover", pressed)
+    button.add_theme_stylebox_override("pressed", pressed)
+
 
 func _style_control_buttons() -> void:
-    var buttons := [
-        $UI/Controls/Actions/Jump,
-        $UI/Controls/Actions/Attack,
-        $UI/Controls/Actions/Block
-    ]
-    for button: Button in buttons:
-        button.add_theme_font_size_override("font_size", 21)
-        button.modulate = Color(1, 1, 1, 0.82)
+    var labels := {"Jump":"UGRÁS", "Block":"VÉDÉS", "Attack":"TÁMADÁS"}
+    for button: Button in [$UI/Controls/Actions/Jump,$UI/Controls/Actions/Attack,$UI/Controls/Actions/Block]:
+        button.set_script(preload("res://scripts/round_touch_button.gd"))
+        button.call("_ready")
+        button.text = ""
+        button.icon = load("res://assets/ui/%s.svg" % str(button.name).to_lower())
+        button.add_theme_constant_override("icon_max_width",42)
         button.focus_mode = Control.FOCUS_NONE
+        var backdrop := StyleBoxFlat.new()
+        backdrop.bg_color = Color(0.13,0.09,0.13,0.90)
+        backdrop.border_color = Color("#dab66d")
+        backdrop.set_border_width_all(3)
+        backdrop.set_corner_radius_all(52)
+        backdrop.content_margin_bottom = 22.0
+        button.add_theme_stylebox_override("normal",backdrop)
+        var down := backdrop.duplicate() as StyleBoxFlat
+        down.bg_color = Color("#723542")
+        down.border_color = Color("#ffe4a3")
+        button.add_theme_stylebox_override("pressed",down)
+        button.add_theme_stylebox_override("hover",backdrop)
+        var caption := Label.new()
+        caption.text = labels[str(button.name)]
+        caption.position = Vector2(0,75)
+        caption.size = Vector2(104,20)
+        caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        caption.add_theme_font_size_override("font_size",12)
+        caption.add_theme_color_override("font_color",Color("#f8e5bc"))
+        caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        button.add_child(caption)
 
-    $UI/Controls/Actions/Jump.text = "UGRÁS"
-    $UI/Controls/Actions/Attack.text = "TÁMADÁS"
-    $UI/Controls/Actions/Block.text = "VÉDÉS"
+func mobile_safe_rect() -> Rect2:
+    var viewport_size := get_viewport().get_visible_rect().size
+    var area := Rect2(Vector2.ZERO,viewport_size)
+    if OS.has_feature("android"):
+        var safe := DisplayServer.get_display_safe_area()
+        var window_size := Vector2(DisplayServer.window_get_size())
+        if safe.size.x > 0 and safe.size.y > 0 and window_size.x > 0 and window_size.y > 0:
+            var factor := viewport_size / window_size
+            area = area.intersection(Rect2(Vector2(safe.position)*factor,Vector2(safe.size)*factor))
+    return area
+
+func _layout_mobile_interface(safe_override: Rect2 = Rect2()) -> void:
+    if hp_bar == null:
+        return
+    var safe := mobile_safe_rect() if safe_override.size == Vector2.ZERO else safe_override
+    $UI/HealthPanel.position = safe.position + Vector2(20,18)
+    $UI/HealthPanel.size = Vector2(288,65)
+    objective_label.position = safe.position + Vector2(22,91)
+    kill_label.position = safe.position + Vector2(22,117)
+    var menu_buttons := [controls.get_node("ViewMenu"),stage_button,controls.get_node("HomeMenu")]
+    for index in range(menu_buttons.size()):
+        menu_buttons[index].position = Vector2(safe.end.x-194,safe.position.y+20+52*index)
+    var actions: Control = $UI/Controls/Actions
+    actions.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+    actions.position = Vector2(safe.end.x-354,safe.end.y-166)
+    actions.size = Vector2(334,146)
+    for item in [[$UI/Controls/Actions/Block,Vector2(0,36)],[$UI/Controls/Actions/Jump,Vector2(108,0)],[$UI/Controls/Actions/Attack,Vector2(216,36)]]:
+        item[0].position = item[1]
+        item[0].size = Vector2(104,104)
+    var joystick: Control = $UI/Controls/Joystick
+    joystick.position = Vector2(safe.position.x+28,safe.end.y-220)
+    status_label.position.x = safe.get_center().x-status_label.size.x*0.5
+    stage_panel.position = safe.get_center()-stage_panel.size*0.5
+    restart_button.position.x = safe.get_center().x-restart_button.size.x*0.5
+    next_button.position.x = safe.get_center().x-next_button.size.x*0.5
 
 func _on_hp_changed(value: int) -> void:
     if hp_bar:
@@ -241,7 +397,7 @@ func _on_goal_body_entered(body: Node) -> void:
         next_button.visible = true
         next_button.move_to_front()
     else:
-        _finish_game("A KÜLDETÉS TELJESÍTVE")
+        _finish_game("A KAPITÁNY LEGYŐZVE — A HERCEGNŐ VÁRA A TIÉD!")
 
 func _stage_path(number: int) -> String:
     return "res://scenes/main.tscn" if number == 1 else "res://scenes/stage%d.tscn" % number
@@ -425,6 +581,8 @@ func _bind_touch_buttons() -> void:
         button.button_up.connect(func(): player.set_touch_action(action, false))
 
 func _setup_environment() -> void:
+    # Render 3D at 75% resolution; touch UI retains the native viewport size.
+    get_viewport().scaling_3d_scale = 0.75
     var env := Environment.new()
     env.background_mode = Environment.BG_SKY
     var sky := Sky.new()
@@ -437,27 +595,41 @@ func _setup_environment() -> void:
     sky.sky_material = sky_mat
     env.sky = sky
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_color = Color(0.72, 0.8, 0.9)
-    env.ambient_light_energy = 0.45
+    # Cool indirect fill keeps graphite armor legible from behind.
+    env.ambient_light_color = Color(0.85, 0.88, 0.93)
+    env.ambient_light_energy = 0.25
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     env.glow_enabled = false # Mobile: use emissive materials without post-process bloom.
     env.fog_enabled = true
-    env.fog_light_color = Color(0.36, 0.3, 0.3, 1)
-    env.fog_light_energy = 0.55
-    env.fog_density = 0.003
+    env.fog_light_color = Color(0.46, 0.40, 0.34, 1)
+    env.fog_light_energy = 0.42
+    env.fog_density = 0.0010
     env.fog_height = 0.0
     $WorldEnvironment.environment = env
-    $Sun.light_energy = 0.85
+    $Sun.light_color = Color(1.0, 0.88, 0.73)
+    $Sun.light_energy = 0.60
+    if stage_number == 1:
+        # Cheap shadow-free camera-side fill: the dark playable silhouette
+        # is not allowed to disappear against high-value courtyard stones.
+        var front_fill := DirectionalLight3D.new()
+        front_fill.name = "CharacterFill"
+        front_fill.rotation_degrees = Vector3(-18,-90,0)
+        front_fill.light_color = Color(0.81, 0.88, 1.0)
+        front_fill.light_energy = 0.18
+        front_fill.shadow_enabled = false
+        add_child(front_fill)
 
 func _build_boundaries() -> void:
     var half_width := StageGenerator.width(stage_number) * 0.5 - 0.3
     var stone := StandardMaterial3D.new()
     stone.albedo_color = Color(0.49, 0.57, 0.6)
     stone.roughness = 0.92
-    _boundary("BoundaryWest", Vector3(-half_width, 5, 15), Vector3(0.5, 12, 60), stone)
-    _boundary("BoundaryEast", Vector3(half_width, 5, 15), Vector3(0.5, 12, 60), stone)
+    var end_z := StageGenerator.end_z(stage_number)
+    var center_z := (end_z - 15.0) * 0.5
+    _boundary("BoundaryWest", Vector3(-half_width, 5, center_z), Vector3(0.5, 12, end_z + 15), stone)
+    _boundary("BoundaryEast", Vector3(half_width, 5, center_z), Vector3(0.5, 12, end_z + 15), stone)
     _boundary("BoundaryRear", Vector3(0, 5, -14.7), Vector3(half_width * 2, 12, 0.5), stone)
-    _boundary("BoundaryFront", Vector3(0, 5, 44.7), Vector3(half_width * 2, 12, 0.5), stone)
+    _boundary("BoundaryFront", Vector3(0, 5, end_z - 0.3), Vector3(half_width * 2, 12, 0.5), stone)
 
 func _boundary(node_name: String, center: Vector3, dimensions: Vector3, stone: Material) -> void:
     var body := StaticBody3D.new()
@@ -470,12 +642,4 @@ func _boundary(node_name: String, center: Vector3, dimensions: Vector3, stone: M
     shape.size = dimensions
     collision.shape = shape
     body.add_child(collision)
-    # Low visible masonry; the tall collision prevents jumping outside.
-    var railing := MeshInstance3D.new()
-    var mesh := BoxMesh.new()
-    mesh.size = Vector3(dimensions.x, 1.0, dimensions.z)
-    railing.mesh = mesh
-    railing.material_override = stone
-    railing.position.y = -4.75
-    body.add_child(railing)
-
+    # Invisible collision keeps the scenery outside the traversable corridor.

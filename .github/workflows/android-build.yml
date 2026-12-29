@@ -2,8 +2,12 @@ name: Android Debug APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "art/blender-knight-study", "art/side-reference-pass-0.1.9" ]
   workflow_dispatch:
+
+concurrency:
+  group: android-preview-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-android:
@@ -14,6 +18,26 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+
+      - name: Optimize courtyard runtime
+        shell: bash
+        run: |
+          if ! python3 tools/verify_courtyard_runtime.py; then
+            curl --fail --location --retry 3 https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz -o /tmp/blender.tar.xz
+            tar -xf /tmp/blender.tar.xz -C /tmp
+            /tmp/blender-4.5.3-linux-x64/blender --background --python tools/blender/optimize_courtyard.py
+            test -f art/source/world/runtime_optimization.json
+          fi
+
+      - name: Upload optimized courtyard
+        uses: actions/upload-artifact@v4
+        with:
+          name: optimized-courtyard-runtime
+          path: |
+            assets/models/courtyard_environment.gltf
+            assets/models/courtyard_environment_part*.bin
+            art/source/world/runtime_optimization.json
+          if-no-files-found: error
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
@@ -62,12 +86,39 @@ jobs:
           fi
           mkdir -p artifact
           cp "$APK" artifact/ReversePlatformer-debug.apk
+          SIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          "$SIGNER" verify --verbose artifact/ReversePlatformer-debug.apk
+          sha256sum artifact/ReversePlatformer-debug.apk | tee artifact/ReversePlatformer-debug.apk.sha256
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ReversePlatformer-debug-apk
-          path: artifact/ReversePlatformer-debug.apk
+          path: |
+            artifact/ReversePlatformer-debug.apk
+            artifact/ReversePlatformer-debug.apk.sha256
+          if-no-files-found: error
+
+      # Also expose two small transfer archives for clients with a 32 MiB
+      # single-file transfer ceiling. Concatenate part00.bin then part01.bin.
+      - name: Prepare APK transfer parts
+        shell: bash
+        run: |
+          mkdir -p artifact-parts
+          split -n 2 -d --additional-suffix=.bin artifact/ReversePlatformer-debug.apk artifact-parts/ReversePlatformer.apk.part
+
+      - name: Upload APK transfer part 1
+        uses: actions/upload-artifact@v4
+        with:
+          name: ReversePlatformer-apk-part1
+          path: artifact-parts/ReversePlatformer.apk.part00.bin
+          if-no-files-found: error
+
+      - name: Upload APK transfer part 2
+        uses: actions/upload-artifact@v4
+        with:
+          name: ReversePlatformer-apk-part2
+          path: artifact-parts/ReversePlatformer.apk.part01.bin
           if-no-files-found: error
 
       - name: Smoke test first level
@@ -83,6 +134,16 @@ jobs:
             exit 1
           fi
 
+      - name: Test knight sword and Blender scenery
+        shell: bash
+        run: |
+          GODOT="$(find "$HOME/.local/share/godot/godot_executable" -maxdepth 1 -type f -name 'Godot*_linux.x86_64' -print -quit)"
+          for TEST in knight_model_smoke world_art_smoke side_view_smoke first_course_smoke side_sample_smoke; do
+            timeout 120s "$GODOT" --headless --audio-driver Dummy --path . --script "res://tests/$TEST.gd" 2>&1 | tee "$TEST.log"
+            if grep -E 'SCRIPT ERROR|ERROR:' "$TEST.log"; then exit 1; fi
+            grep -q '_SMOKE_OK' "$TEST.log"
+          done
+
       - name: Test level progression and obstacles
         shell: bash
         run: |
@@ -97,9 +158,23 @@ jobs:
         run: |
           GODOT="$(find "$HOME/.local/share/godot/godot_executable" -maxdepth 1 -type f -name 'Godot*_linux.x86_64' -print -quit)"
           timeout 90s xvfb-run -a "$GODOT" --path . --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/preview_capture.gd 2>&1 | tee preview.log
+          timeout 90s xvfb-run -a "$GODOT" --path . --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/side_course_preview.gd 2>&1 | tee -a preview.log
+          timeout 90s xvfb-run -a "$GODOT" --path . --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/side_sample_preview.gd 2>&1 | tee -a preview.log
           if grep -E 'SCRIPT ERROR|ERROR:' preview.log; then
             exit 1
           fi
+
+      - name: Package complete project and single APK
+        shell: bash
+        run: python3 tools/package_delivery.py
+
+      - name: Upload complete delivery
+        uses: actions/upload-artifact@v4
+        with:
+          name: complete-project-and-apk
+          path: delivery/*
+          if-no-files-found: error
+          retention-days: 90
 
       - name: Upload gameplay previews
         if: always()
@@ -118,6 +193,44 @@ jobs:
           path: |
             godot-smoke.log
             stage-smoke.log
+            knight_model_smoke.log
+            world_art_smoke.log
+            side_view_smoke.log
+            first_course_smoke.log
+            side_sample_smoke.log
             preview.log
           if-no-files-found: warn
           retention-days: 14
+
+  publish-preview:
+    needs: build-android
+    if: github.ref == 'refs/heads/art/blender-knight-study' || github.ref == 'refs/heads/art/side-reference-pass-0.1.9'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download validated delivery
+        uses: actions/download-artifact@v4
+        with:
+          name: complete-project-and-apk
+          path: delivery
+      - name: Publish complete preview package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BUILD_SHA: ${{ github.sha }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        shell: bash
+        run: |
+          if [ "$GITHUB_REF_NAME" = "art/side-reference-pass-0.1.9" ]; then
+            TAG="preview-0.1.9-${BUILD_NUMBER}"
+            TITLE="0.1.9 – referencia-közeli oldalnézeti grafikai pass"
+          else
+            TAG="preview-0.1.8-${BUILD_NUMBER}"
+            TITLE="0.1.8 – játszható grafikai mintaszakasz"
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" delivery/* --clobber
+          else
+            gh release create "$TAG" delivery/* --target "$BUILD_SHA" --prerelease --title "$TITLE" --notes-file delivery/RELEASE_NOTES.md
+          fi

@@ -1,6 +1,8 @@
 # Reverse Platformer (working title)
 
-Android third-person action-platformer prototype built with Godot 4 Mobile renderer. Ten playable levels, three difficulty settings, touch joystick, and switchable cameras.
+Android action-platformer prototype built with Godot 4 Mobile renderer. Current focus: the first side-scrolling level, expanded to 240 m with hills, valleys and a water ditch. Nine earlier stages, three difficulty settings, touch controls and the 3D preview remain available.
+
+**0.1.8 art sample:** [docs/SIDE_SAMPLE_0.1.8.md](docs/SIDE_SAMPLE_0.1.8.md). **0.1.9 side-view reference roadmap:** [docs/SIDE_VIEW_REFERENCE_ROADMAP_2026-10-01.md](docs/SIDE_VIEW_REFERENCE_ROADMAP_2026-10-01.md). **Current design and continuation guide:** [docs/PROJECT_HANDOFF.md](docs/PROJECT_HANDOFF.md). **0.1.7 side-view notes:** [art/SIDE_VIEW_0.1.7.md](art/SIDE_VIEW_0.1.7.md). **Asset inventory:** [docs/ASSET_MANIFEST.md](docs/ASSET_MANIFEST.md).
 
 See `FORDITOTT_SUPERMARIO_PROJECT.md` for the complete Hungarian design summary.
 
@@ -17,7 +19,7 @@ Android:
 - left virtual joystick around the lower two-thirds of the screen and jump/attack/block buttons
 - NÉZETVÁLTÁS: switch camera; in side view, right moves toward the gate
 
-The game opens on a start screen with Continue/Start, level selection and difficulty. The in-game menu and end screen return to the start screen. All ten stages have solid outer boundaries with visible low railings, while their intentional internal jump gaps remain. The scene uses brighter daylight and lighter ground materials.
+The game opens on a start screen with Continue/Start, level selection and difficulty. The in-game menu and end screen return to the start screen. All ten stages have invisible solid outer boundaries without railings, while their intentional internal jump gaps remain. The scene uses brighter daylight and lighter ground materials.
 
 Each gate unlocks the next level and saves progress locally. The final gate requires defeating the captain. Ten authored stage layouts introduce jump hurdles, moving bridges, timed spikes, fire jets, sweeping saws, ice patches and stair ridges. Falling into a gap costs health and returns the player to the latest checkpoint. The PÁLYÁK menu pauses gameplay and allows unlocked level selection; changing difficulty restarts the current level.
 
@@ -56,3 +58,8 @@ The joystick now uses explicit top-left anchors and a fixed 220×220 area. Its c
 All ten stages support Easy/Normal/Hard. Difficulty affects health, damage, enemy count, trap timing, bridge width and movement. Five enemy types: guard, quick scout, frontal-armored brute, ranged archer and captain. Attacks have visible windup markers; shots collide with cover. Brutes take full damage from behind or while preparing an attack. The stage menu pauses gameplay.
 
 CI checks 30 stage/difficulty combinations and captures desktop compatibility-renderer previews. Android uses Mobile renderer; device frame rate, touch feel and Vulkan appearance still need phone testing.
+
+
+### Grafikai tesztág: 0.1.5
+
+Az `art/blender-knight-study` ág az új, textúrázott és köpenyes lovagot a `feature/0.1.3-stage1-models` ág környezetével és ellenfélmodelljeivel egyesíti. Javított kardfogás és csapásív; részletesebb várudvar, házak, fák, falak, sziklák, kovácsműhely és malom. A szerkeszthető Blender-források és a modellgenerátorok is bekerültek. Részletek és korlátok: [art/WORLD_ART.md](art/WORLD_ART.md).

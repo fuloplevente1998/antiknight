@@ -1,0 +1,21 @@
+{
+  "stage": "Stage 1 side pass - graphite armour and horned visor",
+  "character_triangles": 8676,
+  "runtime_meshes": 1,
+  "runtime_materials": 1,
+  "texture_atlas": 512,
+  "bones": 17,
+  "cape_bones": 3,
+  "animations": [
+    "idle",
+    "run",
+    "attack",
+    "block",
+    "jump"
+  ],
+  "limitations": [
+    "Rigid armor weighting",
+    "Cape has authored bone motion, not cloth physics",
+    "Procedural wear, not hand-painted texture work"
+  ]
+}

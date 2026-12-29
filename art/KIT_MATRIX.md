@@ -232,3 +232,26 @@ A méretek és helyi koordináták Godotban, méterben értendők. Y felfelé, �
 **Ellenőrzőpont.** Az [aktív állapothoz](renders/gameplay/checkpoint_active.png) a [checkpoint_active.tres](../assets/materials/checkpoint_active.tres) anyagot csak az érintett példány Velvet felületén állítsd be felülírásként. A felülírás törlése visszaadja az eredeti bordó színt. A liliom, a szegély és a rúd végig változatlan.
 
 **Fűrész.** A két részt közös szülővel mozgasd. A lap forgástengelye a talppontján és a középső csavaron halad át. A 24 fog a lap része, nem kell hozzá külön forgó csomópont.
+
+## 4A effektlapok
+
+[A tíz effekt együtt](renders/fx/overview.jpg) · 74 képkocka, átlátszó RGBA PNG. Az effektek neve az összes képkockát mutató kompozitra vezet.
+
+A rács sorrendje oszlop × sor. A lejátszás a bal felső sarokban kezdődik, soronként balról jobbra halad. A cellák között nincs külön hézag. A horgony a cella bal felső sarkától mért javasolt X, Y pont pixelben, Y lefelé nő. Az fps és a horgony beépítési javaslat.
+
+| Effekt | PNG | Lap (px) | Cella (px) | Rács | Kocka | fps | Horgony | Használat |
+|---|---|---|---|---|---:|---:|---|---|
+| [Kardcsapás](renders/fx/fx_slash.png) | [fx_slash.png](../assets/fx/fx_slash.png) | 768 × 512 | 256 × 256 | 3 × 2 | 6 | 24 | (128, 128) | Kardív, az ellenkező irányhoz vízszintesen tükrözhető. |
+| [Találat](renders/fx/fx_hit.png) | [fx_hit.png](../assets/fx/fx_hit.png) | 768 × 512 | 256 × 256 | 3 × 2 | 6 | 30 | (128, 128) | Találati ponton, sugárirányban pattan szét. |
+| [Hárítás](renders/fx/fx_block.png) | [fx_block.png](../assets/fx/fx_block.png) | 768 × 512 | 256 × 256 | 3 × 2 | 6 | 24 | (128, 128) | A pajzs síkjához forgatható. |
+| [Futópor](renders/fx/fx_dust_run.png) | [fx_dust_run.png](../assets/fx/fx_dust_run.png) | 768 × 512 | 256 × 256 | 3 × 2 | 6 | 18 | (168, 225) | Lépéskor, jobbra futáshoz. Balra futáskor tükrözd. |
+| [Földet érés](renders/fx/fx_dust_land.png) | [fx_dust_land.png](../assets/fx/fx_dust_land.png) | 1024 × 512 | 256 × 256 | 4 × 2 | 8 | 20 | (128, 225) | Elrugaszkodáskor vagy talajfogáskor, a lábak között. |
+| [Szétporladás](renders/fx/fx_death.png) | [fx_death.png](../assets/fx/fx_death.png) | 1024 × 512 | 256 × 256 | 4 × 2 | 8 | 16 | (128, 128) | A karakter törzséhez központosítva. |
+| [Tűzcsapda](renders/fx/fx_flame.png) | [fx_flame.png](../assets/fx/fx_flame.png) | 512 × 512 | 128 × 256 | 4 × 2 | 8 | 16 | (64, 240) | Fúvókánként egy példány, csak az aktív szakaszban. |
+| [Csobbanás](renders/fx/fx_splash.png) | [fx_splash.png](../assets/fx/fx_splash.png) | 1024 × 512 | 256 × 256 | 4 × 2 | 8 | 20 | (128, 203) | A vízfelületre illesztve, tónál vagy vízesésnél. |
+| [Ellenőrzőpont](renders/fx/fx_checkpoint.png) | [fx_checkpoint.png](../assets/fx/fx_checkpoint.png) | 1024 × 512 | 256 × 256 | 4 × 2 | 8 | 12 | (128, 221) | A zászló tövénél, az aktiválás pillanatában. |
+| [Célba érés](renders/fx/fx_goal.png) | [fx_goal.png](../assets/fx/fx_goal.png) | 1280 × 512 | 256 × 256 | 5 × 2 | 10 | 12 | (128, 203) | A korona fölé, a cél első elérésekor. |
+
+**Lejátszás.** Csak a láng hurkolt, 0–7 után közvetlenül a 0. kocka jön. A ciklus 0,5 s. A [tűzcsapda](renders/gameplay/trap_fire.png) fúvókáin a három kezdőfázis lehet 0, 3 és 5. A helyi X értékek −0,44 / 0 / +0,44 m, Y = 0,385 m és Z = 0. A többi effektet egyszer játszd le, majd rejtsd el. A futóport lépésenként újra lehet indítani.
+
+**Mintavétel.** Normál alfa, lineáris szűrés, ismétlés és mipmap nélkül. Minden cellán belül legalább 4 px átlátszó szegély marad. A festett fényudvar a képen van. A teljes lap additív keverésével a bordó és a grafit részletek kivilágosodnának.

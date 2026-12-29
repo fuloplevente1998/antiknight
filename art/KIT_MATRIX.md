@@ -320,3 +320,17 @@ A stage4_frost_gate a 75%-os sík pihenő hátterébe kerüljön 1× méretben, 
 | [stage4_frost_gate](../assets/models/stage4_frost_gate.glb) | 10.909 × 11.48 × 3.203 | 2368 | [Blend](source/orm/stage4_frost_gate.blend) | ORM minden felületen |
 | [stage4_bank](../assets/models/stage4_bank.glb) | 4 × 2 × 1.22 | 2170 | [Blend](source/world/stage4_bank.blend) | Partfal |
 | [stage4_crystal](../assets/models/stage4_crystal.glb) | 1.78 × 1.73 × 1 | 406 | [Blend](source/world/stage4_crystal.blend) | Oldaldísz |
+
+### 5.5 Vaskohó
+
+[Oldalnézet](renders/complete/stage05_side.png) · [Külső kamera](renders/complete/stage05_third.png)
+
+A kemence, az olvadék és a láncok megvoltak. A mockup izzó ipari pereméhez szellőzőrácsos salakfal és pántolt fújtató készült.
+
+A 35% és 72% körüli 12 m-es kohóudvarban egy-egy stage5_furnace a háttérbe, a peremtől 3,5 m-re. A fújtató 0,85× méretben a kemence melletti külső platformon legyen, csöve a tűztér felé nézzen. A falból udvaronként két modul, köztük kit_soot. A stage5_pour alatt legyen stage5_lava, a járószintnél 2,4 m-rel lejjebb, kizárólag látható mélyedésben. A rács önvilágító, nem igényel új pontfényt.
+
+| Modell | Méret (m) | Háromszög | Blender | Megjegyzés |
+|---|---|---:|---|---|
+| [stage5_furnace](../assets/models/stage5_furnace.glb) | 3.811 × 8.5 × 3.977 | 3192 | [Blend](source/orm/stage5_furnace.blend) | ORM minden felületen |
+| [stage5_bank](../assets/models/stage5_bank.glb) | 4 × 2 × 0.92 | 2304 | [Blend](source/world/stage5_bank.blend) | Partfal |
+| [stage5_bellows](../assets/models/stage5_bellows.glb) | 2.2 × 0.88 × 1.12 | 232 | [Blend](source/world/stage5_bellows.blend) | Oldaldísz |

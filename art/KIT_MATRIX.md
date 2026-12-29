@@ -180,3 +180,35 @@ Godot 4.7.2, GLTFDocument, világkoordináták. Minden új modell alapja Y = 0 m
 | stage9_ruin_arch | 3.763 × 3.986 × 1.065 | 1104 | [Blender](source/world/stage9_ruin_arch.blend) · [GLB](../assets/models/stage9_ruin_arch.glb) · [PNG](renders/biomes/stage9_ruin_arch.png) |
 | stage9_snag | 7.313 × 6.024 × 1.878 | 1380 | [Blender](source/world/stage9_snag.blend) · [GLB](../assets/models/stage9_snag.glb) · [PNG](renders/biomes/stage9_snag.png) |
 | stage9_watchtower | 3.560 × 8.280 × 3.560 | 1176 | [Blender](source/world/stage9_watchtower.blend) · [GLB](../assets/models/stage9_watchtower.glb) · [PNG](renders/biomes/stage9_watchtower.png) |
+
+## 3B talajok és rátétek
+
+[Talajminták](renders/polish/talajok.jpg) · [Modellek](renders/polish/modellek.jpg)
+
+A pályaszám a fenti táblázat sorrendje. Minden pár két 1024 × 1024 képpontos RGB PNG. Az alapszín sRGB, a normáltérkép lineáris, OpenGL +Y. A két kép ugyanazt az UV-t használja. A megadott méret egy teljes ismétlés oldalhossza X és Z mentén. A vízszintes felületeken oszd a méterben mért világkoordinátákat ezzel az értékkel. Tarts közös kezdőpontot a szomszédos szakaszokon. Kapcsold be az ismétlést és a mipmapes szűrést. A normáltérkép opcionális.
+
+| Pálya | Alapszín | Normál | Ismétlés | PNG-pár (KiB) |
+|---|---|---|---:|---:|
+| [1. Várudvar](renders/polish/ground_courtyard.png) | [ground_courtyard.png](../assets/materials/ground_courtyard.png) | [ground_courtyard_normal.png](../assets/materials/ground_courtyard_normal.png) | 4 m | 2814 |
+| [2. Királyi Kertek](renders/polish/ground_garden.png) | [ground_garden.png](../assets/materials/ground_garden.png) | [ground_garden_normal.png](../assets/materials/ground_garden_normal.png) | 3 m | 3665 |
+| [3. Sas-szirt](renders/polish/ground_cliff.png) | [ground_cliff.png](../assets/materials/ground_cliff.png) | [ground_cliff_normal.png](../assets/materials/ground_cliff_normal.png) | 4 m | 2819 |
+| [4. Dermedt Bástya](renders/polish/ground_ice.png) | [ground_ice.png](../assets/materials/ground_ice.png) | [ground_ice_normal.png](../assets/materials/ground_ice_normal.png) | 5 m | 2231 |
+| [5. Vaskohó](renders/polish/ground_slag.png) | [ground_slag.png](../assets/materials/ground_slag.png) | [ground_slag_normal.png](../assets/materials/ground_slag_normal.png) | 3 m | 3155 |
+| [6. Szélmalom-völgy](renders/polish/ground_mill.png) | [ground_mill.png](../assets/materials/ground_mill.png) | [ground_mill_normal.png](../assets/materials/ground_mill_normal.png) | 4 m | 3091 |
+| [7. Katakombák](renders/polish/ground_catacomb.png) | [ground_catacomb.png](../assets/materials/ground_catacomb.png) | [ground_catacomb_normal.png](../assets/materials/ground_catacomb_normal.png) | 4 m | 2807 |
+| [8. Árnyékszurdok](renders/polish/ground_gorge.png) | [ground_gorge.png](../assets/materials/ground_gorge.png) | [ground_gorge_normal.png](../assets/materials/ground_gorge_normal.png) | 5 m | 2915 |
+| [9. Feketeerdő](renders/polish/ground_forest.png) | [ground_forest.png](../assets/materials/ground_forest.png) | [ground_forest_normal.png](../assets/materials/ground_forest_normal.png) | 2,5 m | 3257 |
+| [10. Citadella](renders/polish/ground_marble.png) | [ground_marble.png](../assets/materials/ground_marble.png) | [ground_marble_normal.png](../assets/materials/ground_marble_normal.png) | 4 m | 2207 |
+
+A modellek talppontja középen, Y = 0. A méretek sorrendje szélesség, magasság, mélység. A sziklák a szirt és a szurdok díszei. Az udvari barikád szélessége 10,2 m. A szegélyelemeket a járófelület szélére illeszd. A fű és a törmelék forgatva is lerakható. A rátétek nem tartalmaznak ütközőt.
+
+| Modell és kép | Forrás | Export | X × Y × Z (m) | Háromszög |
+|---|---|---|---|---:|
+| [barricade_v2](renders/polish/barricade_v2.png) | [Blend](source/world/barricade_v2.blend) | [GLB](../assets/models/barricade_v2.glb) | 10,2 × 1,0 × 1,2 | 4980 |
+| [edge_border](renders/polish/edge_border.png) | [Blend](source/world/edge_border.blend) | [GLB](../assets/models/edge_border.glb) | 2,0 × 0,18 × 0,53 | 564 |
+| [edge_grass](renders/polish/edge_grass.png) | [Blend](source/world/edge_grass.blend) | [GLB](../assets/models/edge_grass.glb) | 1,0 × 0,41 × 0,58 | 216 |
+| [edge_rubble](renders/polish/edge_rubble.png) | [Blend](source/world/edge_rubble.blend) | [GLB](../assets/models/edge_rubble.glb) | 2,0 × 0,214 × 0,65 | 858 |
+| [rock_v2_cluster](renders/polish/rock_v2_cluster.png) | [Blend](source/world/rock_v2_cluster.blend) | [GLB](../assets/models/rock_v2_cluster.glb) | 2,4 × 1,59 × 1,68 | 944 |
+| [rock_v2_ridge](renders/polish/rock_v2_ridge.png) | [Blend](source/world/rock_v2_ridge.blend) | [GLB](../assets/models/rock_v2_ridge.glb) | 2,4 × 1,37 × 1,42 | 974 |
+| [rock_v2_slab](renders/polish/rock_v2_slab.png) | [Blend](source/world/rock_v2_slab.blend) | [GLB](../assets/models/rock_v2_slab.glb) | 2,27 × 0,81 × 1,74 | 974 |
+| [rock_v2_spire](renders/polish/rock_v2_spire.png) | [Blend](source/world/rock_v2_spire.blend) | [GLB](../assets/models/rock_v2_spire.glb) | 1,33 × 2,25 × 1,22 | 974 |

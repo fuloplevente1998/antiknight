@@ -255,3 +255,25 @@ A rács sorrendje oszlop × sor. A lejátszás a bal felső sarokban kezdődik, 
 **Lejátszás.** Csak a láng hurkolt, 0–7 után közvetlenül a 0. kocka jön. A ciklus 0,5 s. A [tűzcsapda](renders/gameplay/trap_fire.png) fúvókáin a három kezdőfázis lehet 0, 3 és 5. A helyi X értékek −0,44 / 0 / +0,44 m, Y = 0,385 m és Z = 0. A többi effektet egyszer játszd le, majd rejtsd el. A futóport lépésenként újra lehet indítani.
 
 **Mintavétel.** Normál alfa, lineáris szűrés, ismétlés és mipmap nélkül. Minden cellán belül legalább 4 px átlátszó szegély marad. A festett fényudvar a képen van. A teljes lap additív keverésével a bordó és a grafit részletek kivilágosodnának.
+
+## 5. Pályánkénti beépítés
+
+Az audit a [tíz kötelező mockupot](https://github.com/fuloplevente1998/reverse-supermario/tree/407f7ca256d0e8f7b7c5870141f88f030c853c70/art/references/stage-mockups-2026-10-01) és a [készletjeleneteket](#jelenetek) veti össze. A két kamera Blenderben mutatja a javasolt beépítést. Az elrendezések a helyszínhez igazodnak. A karakterek változatlanok.
+
+**Közös illesztés.** A méret X × Y × Z méterben értendő. Egységnyi méretarány, +Y felfelé, −Z előre. A bank modulok 4 m-enként követik a hosszanti peremet. A szakasz két oldalán a díszes előlap nézzen kifelé, a helyi X tengely a pályával párhuzamos legyen. Az alsó középpont Y = járószint − 2,02 m. A mélység fele mínusz 0,12 m kerüljön a peremen túlra a szoknyával való átfedéshez. Csak folytonos, sík talajnál használd. A rés, mozgó platform és híd alatt hagyd ki. A díszítéshez szükséges oldalsó talajt ellenőrizd. Azonos mintát 1–2 példány után szakíts meg a meglévő falakkal. A százalék a pálya hosszára vonatkozik. A már kiosztott nagy elemeket tartsd meg egy példányban.
+
+**Sütés.** A jelölt kulcsmodellek GLB-je egyenként egy beágyazott 512 × 512-es lineáris ORM PNG-t tartalmaz. R a 32 irányból számolt környezeti takarás, G az érdesség, B a fémesség. Közös UV0, külön SSAO nélkül. A szerkeszthető eredeti az art/source/world alatt maradt. Az art/source/orm a sütés utáni, csomagolt Blender-változat. Az új kő- és faminták 256 × 256-osak. A táblázat mérései Godot 4.7.2 külön importprojektjéből származnak.
+
+### 5.1 Várudvar
+
+[Oldalnézet](renders/complete/stage01_side.png) · [Külső kamera](renders/complete/stage01_third.png)
+
+A kapu, a ciprusok és a zászlók megvoltak. A mockup sűrű ültetése és a terasz mélysége hiányzott. A rácsos, borostyános árkádsor és a virágos babérdézsa pótolja.
+
+A SideStageOne sík pihenőin a 2,6 m-es fél szélességből indulj ki. Dézsa 8 méterenként váltott oldalon, 0,85×, a peremtől 0,55 m-rel kifelé, külön konzolon. A belső kapu előtti 12 m-en két stage1_banner, két stage1_cypress és egy-egy stage1_brazier keretezze a kaput. Az ugrások szélén maradjon 2 m szabadon.
+
+| Modell | Méret (m) | Háromszög | Blender | Megjegyzés |
+|---|---|---:|---|---|
+| [stage1_wall_arcade](../assets/models/stage1_wall_arcade.glb) | 4 × 3.12 × 2 | 4744 | [Blend](source/orm/stage1_wall_arcade.blend) | ORM minden felületen |
+| [stage1_bank](../assets/models/stage1_bank.glb) | 4 × 2 × 0.92 | 2860 | [Blend](source/world/stage1_bank.blend) | Partfal |
+| [stage1_laurel](../assets/models/stage1_laurel.glb) | 0.87 × 1.83 × 0.87 | 1422 | [Blend](source/world/stage1_laurel.blend) | Oldaldísz |

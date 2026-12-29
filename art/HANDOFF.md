@@ -1,6 +1,6 @@
 # Reverse Platformer · grafikai átadás · 1–10. pálya
 
-Ág `art/astra-biome-kits`, alap main `00fdc9f`. Levi jóváhagyta a 4–10. folytatását. Push és merge nem történt.
+Ág `art/astra-parallax`, alap main `61e4616`. A korábbi 3D készletek a #12 PR-rel a main ágba kerültek.
 
 ## Kész
 
@@ -13,8 +13,14 @@
 
 Blender 4.3.2, Godot 4.7.2. Az új modellek talppontja Y = 0. Minden új GLB a kereten belül van. A hős 1,80 m, a felderítő 1,74 m, a többi ellenfél 1,80 m. Az első körben mind a 30 animáció elindult. Az ellenfelek klipjei idle, walk, attack, hit, death.
 
-## Következő és nyitott
+## Ötrétegű hátterek
 
-- A beépítés, az ütközés, a klipváltás és a Water anyag UV-görgetése a kódszál feladata. A modell helyi előreiránya −Z. A knight_model_smoke régi +Z elvárása ismert eltérés.
-- A látványtervek önálló Blender-jelenetek. Kód, játékjelenet, fizika és UI nem változott. Androidos teljesítménymérés, játékbeli teszt és telefonos jóváhagyás még nincs.
-- Push vagy merge csak Levi külön kérésére.
+10 pálya, 50 WebP, 10 kompozit és az első pálya szerkeszthető Blender-forrása. [Fájllista és beépítési értékek](KIT_MATRIX.md#oldalnézeti-parallax--110-pálya). A Godot 4.7.2 mind az 50 képet beolvasta külön tesztprojektben. A rétegek játékbeli bekötése és a telefonos mérés hátravan. A grafikai ág nem módosít kódot, fizikát, játékjelenetet vagy UI-t.
+
+## Kódoldali átadás
+
+A 61e4616 állapotban a 2–10. pályán a cél és a zárófal a helyére került. Az instancer már használja a készlet egy részét, a vízesés görgetése és az ellenfelek klipváltása bekötve. A kardteszt a −Z irányt követi.
+
+A FortressGateVisual és a Decor_gate_post továbbra is Z = 40 m-en jelenik meg, a cél Z = 779–1279 m. A stage_generator.gd kapuelhelyezését és a segment_builder.gd kapudíszeit a hosszú szakasz végéhez kell igazítani. A teszt ellenőrizze a látványkapu helyét is. A 10. pálya gate_crown helyén vízesés van, ennek helyét külön kell elbírálni.
+
+Push és merge csak Levi külön kérésére.

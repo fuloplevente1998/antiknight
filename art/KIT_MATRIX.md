@@ -15,6 +15,37 @@ A számozás a [tíz mockup](https://github.com/fuloplevente1998/reverse-superma
 | Feketeerdő erődje | 9 ALKONYÚT | A | borostyán, szurdokfal, kapu, tűztál | romfal, romív, paliszád, őrplatform, őrtorony, két lovagszobor, száraz fa, ködös fenyves |
 | A Korona Citadellája | 10 TRÓNŐRSÉG | A | kőkorlát, őrtorony, tűztál | két királyszobor, üvegablakos kapu, vízesés, trebuchet, oroszlán, háromíves híd, királyi lobogó |
 
+## Oldalnézeti parallax · 1–10. pálya
+
+A [rétegek](../assets/backgrounds/parallax/) a meglévő modellekből előre renderelt, fényekkel és árnyékokkal együtt mentett hátterek. A kép nem tartalmaz játszható szereplőt, irányítást vagy ütközést. A díszletben megjelenő kapu, híd és veszély csak látványelem. A kamera és a játékbeli láthatóság beállítása a kódszál feladata.
+
+| Réteg hátulról előre | Vízszintes sebesség a kamerához képest | Rajzolási sorrend |
+|---|---:|---|
+| 01_sky.webp | 0% | Teli égbolt |
+| 02_far.webp | 7% | Távoli látkép |
+| 03_middle.webp | 19% | Jellegzetes épületek |
+| 04_near.webp | 43% | Közeli háttér a játéksáv mögött |
+| 05_foreground.webp | 112% | A játéksáv előtt, csak a kép alsó ötödében |
+
+A sebességek az önálló előnézet beállításai. Minden réteg 1280 × 720 képpont, veszteségmentes WebP. Az első fedő, négy átlátszó. A két szélső oszlop látható színe és átlátszósága azonos. Vízszintesen ismételd a rétegeket, függőlegesen ne. Mindig csak az aktuális pályát tartsd betöltve. Öt teljes RGBA8 textúra mipmap nélkül kb. 17,6 MiB, a tényleges Android-memóriaigény az importtól függ.
+
+A camera_rig.gd oldalnézetben a magasságot tartja. Nyugalomban a járósík a kép tetejétől 75%-ra, 720p-n 540 képpontra esik. Egy csempe világbeli szélessége az 1. pályán 15,644 m, a 2–10. pályán 21,333 m. A kamera Z irányú elmozdulásával ellentétes irányba told a képeket, széles kijelzőn ismétléssel töltsd ki a széleket. A rétegek csak oldalnézetben legyenek láthatók. A várudvar mostani SideBackdrop panorámáját ilyenkor ki kell kapcsolni. A szereplők és a fizikai pálya a 04 és 05 közé kerüljenek. A külső nézet tartsa meg a 3D díszletet.
+
+A táblázat a rétegek alaphelyzetét mutatja. Az 1. pálya [öt nézetrétegű Blender-forrása](source/world/stage1_parallax.blend) külön fájl. A többi pálya az azonos számú vista jelenet modelljeiből épül, a köd, az égbolt és a színsávok az export részei. Ezeknél a vista fájl önmagában nem reprodukálja a kész háttérképet.
+
+| Pálya | Rétegek | Kompozit | Öt WebP együtt |
+|---|---|---|---:|
+| 1. Várudvar | [WebP](../assets/backgrounds/parallax/stage01/) | [PNG](renders/parallax/stage01.png) | 0.78 MiB |
+| 2. A Királyi Kertek | [WebP](../assets/backgrounds/parallax/stage02/) | [PNG](renders/parallax/stage02.png) | 1.02 MiB |
+| 3. Sas-szirt | [WebP](../assets/backgrounds/parallax/stage03/) | [PNG](renders/parallax/stage03.png) | 1.02 MiB |
+| 4. Dermedt Bástya | [WebP](../assets/backgrounds/parallax/stage04/) | [PNG](renders/parallax/stage04.png) | 1.40 MiB |
+| 5. Vaskohó | [WebP](../assets/backgrounds/parallax/stage05/) | [PNG](renders/parallax/stage05.png) | 1.32 MiB |
+| 6. Szélmalom-völgy | [WebP](../assets/backgrounds/parallax/stage06/) | [PNG](renders/parallax/stage06.png) | 1.22 MiB |
+| 7. Az elfeledett katakombák | [WebP](../assets/backgrounds/parallax/stage07/) | [PNG](renders/parallax/stage07.png) | 1.40 MiB |
+| 8. Árnyékszurdok | [WebP](../assets/backgrounds/parallax/stage08/) | [PNG](renders/parallax/stage08.png) | 1.55 MiB |
+| 9. Feketeerdő erődje | [WebP](../assets/backgrounds/parallax/stage09/) | [PNG](renders/parallax/stage09.png) | 1.49 MiB |
+| 10. A Korona Citadellája | [WebP](../assets/backgrounds/parallax/stage10/) | [PNG](renders/parallax/stage10.png) | 1.28 MiB |
+
 ## Váz és illesztés
 
 Az A készlet változatlan. Godot 4.7.2 alatt mindegyik mélysége 2 m, magassága 3,12 m. A stage1_wall_ashlar és stage1_wall_arcade szélessége 4 m, a stage1_wall_stairs szélessége 3 m, a stage1_wall_end lezáróé 2 m. Saroknál a 2 × 2 m-es lezáróhoz 90°-ban fordul a következő szakasz. A járósíkhoz képest az alap −3,12 m.

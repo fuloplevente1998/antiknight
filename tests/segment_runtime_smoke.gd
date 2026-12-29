@@ -25,8 +25,35 @@ func _verify() -> void:
     var streamer_ok: bool = await _verify_streamer()
     if not streamer_ok:
         return
-    print("PASS: encounter director key elements and density, instancer node counts, streamer window for 10 stages")
+    var finish_ok: bool = await _verify_finish_line()
+    if not finish_ok:
+        return
+    print("PASS: encounter director key elements and density, instancer node counts, streamer window for 10 stages, finish line at the real stage end")
     quit(0)
+
+# Regression for the finish-line bug found on 2026-12-29: on long stages
+# the goal and the invisible front wall must sit at the streamed stage
+# end (z = 785..1285), not on the authored arc (goal z=39, wall z=44.7).
+func _verify_finish_line() -> bool:
+    for number in [2, 10]:
+        var stage = load("res://scenes/stage%d.tscn" % number).instantiate()
+        root.add_child(stage)
+        await process_frame
+        await process_frame
+        if not _check(stage.segment_streamer != null, "Stage %d did not take the long path" % number):
+            return false
+        var end_z: float = stage.segment_streamer.stage_end_z()
+        if not _check(end_z > 700.0, "Stage %d end is not a long-stage end: %f" % [number, end_z]):
+            return false
+        var goal = stage.get_node("Goal")
+        if not _check(absf(goal.position.z - (end_z - 6.0)) < 0.01, "Stage %d goal is not at the stage end: goal z=%f, end z=%f" % [number, goal.position.z, end_z]):
+            return false
+        var front = stage.get_node("BoundaryFront")
+        if not _check(absf(front.position.z - (end_z - 0.3)) < 0.01, "Stage %d front wall is not at the stage end: wall z=%f, end z=%f" % [number, front.position.z, end_z]):
+            return false
+        stage.queue_free()
+        await process_frame
+    return true
 
 # The director scales only enemies and hazards: platforms, decor and
 # the checkpoint must survive untouched on every stage, the density

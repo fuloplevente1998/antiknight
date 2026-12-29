@@ -88,6 +88,10 @@ func _ready() -> void:
         segment_streamer = StageGenerator.build_long_stage(self, stage_number, difficulty_index, 0)
     if segment_streamer == null:
         StageGenerator.build(self, stage_number)
+    if segment_streamer != null:
+        # Long stage: the finish sits at the real stage end (goal 6 m
+        # before it, like 39 m on the authored 45 m arc), not at z=39.
+        goal.position.z = segment_streamer.stage_end_z() - 6.0
     _build_boundaries()
     _apply_difficulty()
     _style_interface()
@@ -637,7 +641,7 @@ func _build_boundaries() -> void:
     var stone := StandardMaterial3D.new()
     stone.albedo_color = Color(0.49, 0.57, 0.6)
     stone.roughness = 0.92
-    var end_z := StageGenerator.end_z(stage_number)
+    var end_z: float = segment_streamer.stage_end_z() if segment_streamer != null else StageGenerator.end_z(stage_number)
     var center_z := (end_z - 15.0) * 0.5
     _boundary("BoundaryWest", Vector3(-half_width, 5, center_z), Vector3(0.5, 12, end_z + 15), stone)
     _boundary("BoundaryEast", Vector3(half_width, 5, center_z), Vector3(0.5, 12, end_z + 15), stone)

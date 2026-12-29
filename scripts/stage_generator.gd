@@ -114,6 +114,13 @@ static func build_long_stage(game: Node3D, number: int, difficulty: int, seed_va
     var signature_script = load("res://scripts/signature_placements.gd")
     if signature_script:
         signature_script.build(game, number)
+    # Lane apron: a textured skirt and denser side decor bedding
+    # the floating segment ribbon into the landscape. Visual only
+    # (no collision), streamed in its own rhythm beside the segment
+    # window; runtime-loaded for the same cyclic-reference reason.
+    var apron_script = load("res://scripts/lane_apron.gd")
+    if apron_script:
+        apron_script.build(game, number, seed_value)
     # Loaded at runtime, not preloaded: the streamer chain preloads
     # this script (through SegmentBuilder), so a preload here would
     # close a cyclic reference.

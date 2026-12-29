@@ -46,7 +46,10 @@ func _verify() -> void:
     var kit_ok: bool = await _verify_gameplay_kit()
     if not kit_ok:
         return
-    print("PASS: encounter director key elements and density, instancer node counts, streamer window for 10 stages, biome kit decor, populated tail on every stage, finish line at the real stage end, signature centerpieces placed and visible, parallax backdrop layers with kit textures in both views, stage floors carry their own ground texture pair, gameplay-kit trap/platform/checkpoint/goal models in place")
+    var apron_ok: bool = await _verify_lane_apron()
+    if not apron_ok:
+        return
+    print("PASS: encounter director key elements and density, instancer node counts, streamer window for 10 stages, biome kit decor, populated tail on every stage, finish line at the real stage end, signature centerpieces placed and visible, parallax backdrop layers with kit textures in both views, stage floors carry their own ground texture pair, gameplay-kit trap/platform/checkpoint/goal models in place, lane apron skirt and side decor on stages 2 and 10")
     quit(0)
 
 # Ground textures (KIT_MATRIX polish kit 3B): the long-stage floor
@@ -286,6 +289,38 @@ func _verify_gameplay_kit() -> bool:
         if not _check(marker_found, "Stage %d goal has no kit marker" % number):
             return false
         if not _check(goal.get_node_or_null("Mesh") == null, "Stage %d goal still has the cylinder mesh" % number):
+            return false
+        stage.queue_free()
+        await process_frame
+    return true
+
+# Lane apron (2026-12-29): the long stages' floating ribbon must be
+# bedded into the landscape — stages 2 and 10 build a LaneApron
+# whose opening window holds skirt meshes (textured slope strips on
+# both floor edges) and deterministic side-decor instances on the
+# slope.
+func _verify_lane_apron() -> bool:
+    for number in [2, 10]:
+        var stage = load("res://scenes/stage%d.tscn" % number).instantiate()
+        root.add_child(stage)
+        await process_frame
+        await process_frame
+        await process_frame
+        if not _check(stage.segment_streamer != null, "Stage %d did not take the long path" % number):
+            return false
+        var apron = stage.get_node_or_null("LaneApron")
+        if not _check(apron != null, "Stage %d has no LaneApron layer" % number):
+            return false
+        var skirt_count := 0
+        var decor_count := 0
+        for desc in apron.find_children("*", "Node3D", true, false):
+            if desc.name.begins_with("ApronSkirt"):
+                skirt_count += 1
+            if desc.has_meta("apron_decor"):
+                decor_count += 1
+        if not _check(skirt_count > 0, "Stage %d apron has no skirt mesh in the opening window" % number):
+            return false
+        if not _check(decor_count > 0, "Stage %d apron has no side decor in the opening window" % number):
             return false
         stage.queue_free()
         await process_frame

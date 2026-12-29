@@ -100,12 +100,13 @@ static func build_long_stage(game: Node3D, number: int, difficulty: int, seed_va
         if old:
             game.remove_child(old)
             old.queue_free()
-    # Sky/fog treatment matches the number != 1 branch of _scenery.
-    var env: Environment = game.get_node("WorldEnvironment").environment
-    var sky: ProceduralSkyMaterial = env.sky.sky_material
-    sky.sky_top_color = recipe["sky"]
-    sky.sky_horizon_color = Color(recipe["sky"]).lightened(0.2)
-    env.fog_light_color = recipe["sky"]
+    # Full scenery (sky/fog, WorldScenery biome decoration, gate visual,
+    # landscape shelf) exactly as in build(): the long path replaces the
+    # authored layout, not the biome dressing.
+    var stone := Art.material(recipe["color"])
+    stone.roughness = 0.95
+    var trim := Art.material(Color("#dbbd7f"), 0.3)
+    _scenery(game, number, recipe, stone, trim)
     # Loaded at runtime, not preloaded: the streamer chain preloads
     # this script (through SegmentBuilder), so a preload here would
     # close a cyclic reference.

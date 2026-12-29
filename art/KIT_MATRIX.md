@@ -212,3 +212,23 @@ A modellek talppontja középen, Y = 0. A méretek sorrendje szélesség, magass
 | [rock_v2_ridge](renders/polish/rock_v2_ridge.png) | [Blend](source/world/rock_v2_ridge.blend) | [GLB](../assets/models/rock_v2_ridge.glb) | 2,4 × 1,37 × 1,42 | 974 |
 | [rock_v2_slab](renders/polish/rock_v2_slab.png) | [Blend](source/world/rock_v2_slab.blend) | [GLB](../assets/models/rock_v2_slab.glb) | 2,27 × 0,81 × 1,74 | 974 |
 | [rock_v2_spire](renders/polish/rock_v2_spire.png) | [Blend](source/world/rock_v2_spire.blend) | [GLB](../assets/models/rock_v2_spire.glb) | 1,33 × 2,25 × 1,22 | 974 |
+
+## 3A csapdák és játékelemek
+
+[Áttekintő kép](renders/gameplay/gameplay.jpg) · [Összeállított fűrész](renders/gameplay/saw_assembly.png)
+
+A méretek és helyi koordináták Godotban, méterben értendők. Y felfelé, −Z előre. A pivot az alsó sík közepén van. A SceneryRuntime alatt modellenként egy háló található. A motor a GLB-t használja, a mellé helyezett Blender-forrást kihagyja az importból.
+
+| Modell és kép | Forrás | Export | X × Y × Z (m) | Háromszög | Beépítés |
+|---|---|---|---|---:|---|
+| [trap_spikes](renders/gameplay/trap_spikes.png) | [Blend](../assets/models/trap_spikes.blend) | [trap_spikes.glb](../assets/models/trap_spikes.glb) | 1 × 0,70 × 1 | 2728 | Kilenc tüske. A modul középpontjai X és Z mentén 1 m-re kerüljenek egymástól. |
+| [trap_saw_base](renders/gameplay/trap_saw_base.png) | [Blend](../assets/models/trap_saw_base.blend) | [trap_saw_base.glb](../assets/models/trap_saw_base.glb) | 1 × 0,43 × 1 | 1876 | Fix talp. A felső csatlakozás (0, 0.43, 0). |
+| [trap_saw_blade](renders/gameplay/trap_saw_blade.png) | [Blend](../assets/models/trap_saw_blade.blend) | [trap_saw_blade.glb](../assets/models/trap_saw_blade.glb) | 1,596 × 0,2232 × 1,596 | 3956 | Vízszintes lap. A talphoz képest (0, 0.43, 0) helyre kerüljön. Csak a lapot forgasd a saját Y tengelye körül. |
+| [trap_fire](renders/gameplay/trap_fire.png) | [Blend](../assets/models/trap_fire.blend) | [trap_fire.glb](../assets/models/trap_fire.glb) | 1,50 × 0,385 × 1 | 2416 | A három láng kiindulópontja helyi X = −0,44 / 0 / +0,44 m, Y = 0,385 m és Z = 0. A lángot a játék adja. |
+| [moving_platform](renders/gameplay/moving_platform.png) | [Blend](../assets/models/moving_platform.blend) | [moving_platform.glb](../assets/models/moving_platform.glb) | 3 × 0,40 × 2 | 2432 | A felső járósík Y = 0,40 m. Középre igazított, 0,40 m vastag ütközőhöz a modell Y eltolása −0,20 m. |
+| [checkpoint_flag](renders/gameplay/checkpoint_flag.png) | [Blend](../assets/models/checkpoint_flag.blend) | [checkpoint_flag.glb](../assets/models/checkpoint_flag.glb) | 1,66 × 3,089 × 0,73 | 3144 | A CheckpointFlag háló Velvet felülete alaphelyzetben bordó, aktiválva türkiz. |
+| [goal_marker](renders/gameplay/goal_marker.png) | [Blend](../assets/models/goal_marker.blend) | [goal_marker.glb](../assets/models/goal_marker.glb) | 1,66 × 3,349 × 0,84 | 4348 | Koronás célzászló. A rúd talpa a pályavégi jelölő talajpontjára kerüljön. |
+
+**Ellenőrzőpont.** Az [aktív állapothoz](renders/gameplay/checkpoint_active.png) a [checkpoint_active.tres](../assets/materials/checkpoint_active.tres) anyagot csak az érintett példány Velvet felületén állítsd be felülírásként. A felülírás törlése visszaadja az eredeti bordó színt. A liliom, a szegély és a rúd végig változatlan.
+
+**Fűrész.** A két részt közös szülővel mozgasd. A lap forgástengelye a talppontján és a középső csavaron halad át. A 24 fog a lap része, nem kell hozzá külön forgó csomópont.

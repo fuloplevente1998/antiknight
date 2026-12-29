@@ -1,21 +1,21 @@
-# Reverse Platformer · grafikai átadás · 3B
+# Reverse Platformer · grafikai átadás · 3A
 
-Ág `art/astra-polish`, alap `main` 21b59c4.
+Ág `art/astra-gameplay-kit`, alap `main` 932c37e.
 
 ## Kész
 
-- [10 talaj](renders/polish/talajok.jpg) pályánként egy 1024 × 1024-es alapszínnel és +Y normáltérképpel. Ismétlés az 1–10. pálya sorrendjében 4 / 3 / 4 / 5 / 3 / 4 / 4 / 5 / 2,5 / 4 m. [Fájlok és UV-beállítás](KIT_MATRIX.md#3b-talajok-és-rátétek).
-- [8 modell](renders/polish/modellek.jpg) Blender-forrással, GLB-vel és külön képpel. Négy lekerekített szikla, fa-kő barikád vaspántokkal, fű, törmelék és szegélykő. A korábbi fájlok megmaradtak.
-- A 20 PNG szemközti szélei egyeznek. Blenderben mind a nyolc forrás megnyílt. Godot 4.7.2 külön projektben mind a 28 importot betöltötte. Minden textúrához van mipmap. A modellek talppontja Y = 0, a sziklák 944–974, a barikád 4980, a rátétek 216–858 háromszögből állnak.
+- [7 modell és a két állapot](renders/gameplay/gameplay.jpg). Tüskesor, fűrésztalp és külön lap, tűzcsapda, mozgó platform, ellenőrzőpont és koronás céljelző.
+- [Fájlok, méretek és illesztés](KIT_MATRIX.md#3a-csapdák-és-játékelemek). A forrás és a GLB az assets/models alatt van. A Blender-források importját a keep beállítás kihagyja.
+- A fűrészlap helyi Y tengely körül forog, a talp fölött 0,43 m-rel. Az ellenőrzőpont Velvet felületéhez az [aktív anyag](../assets/materials/checkpoint_active.tres) tartozik.
+- Blenderben a források megnyíltak. Godot 4.7.2 külön tesztprojektben ellenőrizve a 7 GLB, az alapzatközép, az anyagcsere és a lap forgásközéppontja 36 helyzetben. Modellenként 1876–4348 háromszög és 2–5 anyag.
 
 ## Következő
 
-A kódszál feladata a pályánkénti anyagcsere, a rátétek elhelyezése, a játékbeli ellenőrzés és a telefonos mérés. A 3B készletben nincs ismert blokkoló hiba. Push és merge csak Levi külön kérésére.
+A kódszál feladata a modellek beépítése, a lánghatás, a forgatás, az állapotváltás, az ütközők illesztése és a játékbeli teszt. A grafikai készletben nincs ismert blokkoló hiba. Telefonos mérés nem történt. Push és merge csak Levi kérésére.
 
 ## Korábbi készletek
 
-A [készletmátrix](KIT_MATRIX.md) tartalmazza a Várudvar [oldalnézetét](renders/stage1_side/stage1_courtyard_side.png), a [külső nézetet](renders/biomes/stage1_third.png), a többi pálya modelljeit, a palettákat és az öt rétegből álló háttereket. Az 50 WebP importja ellenőrzött. A parallax játékbeli használatát a kódszál ellenőrizze.
+- [10 talaj](renders/polish/talajok.jpg) pályánként egy 1024 × 1024-es alapszínnel és +Y normáltérképpel. Ismétlés az 1–10. pálya sorrendjében 4 / 3 / 4 / 5 / 3 / 4 / 4 / 5 / 2,5 / 4 m. [Fájlok és UV-beállítás](KIT_MATRIX.md#3b-talajok-és-rátétek).
+- [8 modell](renders/polish/modellek.jpg) Blender-forrással, GLB-vel és külön képpel. Négy lekerekített szikla, fa-kő barikád vaspántokkal, fű, törmelék és szegélykő. A korábbi fájlok megmaradtak.
 
-## Korábbi kódoldali megfigyelés (61e4616)
-
-A FortressGateVisual és a Decor_gate_post továbbra is Z = 40 m-en jelenik meg, a cél Z = 779–1279 m. A stage_generator.gd kapuelhelyezését és a segment_builder.gd kapudíszeit a hosszú szakasz végéhez kell igazítani. A teszt ellenőrizze a látványkapu helyét is. A 10. pálya gate_crown helyén vízesés van, ennek helyét külön kell elbírálni.
+A [mátrix](KIT_MATRIX.md) tartalmazza a pályák készleteit, a parallaxrétegeket és a 3B UV-méreteket. A régebbi kapuelhelyezési megfigyelés a 61e4616 állapotra vonatkozott. Az aktuális kódoldali státuszt a gyökérben lévő HANDOFF.md követi.

@@ -1,6 +1,6 @@
-# Várudvar · Stage 1 · oldalnézet
+# Grafikai átadás · 1–3. pálya
 
-Ág `art/astra-stage1-side-pass` · alap `f9439cd` · szerződés a main `f02a5c9` verziójából.
+Oldalnézet `art/astra-stage1-side-pass` · alap `f9439cd` · szerződés a main `f02a5c9` verziójából.
 
 ## Kész
 
@@ -44,3 +44,7 @@ A knight_model_smoke 47. sora +Z felé várja a csapást. A szerződés −Z-t �
 ## Külső nézet · art/astra-biome-kits · main 00fdc9f
 
 [Blender](source/world/stage1_third.blend) · [Kép](renders/biomes/stage1_third.png). 131 406 látható háromszög. A négy méter széles út két oldalán a meglévő falak fordulnak be. Godot 4.7.2 GLTFDocument próbán mind a hat talp Y=0, a scout 1,74 m, a többi 1,80 m. Mind a 30 klip elindult. Ellenfelekhez idle, walk, attack, hit, death. Döntött irány −Z, a teszt és a játékbeli klipváltás a kódszálé. Android-mérés még nincs.
+
+## 2–3. pálya · megállási pont
+
+[Készletek, fájlok, paletták és képek](KIT_MATRIX.md). 3 közös + 9 kerti + 9 szirti modell, 12 anyag. Blender 4.3.2 és Godot 4.7.2 ellenőrizve. Kód és játékjelenet változatlan. Nincs push vagy merge. A 4–10. pálya csak Levi jóváhagyásával indulhat.

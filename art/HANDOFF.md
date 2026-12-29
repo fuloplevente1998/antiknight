@@ -41,6 +41,6 @@ A Blender 4.3.2 mind a 21 forrást megnyitotta. Godot 4.7.2 alatt külön projek
 
 A knight_model_smoke 47. sora +Z felé várja a csapást. A szerződés −Z-t ír elő. A kardhegy helyi Z-je 0,22 s-nál −0,505 m. A régi próba ezért hibát jelez.
 
-## Következő
+## Külső nézet · art/astra-biome-kits · main 00fdc9f
 
-A kódoldali beépítésnél egyeztetni kell az előre irányt, a talppontokat és az új ellenfélklipek lejátszását. A játék jelenetei nem változtak. Androidos mérés és telefonos jóváhagyás még nincs. A külső nézet, a push és a merge Levi engedélyére vár.
+[Blender](source/world/stage1_third.blend) · [Kép](renders/biomes/stage1_third.png). 131 406 látható háromszög. A négy méter széles út két oldalán a meglévő falak fordulnak be. Godot 4.7.2 GLTFDocument próbán mind a hat talp Y=0, a scout 1,74 m, a többi 1,80 m. Mind a 30 klip elindult. Ellenfelekhez idle, walk, attack, hit, death. Döntött irány −Z, a teszt és a játékbeli klipváltás a kódszálé. Android-mérés még nincs.

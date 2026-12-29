@@ -37,8 +37,7 @@ var ended := false
 var status_tween: Tween
 var next_button: Button
 var stage_button: Button
-var stage_panel: Control
-var difficulty_button: Button
+var stage_panel: StageSelect
 var difficulty_index := 1
 var checkpoint_position := Vector3(0, 1.1, -10)
 var side_view := false
@@ -181,56 +180,49 @@ func _style_interface() -> void:
     hp_label.text = ""
 
     $UI/TopBar.visible = false
+    # The panel only groups caption and bar; the picture stays visible behind.
     var health_panel := Panel.new()
     health_panel.name = "HealthPanel"
     health_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    var health_style := StyleBoxFlat.new()
-    health_style.bg_color = Color("#211a20")
-    health_style.border_color = Color("#d5ac60")
-    health_style.set_border_width_all(2)
-    health_style.set_corner_radius_all(9)
-    health_panel.add_theme_stylebox_override("panel", health_style)
+    health_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
     $UI.add_child(health_panel)
+    var hp_text := Label.new()
+    hp_text.name = "HPText"
+    hp_text.text = "ÉLETERŐ"
+    UiKit.style_label(hp_text, 22)
+    health_panel.add_child(hp_text)
     hp_bar = ProgressBar.new()
     hp_bar.min_value = 0
     hp_bar.max_value = player.max_hp
     hp_bar.value = player.hp
     hp_bar.show_percentage = false
-    hp_bar.custom_minimum_size = Vector2(264, 20)
-    hp_bar.position = Vector2(12,31)
-    hp_bar.size = Vector2(264,24)
+    hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
     health_panel.add_child(hp_bar)
-    var health_bg := StyleBoxFlat.new()
-    health_bg.bg_color = Color("#120e16")
-    health_bg.border_color = Color("#c39a50")
-    health_bg.set_border_width_all(2)
-    health_bg.set_corner_radius_all(5)
+    var health_bg := UiFrame.make(Color("#101316"), Color("#262b2f"), Color("#e1b764"), 15, 3)
+    health_bg.shadow_size = 4
     hp_bar.add_theme_stylebox_override("background", health_bg)
     var health_fill := StyleBoxFlat.new()
-    health_fill.bg_color = Color("#d73937")
-    health_fill.set_corner_radius_all(4)
+    health_fill.bg_color = Color("#d3171d")
+    health_fill.border_color = Color("#ff6a5c")
+    health_fill.border_width_top = 9
+    health_fill.border_blend = true
+    health_fill.set_corner_radius_all(11)
+    # Sit inside the gold line of the frame.
+    health_fill.set_expand_margin_all(-4.0)
     hp_bar.add_theme_stylebox_override("fill", health_fill)
 
-    var hp_text := Label.new()
-    hp_text.name = "HPText"
-    hp_text.text = "ÉLETERŐ"
-    hp_text.position = Vector2(12,5)
-    hp_text.add_theme_font_size_override("font_size", 17)
-    $UI/HealthPanel.add_child(hp_text)
-
     objective_label = Label.new()
-    objective_label.text = "%d. PÁLYA: %s — ÉRD EL A KAPUT" % [stage_number, StageGenerator.title(stage_number)]
-    objective_label.position = Vector2(24, 78)
-    objective_label.add_theme_font_size_override("font_size", 16)
+    objective_label.text = "%d. PÁLYA: %s" % [stage_number, StageGenerator.title(stage_number)]
+    UiKit.style_label(objective_label, 20)
     $UI.add_child(objective_label)
 
     kill_label = Label.new()
-    kill_label.position = Vector2(24, 108)
-    kill_label.add_theme_font_size_override("font_size", 16)
+    UiKit.style_label(kill_label, 18, UiKit.GOLD, UiKit.TEXT)
     $UI.add_child(kill_label)
 
-    status_label.add_theme_font_size_override("font_size", 42)
-    status_label.modulate = Color(1.0, 0.86, 0.62, 1)
+    UiKit.style_label(status_label, 34, Color("#ffe3a6"))
+    status_label.add_theme_color_override("font_outline_color", Color("#2a1208"))
+    status_label.add_theme_constant_override("outline_size", 10)
     status_label.z_index = 101
 
     end_panel = ColorRect.new()
@@ -246,15 +238,14 @@ func _style_interface() -> void:
     restart_button.z_index = 120
     restart_button.mouse_filter = Control.MOUSE_FILTER_STOP
     restart_button.focus_mode = Control.FOCUS_NONE
-    restart_button.add_theme_font_size_override("font_size", 25)
+    UiKit.style_button(restart_button, 25)
     restart_button.custom_minimum_size = Vector2(300, 92)
 
     next_button = Button.new()
     next_button.text = "KÖVETKEZŐ PÁLYA"
     next_button.position = Vector2(480, 235)
     next_button.size = Vector2(320, 78)
-    next_button.add_theme_font_size_override("font_size", 24)
-    next_button.focus_mode = Control.FOCUS_NONE
+    UiKit.style_button(next_button, 24, true)
     next_button.z_index = 120
     next_button.visible = false
     $UI.add_child(next_button)
@@ -270,31 +261,11 @@ func _style_interface() -> void:
     $UI.add_child(vignette)
     $UI.move_child(vignette, 0)
 
-    var view_button := Button.new()
-    view_button.name = "ViewMenu"
-    view_button.text = "NÉZETVÁLTÁS  •  C"
-    view_button.position = Vector2(1072, 20)
-    view_button.size = Vector2(186, 43)
-    _style_overlay_button(view_button)
-    view_button.focus_mode = Control.FOCUS_NONE
-    controls.add_child(view_button)
+    var view_button := _menu_button("ViewMenu", "NÉZETVÁLTÁS", preload("res://assets/ui/hud/icon_eye.svg"))
     view_button.pressed.connect($Player/CameraPivot.toggle_view)
-    stage_button = Button.new()
-    stage_button.position = Vector2(1072, 72)
-    stage_button.size = Vector2(186, 43)
-    _style_overlay_button(stage_button)
-    stage_button.text = "PÁLYÁK"
-    stage_button.focus_mode = Control.FOCUS_NONE
-    controls.add_child(stage_button)
+    stage_button = _menu_button("StageMenu", "PÁLYÁK", preload("res://assets/ui/hud/hud_terkep.png"))
     stage_button.pressed.connect(_open_stage_panel)
-    var home_button := Button.new()
-    home_button.name = "HomeMenu"
-    home_button.text = "FŐMENÜ"
-    home_button.position = Vector2(1072, 124)
-    home_button.size = Vector2(186, 43)
-    _style_overlay_button(home_button)
-    home_button.focus_mode = Control.FOCUS_NONE
-    controls.add_child(home_button)
+    var home_button := _menu_button("HomeMenu", "FŐMENÜ", preload("res://assets/ui/hud/hud_fogaskerek.png"))
     home_button.pressed.connect(_go_home)
     $UI/Controls/Joystick.changed.connect(player.set_touch_axis)
     _build_stage_panel()
@@ -302,86 +273,78 @@ func _style_interface() -> void:
     _layout_mobile_interface()
     get_viewport().size_changed.connect(_layout_mobile_interface)
 
-func _style_overlay_button(button: Button) -> void:
-    # Still a real, full-size touch target; only remove the huge opaque HUD.
-    button.add_theme_font_size_override("font_size", 15)
-    button.add_theme_color_override("font_color", Color("#f6eadd"))
-    var normal := StyleBoxFlat.new()
-    normal.bg_color = Color(0.10, 0.13, 0.18, 0.64)
-    normal.border_color = Color(0.73, 0.58, 0.38, 0.72)
-    normal.set_border_width_all(1)
-    normal.set_corner_radius_all(11)
-    button.add_theme_stylebox_override("normal", normal)
-    var pressed := normal.duplicate() as StyleBoxFlat
-    pressed.bg_color = Color(0.18, 0.22, 0.28, 0.89)
-    button.add_theme_stylebox_override("hover", pressed)
-    button.add_theme_stylebox_override("pressed", pressed)
-
+func _menu_button(node_name: String, caption: String, icon: Texture2D) -> Button:
+    var button := Button.new()
+    button.name = node_name
+    button.size = Vector2(212, 48)
+    UiKit.style_button(button, 19, false, 12)
+    UiKit.set_content(button, icon, caption, 27, 19, 18.0)
+    controls.add_child(button)
+    return button
 
 func _style_control_buttons() -> void:
-    var labels := {"Jump":"UGRÁS", "Block":"VÉDÉS", "Attack":"TÁMADÁS"}
+    var captions := {"Jump":"UGRÁS", "Block":"VÉDÉS", "Attack":"TÁMADÁS"}
+    var icons := {"Jump":preload("res://assets/ui/hud/icon_jump.svg"), "Block":preload("res://assets/ui/hud/icon_shield.svg"), "Attack":preload("res://assets/ui/hud/icon_sword.svg")}
+    var disc := StyleBoxTexture.new()
+    disc.texture = preload("res://assets/ui/hud/hud_gombkeret.png")
+    disc.modulate_color = Color(1, 1, 1, 0.93)
+    var pressed := disc.duplicate() as StyleBoxTexture
+    pressed.modulate_color = Color(1.9, 1.25, 1.1, 1.0)
     for button: Button in [$UI/Controls/Actions/Jump,$UI/Controls/Actions/Attack,$UI/Controls/Actions/Block]:
         button.set_script(preload("res://scripts/round_touch_button.gd"))
         button.call("_ready")
         button.text = ""
-        button.icon = load("res://assets/ui/%s.svg" % str(button.name).to_lower())
-        button.add_theme_constant_override("icon_max_width",42)
         button.focus_mode = Control.FOCUS_NONE
-        var backdrop := StyleBoxFlat.new()
-        backdrop.bg_color = Color(0.13,0.09,0.13,0.90)
-        backdrop.border_color = Color("#dab66d")
-        backdrop.set_border_width_all(3)
-        backdrop.set_corner_radius_all(52)
-        backdrop.content_margin_bottom = 22.0
-        button.add_theme_stylebox_override("normal",backdrop)
-        var down := backdrop.duplicate() as StyleBoxFlat
-        down.bg_color = Color("#723542")
-        down.border_color = Color("#ffe4a3")
-        button.add_theme_stylebox_override("pressed",down)
-        button.add_theme_stylebox_override("hover",backdrop)
+        button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+        button.add_theme_stylebox_override("normal", disc)
+        button.add_theme_stylebox_override("hover", disc)
+        button.add_theme_stylebox_override("pressed", pressed)
+        button.add_theme_stylebox_override("hover_pressed", pressed)
+        button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+        var picture := UiKit.image_rect(icons[str(button.name)])
+        picture.name = "Picture"
+        button.add_child(picture)
         var caption := Label.new()
-        caption.text = labels[str(button.name)]
-        caption.position = Vector2(0,75)
-        caption.size = Vector2(104,20)
+        caption.name = "Caption"
+        caption.text = captions[str(button.name)]
         caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        caption.add_theme_font_size_override("font_size",12)
-        caption.add_theme_color_override("font_color",Color("#f8e5bc"))
-        caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        UiKit.style_label(caption, 17)
         button.add_child(caption)
 
 func mobile_safe_rect() -> Rect2:
-    var viewport_size := get_viewport().get_visible_rect().size
-    var area := Rect2(Vector2.ZERO,viewport_size)
-    if OS.has_feature("android"):
-        var safe := DisplayServer.get_display_safe_area()
-        var window_size := Vector2(DisplayServer.window_get_size())
-        if safe.size.x > 0 and safe.size.y > 0 and window_size.x > 0 and window_size.y > 0:
-            var factor := viewport_size / window_size
-            area = area.intersection(Rect2(Vector2(safe.position)*factor,Vector2(safe.size)*factor))
-    return area
+    return UiKit.safe_rect(get_viewport())
 
 func _layout_mobile_interface(safe_override: Rect2 = Rect2()) -> void:
     if hp_bar == null:
         return
     var safe := mobile_safe_rect() if safe_override.size == Vector2.ZERO else safe_override
-    $UI/HealthPanel.position = safe.position + Vector2(20,18)
-    $UI/HealthPanel.size = Vector2(288,65)
-    objective_label.position = safe.position + Vector2(22,91)
-    kill_label.position = safe.position + Vector2(22,117)
+    var bar_width := clampf(safe.size.x * 0.25, 320.0, 400.0)
+    $UI/HealthPanel.position = safe.position + Vector2(40,16)
+    $UI/HealthPanel.size = Vector2(bar_width,64)
+    $UI/HealthPanel/HPText.position = Vector2(4,0)
+    hp_bar.position = Vector2(0,32)
+    hp_bar.size = Vector2(bar_width,32)
+    objective_label.position = safe.position + Vector2(44,88)
+    kill_label.position = safe.position + Vector2(44,115)
     var menu_buttons := [controls.get_node("ViewMenu"),stage_button,controls.get_node("HomeMenu")]
     for index in range(menu_buttons.size()):
-        menu_buttons[index].position = Vector2(safe.end.x-194,safe.position.y+20+52*index)
+        menu_buttons[index].position = Vector2(safe.end.x-30-212,safe.position.y+24+57*index)
+        menu_buttons[index].size = Vector2(212,48)
     var actions: Control = $UI/Controls/Actions
     actions.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-    actions.position = Vector2(safe.end.x-354,safe.end.y-166)
-    actions.size = Vector2(334,146)
-    for item in [[$UI/Controls/Actions/Block,Vector2(0,36)],[$UI/Controls/Actions/Jump,Vector2(108,0)],[$UI/Controls/Actions/Attack,Vector2(216,36)]]:
+    actions.position = Vector2(safe.end.x-326,safe.end.y-292)
+    actions.size = Vector2(304,262)
+    for item in [[$UI/Controls/Actions/Block,Vector2(0,128),120.0],[$UI/Controls/Actions/Jump,Vector2(100,0),120.0],[$UI/Controls/Actions/Attack,Vector2(172,130),132.0]]:
+        var diameter: float = item[2]
         item[0].position = item[1]
-        item[0].size = Vector2(104,104)
+        item[0].size = Vector2(diameter,diameter)
+        item[0].get_node("Picture").position = Vector2(diameter*0.29,diameter*0.17)
+        item[0].get_node("Picture").size = Vector2.ONE*diameter*0.42
+        item[0].get_node("Caption").position = Vector2(0,diameter*0.61)
+        item[0].get_node("Caption").size = Vector2(diameter,24)
     var joystick: Control = $UI/Controls/Joystick
     joystick.position = Vector2(safe.position.x+28,safe.end.y-220)
     status_label.position.x = safe.get_center().x-status_label.size.x*0.5
-    stage_panel.position = safe.get_center()-stage_panel.size*0.5
     restart_button.position.x = safe.get_center().x-restart_button.size.x*0.5
     next_button.position.x = safe.get_center().x-next_button.size.x*0.5
 
@@ -485,48 +448,15 @@ func _hazard_damage(amount: int) -> int:
     return maxi(1, roundi(amount * [0.75, 1.0, 1.3][difficulty_index]))
 
 func _build_stage_panel() -> void:
-    stage_panel = Control.new()
-    stage_panel.position = Vector2(190, 80)
-    stage_panel.size = Vector2(900, 540)
+    stage_panel = StageSelect.new()
     stage_panel.z_index = 150
     stage_panel.visible = false
     $UI.add_child(stage_panel)
-    var backdrop := ColorRect.new()
-    backdrop.color = Color(0.045, 0.065, 0.1, 0.96)
-    backdrop.size = stage_panel.size
-    stage_panel.add_child(backdrop)
-    var title := Label.new()
-    title.text = "VÁLASSZ PÁLYÁT"
-    title.position = Vector2(40, 26)
-    title.add_theme_font_size_override("font_size", 30)
-    stage_panel.add_child(title)
-    for number in range(1, 11):
-        var button := Button.new()
-        button.text = "%d. %s" % [number, StageGenerator.title(number)]
-        button.position = Vector2(40 + ((number - 1) % 5) * 168, 96 + int((number - 1) / 5) * 112)
-        button.size = Vector2(155, 88)
-        button.disabled = not _is_stage_unlocked(number)
-        button.add_theme_font_size_override("font_size", 15)
-        stage_panel.add_child(button)
-        button.pressed.connect(_select_stage.bind(number))
-    difficulty_button = Button.new()
-    difficulty_button.position = Vector2(50, 360)
-    difficulty_button.size = Vector2(370, 76)
-    difficulty_button.text = _difficulty_text()
-    stage_panel.add_child(difficulty_button)
-    difficulty_button.pressed.connect(_cycle_difficulty)
-    var close := Button.new()
-    close.text = "VISSZA A JÁTÉKHOZ"
-    close.position = Vector2(475, 360)
-    close.size = Vector2(365, 76)
-    stage_panel.add_child(close)
-    close.pressed.connect(_close_stage_panel)
-    var home := Button.new()
-    home.text = "FŐMENÜ"
-    home.position = Vector2(475, 449)
-    home.size = Vector2(365, 60)
-    stage_panel.add_child(home)
-    home.pressed.connect(_go_home)
+    stage_panel.setup(_unlocked_stage(), stage_number, _difficulty_text())
+    stage_panel.stage_chosen.connect(_select_stage)
+    stage_panel.back_pressed.connect(_close_stage_panel)
+    stage_panel.difficulty_pressed.connect(_cycle_difficulty)
+    stage_panel.home_pressed.connect(_go_home)
 
 func _difficulty_text() -> String:
     var names := ["KÖNNYŰ", "NORMÁL", "NEHÉZ"]
@@ -551,7 +481,7 @@ func _cycle_difficulty() -> void:
     progress.set_value("progress", "difficulty", difficulty_index)
     if progress.save(SAVE_PATH) != OK:
         push_error("Unable to save difficulty")
-    difficulty_button.text = _difficulty_text()
+    stage_panel.set_difficulty_text(_difficulty_text())
     get_tree().paused = false
     # Restart so player and guard statistics use the same chosen difficulty.
     get_tree().call_deferred("reload_current_scene")
@@ -590,7 +520,7 @@ func _finish_game(message: String) -> void:
     home.position = Vector2(490, 335)
     home.size = Vector2(300, 66)
     home.z_index = 120
-    home.focus_mode = Control.FOCUS_NONE
+    UiKit.style_button(home, 22)
     $UI.add_child(home)
     home.pressed.connect(_go_home)
     status_label.move_to_front()

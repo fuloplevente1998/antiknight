@@ -1,12 +1,18 @@
 extends Control
 
 const SAVE_PATH := "user://reverse_platformer_progress.cfg"
-const StageGenerator = preload("res://scripts/stage_generator.gd")
 
 var difficulty_index := 1
 var unlocked_stage := 1
-var stage_panel: Control
+var stage_panel: StageSelect
 var difficulty_button: Button
+var _picture: TextureRect
+var _shade: TextureRect
+var _heading: Label
+var _title: UiKit.GoldTitle
+var _play: Button
+var _stages: Button
+var _studio: Label
 
 func _ready() -> void:
     var progress := ConfigFile.new()
@@ -14,84 +20,80 @@ func _ready() -> void:
     difficulty_index = clampi(int(progress.get_value("progress", "difficulty", 1)), 0, 2)
     unlocked_stage = clampi(int(progress.get_value("progress", "unlocked_stage", 1)), 1, 10)
     _build_menu()
-
-func _draw() -> void:
-    var bounds := get_viewport_rect().size
-    draw_rect(Rect2(Vector2.ZERO, bounds), Color("#152f46"))
-    draw_polygon(PackedVector2Array([Vector2(0, bounds.y * 0.6), Vector2(bounds.x * 0.35, bounds.y * 0.33), Vector2(bounds.x * 0.7, bounds.y * 0.63), Vector2(bounds.x, bounds.y * 0.36), Vector2(bounds.x, bounds.y), Vector2(0, bounds.y)]), PackedColorArray([Color("#294862"), Color("#294862"), Color("#294862"), Color("#294862"), Color("#294862"), Color("#294862")]))
-    draw_rect(Rect2(0, bounds.y * 0.78, bounds.x, bounds.y * 0.22), Color("#112336"))
-    # Distant castle and warm gate give the title its own scene without borrowed art.
-    var base := Vector2(bounds.x * 0.75, bounds.y * 0.38)
-    draw_rect(Rect2(base.x - 125, base.y + 76, 250, 196), Color("#0b1c2c"))
-    for tower_x in [-135.0, 135.0]:
-        draw_rect(Rect2(base.x + tower_x - 31, base.y, 62, 272), Color("#0b1c2c"))
-        draw_polygon(PackedVector2Array([Vector2(base.x + tower_x - 44, base.y), Vector2(base.x + tower_x, base.y - 68), Vector2(base.x + tower_x + 44, base.y)]), PackedColorArray([Color("#0b1c2c"), Color("#0b1c2c"), Color("#0b1c2c")]))
-    draw_rect(Rect2(base.x - 30, base.y + 172, 60, 100), Color("#e8a35d"))
+    resized.connect(_arrange)
+    _arrange()
 
 func _build_menu() -> void:
-    _label("FULTECH STUDIOS  /  KORONA ÁRNYÉKA", Vector2(70, 47), 22, Color("#f1c28d"))
-    _label("A VÁR KAPUJÁIG", Vector2(70, 119), 49, Color("#f8f1df"))
-    _label("Indulj a gonosz oldaláról. Győzd le az őröket,\nés juss el a hercegnő váráig!", Vector2(74, 195), 23, Color("#c8d9df"))
-    _label("10 PÁLYA     •     3 NEHÉZSÉG     •     2 KAMERANÉZET", Vector2(74, 292), 17, Color("#f1c28d"))
-    var play_text := "FOLYTATÁS — %d. PÁLYA" % unlocked_stage if unlocked_stage > 1 else "JÁTÉK INDÍTÁSA"
-    _button(play_text, Vector2(72, 358), Vector2(390, 72), _start)
-    _button("PÁLYAVÁLASZTÁS", Vector2(72, 445), Vector2(390, 67), _open_stages)
-    difficulty_button = _button(_difficulty_text(), Vector2(72, 528), Vector2(390, 67), _cycle_difficulty)
-    _label("MOZGÁS: JOYSTICK / WASD    •    UGRÁS: SZÓKÖZ    •    NÉZET: C", Vector2(72, 637), 15, Color("#a9c1ce"))
-    _build_stage_panel()
+    _picture = UiKit.image_rect(preload("res://assets/menu/menu_key_day.png"), TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+    _picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    add_child(_picture)
+    # Darker sky and floor: the title and the buttons read on any crop.
+    var ramp := Gradient.new()
+    ramp.offsets = PackedFloat32Array([0.0, 0.42, 0.66, 1.0])
+    ramp.colors = PackedColorArray([Color(0.02, 0.09, 0.19, 0.45), Color(0.02, 0.09, 0.19, 0.0), Color(0.08, 0.04, 0.02, 0.0), Color(0.08, 0.04, 0.02, 0.65)])
+    var fill := GradientTexture2D.new()
+    fill.gradient = ramp
+    fill.width = 4
+    fill.height = 256
+    fill.fill_to = Vector2(0, 1)
+    _shade = UiKit.image_rect(fill, TextureRect.STRETCH_SCALE)
+    _shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    add_child(_shade)
+    _heading = Label.new()
+    _heading.text = "K O R O N A   Á R N Y É K A"
+    _heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    UiKit.style_label(_heading, 21, Color("#fbe7b4"))
+    add_child(_heading)
+    _title = UiKit.GoldTitle.new("A VÁR KAPUJÁIG")
+    add_child(_title)
+    _play = _button(_start)
+    UiKit.style_button(_play, 32, true, 16)
+    _play.text = "FOLYTATÁS: %d. PÁLYA" % unlocked_stage if unlocked_stage > 1 else "JÁTÉK INDÍTÁSA"
+    _stages = _button(_open_stages)
+    UiKit.style_button(_stages)
+    UiKit.set_content(_stages, preload("res://assets/ui/hud/hud_terkep.png"), "PÁLYÁK", 30, 20)
+    difficulty_button = _button(_cycle_difficulty)
+    UiKit.style_button(difficulty_button, 20)
+    difficulty_button.text = _difficulty_text()
+    _studio = Label.new()
+    _studio.text = "FULTECH STUDIOS"
+    UiKit.style_label(_studio, 16, UiKit.CREAM, UiKit.TEXT)
+    add_child(_studio)
+    stage_panel = StageSelect.new()
+    stage_panel.visible = false
+    add_child(stage_panel)
+    stage_panel.setup(unlocked_stage, 0, _difficulty_text())
+    stage_panel.stage_chosen.connect(_open_stage)
+    stage_panel.back_pressed.connect(func(): stage_panel.visible = false)
+    stage_panel.difficulty_pressed.connect(_cycle_difficulty)
 
-func _label(value: String, at: Vector2, font_size: int, tint: Color) -> Label:
-    var label := Label.new()
-    label.text = value
-    label.position = at
-    label.add_theme_font_size_override("font_size", font_size)
-    label.add_theme_color_override("font_color", tint)
-    add_child(label)
-    return label
-
-func _button(value: String, at: Vector2, dimensions: Vector2, callback: Callable) -> Button:
+func _button(callback: Callable) -> Button:
     var button := Button.new()
-    button.text = value
-    button.position = at
-    button.size = dimensions
-    button.focus_mode = Control.FOCUS_NONE
-    button.add_theme_font_size_override("font_size", 22)
     add_child(button)
     button.pressed.connect(callback)
     return button
 
-func _build_stage_panel() -> void:
-    stage_panel = Control.new()
-    stage_panel.position = Vector2(170, 70)
-    stage_panel.size = Vector2(940, 570)
-    stage_panel.visible = false
-    add_child(stage_panel)
-    var backdrop := ColorRect.new()
-    backdrop.color = Color("#132b40")
-    backdrop.size = stage_panel.size
-    stage_panel.add_child(backdrop)
-    var title := Label.new()
-    title.text = "PÁLYAVÁLASZTÁS"
-    title.position = Vector2(42, 26)
-    title.add_theme_font_size_override("font_size", 31)
-    stage_panel.add_child(title)
-    for number in range(1, 11):
-        var button := Button.new()
-        button.name = "Stage%d" % number
-        button.text = "%d. %s" % [number, StageGenerator.title(number)] if number <= unlocked_stage else "%d. ZÁROLVA" % number
-        button.position = Vector2(42 + ((number - 1) % 5) * 177, 100 + int((number - 1) / 5) * 124)
-        button.size = Vector2(163, 91)
-        button.disabled = number > unlocked_stage
-        button.add_theme_font_size_override("font_size", 15)
-        button.focus_mode = Control.FOCUS_NONE
-        stage_panel.add_child(button)
-        button.pressed.connect(_open_stage.bind(number))
-    var back := Button.new()
-    back.text = "VISSZA"
-    back.position = Vector2(42, 394)
-    back.size = Vector2(230, 72)
-    stage_panel.add_child(back)
-    back.pressed.connect(func(): stage_panel.visible = false)
+func _arrange() -> void:
+    var safe := UiKit.safe_rect(get_viewport())
+    # The knight fills the left third of the picture; everything else lives
+    # on the right, above and below the castle.
+    var column := minf(safe.size.x * 0.44, 580.0)
+    var right := safe.end.x - maxf(48.0, safe.size.x * 0.1)
+    var center := right - column * 0.5
+    var title_size := int(clampf(safe.size.x * 0.0515, 60.0, 82.0))
+    var title_width := title_size * 9.2
+    var title_center := minf(center, safe.end.x - 40.0 - title_width * 0.5)
+    _heading.position = Vector2(title_center - 300, safe.position.y + 36)
+    _heading.size = Vector2(600, 30)
+    _title.arrange(Rect2(title_center - title_width * 0.5, safe.position.y + 60, title_width, title_size * 1.25), title_size)
+    var bottom := safe.end.y - 44.0
+    _stages.position = Vector2(right - column, bottom - 62)
+    _stages.size = Vector2(column * 0.5 - 10, 62)
+    difficulty_button.position = Vector2(right - column * 0.5 + 10, bottom - 62)
+    difficulty_button.size = Vector2(column * 0.5 - 10, 62)
+    _play.position = Vector2(right - column, bottom - 62 - 18 - 80)
+    _play.size = Vector2(column, 80)
+    _studio.position = Vector2(safe.position.x + 36, safe.end.y - 44)
 
 func _difficulty_text() -> String:
     return "NEHÉZSÉG: %s" % ["KÖNNYŰ", "NORMÁL", "NEHÉZ"][difficulty_index]
@@ -103,6 +105,7 @@ func _cycle_difficulty() -> void:
     progress.set_value("progress", "difficulty", difficulty_index)
     progress.save(SAVE_PATH)
     difficulty_button.text = _difficulty_text()
+    stage_panel.set_difficulty_text(_difficulty_text())
 
 func _open_stages() -> void:
     stage_panel.visible = true

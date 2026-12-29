@@ -2,12 +2,16 @@ extends Control
 
 signal changed(axis: Vector2)
 
+const BASE := preload("res://assets/ui/hud/hud_joystick_alap.png")
+const KNOB := preload("res://assets/ui/hud/hud_joystick_kar.png")
+
 var pointer := -1
 var mouse_active := false
 var thumb := Vector2.ZERO
 
 func _ready() -> void:
     mouse_filter = Control.MOUSE_FILTER_STOP
+    texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
     _layout()
     get_viewport().size_changed.connect(_layout)
     visibility_changed.connect(_reset_pointer)
@@ -42,9 +46,9 @@ func _notification(what: int) -> void:
 func _draw() -> void:
     var center := size * 0.5
     var radius := minf(size.x, size.y) * 0.42
-    draw_circle(center, radius, Color(0.08, 0.13, 0.2, 0.46))
-    draw_arc(center, radius, 0, TAU, 48, Color(0.84, 0.75, 0.58, 0.82), 5.0)
-    draw_circle(center + thumb * radius, radius * 0.38, Color(0.70, 0.20, 0.12, 0.77))
+    draw_texture_rect(BASE, Rect2(Vector2.ZERO, size), false, Color(1, 1, 1, 0.92))
+    var knob := size * 0.42
+    draw_texture_rect(KNOB, Rect2(center + thumb * radius * 0.62 - knob * 0.5, knob), false)
 
 func _gui_input(event: InputEvent) -> void:
     if event is InputEventScreenTouch:

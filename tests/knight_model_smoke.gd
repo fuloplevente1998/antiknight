@@ -69,7 +69,32 @@ func _verify() -> void:
     # Test all clip tracks resolve on the imported rig, then normal game processing.
     for i in range(10):
         await physics_frame
-    print("KNIGHT_MODEL_SMOKE_OK: raised sword, forward blade sweep, 17 bones, moving cape, 5 clips, 2 attached weapons, attack/block transitions")
+    await _verify_enemy_facing()
+    print("KNIGHT_MODEL_SMOKE_OK: raised sword, forward blade sweep, 17 bones, moving cape, 5 clips, 2 attached weapons, attack/block transitions, 5 enemies face forward")
     stage.queue_free()
     await process_frame
     quit(0)
+
+# Az ellenfél is +Z felé halad és üt: a fegyvere és a csizmája orra ugyanarra
+# nézzen, különben háttal közelít.
+func _verify_enemy_facing() -> void:
+    var arena := Node3D.new()
+    root.add_child(arena)
+    for archetype in ["guard", "scout", "brute", "archer", "captain"]:
+        var enemy = load("res://scripts/enemy.gd").new()
+        enemy.archetype = archetype
+        arena.add_child(enemy)
+        enemy.set_physics_process(false)
+        assert(enemy.detail_animation != null, "Enemy GLB missing: " + archetype)
+        enemy.detail_animation.play("idle")
+        enemy.detail_animation.advance(0.1)
+        enemy.detail_animation.pause()
+        await process_frame
+        await process_frame
+        var forward: Vector3 = enemy.global_transform.basis.z.normalized()
+        for part in ["WeaponPivot", "LegLeft", "LegRight"]:
+            var mesh := enemy.visual_root.find_child(part, true, false) as MeshInstance3D
+            var center: Vector3 = mesh.global_transform * mesh.get_aabb().get_center()
+            var reach: float = (center - enemy.global_position).dot(forward)
+            assert(reach > (0.2 if part == "WeaponPivot" else 0.03), "%s walks backwards: %s %.2f" % [archetype, part, reach])
+    arena.queue_free()

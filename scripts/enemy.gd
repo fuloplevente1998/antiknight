@@ -262,6 +262,8 @@ func _install_blender_visual() -> bool:
     var model := packed.instantiate() as Node3D
     if model == null:
         return false
+    # The kit GLBs face -Z while the game moves and strikes along +Z.
+    model.rotation.y = PI
     visual_root.add_child(model)
     var chest := model.find_child("Chest", true, false) as MeshInstance3D
     var left_leg := model.find_child("LegLeft", true, false) as Node3D

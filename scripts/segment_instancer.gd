@@ -1,0 +1,256 @@
+class_name SegmentInstancer
+extends RefCounted
+
+# Turns one directed segment dictionary (SegmentBuilder output after
+# the EncounterDirector pass) into live nodes under a given parent,
+# mirroring how StageGenerator.build() constructs the short stages:
+# StaticBody3D solids via Art, moving bridges via moving_platform.gd,
+# hazards via stage_hazard.gd, enemies via enemy.gd, and the checkpoint
+# as an Area3D wired to the game's callback.
+#
+# Decor is the graphics drop-in point: when the ASSET_CONTRACT model
+# file for a decor kind exists under res://assets/models/, that model
+# is instanced; until Astra ships it, a procedural placeholder in the
+# StageGenerator._scenery style stands in. Models dropped into
+# assets/models/ later take their place with no code change.
+#
+# Every created node carries the segment index as metadata so the
+# SegmentStreamer can free exactly one segment's nodes.
+
+const Art = preload("res://scripts/art.gd")
+const EnemyScript = preload("res://scripts/enemy.gd")
+const Hazard = preload("res://scripts/stage_hazard.gd")
+const MovingPlatform = preload("res://scripts/moving_platform.gd")
+# Recipes are reached through SegmentBuilder's preload chain on
+# purpose: preloading stage_generator.gd here would close a cyclic
+# preload loop (stage_generator -> streamer -> instancer -> generator).
+const SegmentBuilderScript = preload("res://scripts/segment_builder.gd")
+
+# Decor kind -> candidate ASSET_CONTRACT model files; the entry's
+# variant index picks between them.
+const MODEL_FILES := {
+    "tree": ["oak_tree.glb", "pine_tree.glb"],
+    "tower": ["castle_tower.glb"],
+}
+const MODELS_ROOT := "res://assets/models/"
+
+var _game: Node3D
+var _stage_number := 1
+var _stone: Material
+var _trim: Material
+
+
+func _init(game: Node3D = null, stage_number: int = 1) -> void:
+    _game = game
+    _stage_number = stage_number
+    var recipe: Dictionary = SegmentBuilderScript.StageGenerator.STAGES[stage_number - 1]
+    _stone = Art.material(recipe["color"])
+    _stone.roughness = 0.95
+    _trim = Art.material(Color("#dbbd7f"), 0.3)
+
+
+func build_segment(parent: Node3D, segment: Dictionary) -> Array:
+    var created: Array = []
+    var index := int(segment["index"])
+    for entry in segment["platforms"]:
+        _adopt(parent, _platform_node(entry), index, created)
+    for entry in segment["hazards"]:
+        _adopt(parent, _hazard_node(entry), index, created)
+    for entry in segment["enemies"]:
+        _adopt(parent, _enemy_node(entry), index, created)
+    for entry in segment["decor"]:
+        _adopt(parent, _decor_node(entry), index, created)
+    var checkpoint: Dictionary = segment["checkpoint"]
+    if not checkpoint.is_empty():
+        _adopt(parent, _checkpoint_node(checkpoint), index, created)
+    return created
+
+
+# Builds a single entry of the given bucket under the parent. The
+# SegmentStreamer uses this for stage-persistent entries (floors)
+# that are not tied to one segment's lifetime.
+func build_entry(parent: Node3D, bucket: String, entry: Dictionary, segment_index: int) -> Node3D:
+    var created: Array = []
+    match bucket:
+        "platforms":
+            _adopt(parent, _platform_node(entry), segment_index, created)
+        "hazards":
+            _adopt(parent, _hazard_node(entry), segment_index, created)
+        "enemies":
+            _adopt(parent, _enemy_node(entry), segment_index, created)
+        "decor":
+            _adopt(parent, _decor_node(entry), segment_index, created)
+        "checkpoint":
+            _adopt(parent, _checkpoint_node(entry), segment_index, created)
+    return created[0] if not created.is_empty() else null
+
+
+func _adopt(parent: Node3D, node: Node3D, segment_index: int, created: Array) -> void:
+    if node == null:
+        return
+    node.set_meta("segment_index", segment_index)
+    parent.add_child(node)
+    created.append(node)
+
+
+func _platform_node(entry: Dictionary) -> Node3D:
+    var kind := str(entry["kind"])
+    if kind == "bridge":
+        var bridge = MovingPlatform.new()
+        bridge.name = str(entry["name"])
+        bridge.position = entry["position"]
+        bridge.travel = float(entry["travel"])
+        bridge.period = float(entry["period"])
+        var dimensions: Vector3 = entry["size"]
+        Art.box(bridge, dimensions, Vector3.ZERO, _trim)
+        var collision := CollisionShape3D.new()
+        var shape := BoxShape3D.new()
+        shape.size = dimensions
+        collision.shape = shape
+        bridge.add_child(collision)
+        return bridge
+    var material: Material = _trim if kind == "solid" else _stone
+    return _solid_node(str(entry["name"]), entry["size"], entry["position"], material)
+
+
+func _solid_node(node_name: String, dimensions: Vector3, at: Vector3, material: Material) -> StaticBody3D:
+    var body := StaticBody3D.new()
+    body.name = node_name
+    body.position = at
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = dimensions
+    collision.shape = shape
+    body.add_child(collision)
+    Art.box(body, dimensions, Vector3.ZERO, material)
+    return body
+
+
+func _hazard_node(entry: Dictionary) -> Node3D:
+    var kind := str(entry["kind"])
+    if kind == "ice":
+        return _ice_node(entry)
+    var hazard = Hazard.new()
+    hazard.name = "%s_%d_%d" % [kind, int(entry["position"].x), int(entry["position"].z)]
+    hazard.kind = kind
+    hazard.position = entry["position"]
+    hazard.phase = float(entry.get("phase", 0.0))
+    hazard.period = float(entry.get("period", 3.6))
+    hazard.damage = _hazard_damage(20)
+    if entry.has("size"):
+        hazard.dimensions = entry["size"]
+    if kind == "saw":
+        hazard.travel = float(entry.get("travel", 0.0))
+    return hazard
+
+
+func _ice_node(entry: Dictionary) -> Area3D:
+    var area := Area3D.new()
+    area.name = "IcePatch%d" % int(entry["position"].z)
+    area.position = entry["position"]
+    var dimensions: Vector3 = entry["size"]
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = dimensions
+    collision.shape = shape
+    area.add_child(collision)
+    var material := Art.material(Color("#d0f0f3"), 0.3)
+    material.roughness = 0.12
+    Art.box(area, Vector3(dimensions.x, 0.04, dimensions.z), Vector3(0, -0.22, 0), material)
+    area.body_entered.connect(func(body: Node3D):
+        if body.is_in_group("player"):
+            body.set("surface_acceleration", 0.22)
+    )
+    area.body_exited.connect(func(body: Node3D):
+        if body.is_in_group("player"):
+            body.set("surface_acceleration", 1.0)
+    )
+    return area
+
+
+func _enemy_node(entry: Dictionary) -> Node3D:
+    var kind := str(entry["kind"])
+    var enemy = EnemyScript.new()
+    enemy.archetype = kind
+    enemy.position = entry["position"]
+    enemy.name = "Captain" if kind == "captain" else kind.capitalize()
+    var collision := CollisionShape3D.new()
+    var shape := CapsuleShape3D.new()
+    shape.radius = 0.55
+    shape.height = 1.8
+    collision.shape = shape
+    enemy.add_child(collision)
+    return enemy
+
+
+func _checkpoint_node(entry: Dictionary) -> Area3D:
+    var area := Area3D.new()
+    area.name = "Checkpoint"
+    area.position = entry["position"]
+    var dimensions: Vector3 = entry["size"]
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = dimensions
+    collision.shape = shape
+    area.add_child(collision)
+    var material := Art.material(Color("#65ddcb"))
+    material.emission_enabled = true
+    material.emission = Color("#299b87")
+    Art.box(area, Vector3(dimensions.x, 0.05, 0.35), Vector3(0, -0.95, 0), material)
+    if _game != null and _game.has_method("_on_checkpoint_entered"):
+        area.body_entered.connect(Callable(_game, "_on_checkpoint_entered"))
+    return area
+
+
+func _decor_node(entry: Dictionary) -> Node3D:
+    var model := _model_instance(str(entry["kind"]), int(entry.get("variant", 0)))
+    if model != null:
+        model.name = "Decor_%s" % str(entry["kind"])
+        model.position = entry["position"]
+        return model
+    return _decor_placeholder(entry)
+
+
+func _model_instance(kind: String, variant: int) -> Node3D:
+    var candidates: Array = MODEL_FILES.get(kind, [])
+    if candidates.is_empty():
+        return null
+    var path := MODELS_ROOT + str(candidates[variant % candidates.size()])
+    if not ResourceLoader.exists(path):
+        return null
+    var scene := load(path) as PackedScene
+    if scene == null:
+        return null
+    return scene.instantiate() as Node3D
+
+
+func _decor_placeholder(entry: Dictionary) -> Node3D:
+    var root := Node3D.new()
+    root.name = "Decor_%s" % str(entry["kind"])
+    root.position = entry["position"]
+    match str(entry["kind"]):
+        "tree":
+            Art.cylinder(root, 0.22, 3, Vector3.UP * 1.5, _trim)
+            Art.cylinder(root, 1.6, 3, Vector3.UP * 3.5, Art.material(Color("#376c52")), true)
+        "ice_crystal":
+            Art.cylinder(root, 1.0, 4.5, Vector3.UP * 2, Art.material(Color("#b0e0f0")), true)
+        "furnace_column":
+            Art.cylinder(root, 1.0, 5.5, Vector3.UP * 2.7, _stone)
+            Art.cylinder(root, 1.1, 0.4, Vector3.UP * 5.5, Art.material(Color("#eb8b3c")))
+        "mill_block":
+            Art.box(root, Vector3(2.6, 2.5, 2.6), Vector3.UP * 1.25, _trim)
+        "tower":
+            Art.cylinder(root, 0.7, 3.5 + _stage_number * 0.15, Vector3.UP * 1.75, _stone)
+            Art.box(root, Vector3(1.7, 0.25, 1.7), Vector3.UP * 3.6, _trim)
+        "gate_post", "gate_lintel", "gate_crown":
+            var material: Material = _stone if entry["kind"] == "gate_post" else _trim
+            Art.box(root, entry["size"], Vector3.ZERO, material)
+        _:
+            Art.box(root, entry.get("size", Vector3(1, 1, 1)), Vector3.ZERO, _stone)
+    return root
+
+
+func _hazard_damage(amount: int) -> int:
+    if _game != null and _game.has_method("_hazard_damage"):
+        return int(_game.call("_hazard_damage", amount))
+    return amount

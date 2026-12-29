@@ -1,0 +1,234 @@
+extends SceneTree
+
+const EncounterDirectorScript = preload("res://scripts/encounter_director.gd")
+const SegmentBuilderScript = preload("res://scripts/segment_builder.gd")
+const SegmentInstancerScript = preload("res://scripts/segment_instancer.gd")
+const SegmentStreamerScript = preload("res://scripts/segment_streamer.gd")
+const StageGenerator = preload("res://scripts/stage_generator.gd")
+const StageLayoutsScript = preload("res://scripts/stage_layouts.gd")
+
+func _initialize() -> void:
+    call_deferred("_verify")
+
+func _check(condition: bool, message: String) -> bool:
+    if not condition:
+        push_error(message)
+        quit(1)
+    return condition
+
+func _verify() -> void:
+    if not _verify_director():
+        return
+    var instancer_ok: bool = await _verify_instancer()
+    if not instancer_ok:
+        return
+    var streamer_ok: bool = await _verify_streamer()
+    if not streamer_ok:
+        return
+    print("PASS: encounter director key elements and density, instancer node counts, streamer window for 10 stages")
+    quit(0)
+
+# The director scales only enemies and hazards: platforms, decor and
+# the checkpoint must survive untouched on every stage, the density
+# profile must not decrease across thirds, and the per-segment counts
+# must follow the multiplier of the segment's third, deterministically.
+func _verify_director() -> bool:
+    if not _check(
+        EncounterDirectorScript.enemy_multiplier(0) <= EncounterDirectorScript.enemy_multiplier(1)
+        and EncounterDirectorScript.enemy_multiplier(1) <= EncounterDirectorScript.enemy_multiplier(2),
+        "Enemy density decreases across thirds"):
+        return false
+    if not _check(
+        EncounterDirectorScript.hazard_multiplier(0) <= EncounterDirectorScript.hazard_multiplier(1)
+        and EncounterDirectorScript.hazard_multiplier(1) <= EncounterDirectorScript.hazard_multiplier(2),
+        "Hazard density decreases across thirds"):
+        return false
+    for number in range(1, 11):
+        var recipe: Dictionary = StageGenerator.STAGES[number - 1]
+        var gaps: Array = recipe["gaps"]
+        var raw: Array = StageLayoutsScript.build_segments(number)
+        var seed_value: int = StageLayoutsScript.stage_seed(number)
+        var directed: Array = EncounterDirectorScript.apply(raw, seed_value)
+        if not _check(directed.size() == raw.size(), "Director changed segment count at stage %d" % number):
+            return false
+        var floors := 0
+        var bridges := 0
+        var checkpoints := 0
+        var gate_decor := 0
+        var captains := 0
+        for i in range(raw.size()):
+            var before: Dictionary = raw[i]
+            var after: Dictionary = directed[i]
+            if not _check(after["platforms"].size() == before["platforms"].size(), "Director touched platforms at stage %d segment %d" % [number, i]):
+                return false
+            if not _check(after["decor"].size() == before["decor"].size(), "Director touched decor at stage %d segment %d" % [number, i]):
+                return false
+            if not _check(after["checkpoint"] == before["checkpoint"], "Director touched checkpoint at stage %d segment %d" % [number, i]):
+                return false
+            var third: int = EncounterDirectorScript.third_for(i, raw.size())
+            var expected_enemies := _directed_count(before["enemies"], EncounterDirectorScript.enemy_multiplier(third))
+            if not _check(after["enemies"].size() == expected_enemies, "Directed enemy count wrong at stage %d segment %d" % [number, i]):
+                return false
+            var expected_hazards := _directed_count(before["hazards"], EncounterDirectorScript.hazard_multiplier(third))
+            if not _check(after["hazards"].size() == expected_hazards, "Directed hazard count wrong at stage %d segment %d" % [number, i]):
+                return false
+            for entry in after["enemies"]:
+                if str(entry["kind"]) == "captain":
+                    if not _check(bool(entry.get("pinned", false)), "Captain lost its pinned flag at stage %d" % number):
+                        return false
+            for platform in after["platforms"]:
+                if platform["kind"] == "floor":
+                    floors += 1
+                elif platform["kind"] == "bridge":
+                    bridges += 1
+            if not after["checkpoint"].is_empty():
+                checkpoints += 1
+            for entry in after["decor"]:
+                if str(entry["kind"]).begins_with("gate"):
+                    gate_decor += 1
+            for entry in after["enemies"]:
+                if str(entry["kind"]) == "captain":
+                    captains += 1
+        if not _check(floors == gaps.size() + 1 and bridges == gaps.size(), "Director lost floors or bridges at stage %d" % number):
+            return false
+        if not _check(checkpoints == 1, "Director lost the checkpoint at stage %d" % number):
+            return false
+        if not _check(gate_decor == (4 if number == 10 else 3), "Director lost goal gate decor at stage %d" % number):
+            return false
+        if not _check(captains == (1 if number == 10 else 0), "Director lost or duplicated the captain at stage %d" % number):
+            return false
+        var rebuilt: Array = EncounterDirectorScript.apply(raw, seed_value)
+        if not _check(_fingerprint(directed) == _fingerprint(rebuilt), "Director is not deterministic at stage %d" % number):
+            return false
+    # Difficulty extras are key elements: the directed enemy total
+    # grows by exactly the difficulty over the base, matching the
+    # encounter growth StageGenerator.build() produces.
+    var base_directed: Array = EncounterDirectorScript.apply(
+        StageLayoutsScript.build_segments(1, 0, 0), StageLayoutsScript.stage_seed(1, 0))
+    var base_total := 0
+    for segment in base_directed:
+        base_total += segment["enemies"].size()
+    for difficulty in [1, 2]:
+        var directed_d: Array = EncounterDirectorScript.apply(
+            StageLayoutsScript.build_segments(1, 0, difficulty), StageLayoutsScript.stage_seed(1, 0))
+        var total := 0
+        for segment in directed_d:
+            total += segment["enemies"].size()
+        if not _check(total == base_total + difficulty, "Directed enemy total does not grow by difficulty %d" % difficulty):
+            return false
+    return true
+
+# The instancer must create exactly one node per data entry of the
+# directed segment (plus the checkpoint node), tag every node with the
+# segment index, and produce real bodies/actors for each entry type.
+func _verify_instancer() -> bool:
+    var parent := Node3D.new()
+    parent.name = "InstancerTestRoot"
+    root.add_child(parent)
+    var instancer = SegmentInstancerScript.new(null, 2)
+    var raw: Array = StageLayoutsScript.build_segments(2)
+    var directed: Array = EncounterDirectorScript.apply(raw, StageLayoutsScript.stage_seed(2))
+    var total_enemies := 0
+    var total_hazards := 0
+    var total_bridges := 0
+    for i in range(3):
+        var segment: Dictionary = directed[i]
+        var expected: int = segment["platforms"].size() + segment["hazards"].size() \
+            + segment["enemies"].size() + segment["decor"].size() \
+            + (0 if segment["checkpoint"].is_empty() else 1)
+        var created: Array = instancer.build_segment(parent, segment)
+        if not _check(created.size() == expected, "Instancer node count wrong at segment %d" % i):
+            return false
+        for node in created:
+            if not _check(int(node.get_meta("segment_index")) == i, "Instancer node missing segment meta at segment %d" % i):
+                return false
+            if node is AnimatableBody3D:
+                total_bridges += 1
+        total_enemies += segment["enemies"].size()
+        total_hazards += segment["hazards"].size()
+    await process_frame
+    if not _check(get_nodes_in_group("enemies").size() == total_enemies, "Instancer enemies did not register in the enemies group"):
+        return false
+    if not _check(get_nodes_in_group("hazards").size() == total_hazards, "Instancer hazards did not register in the hazards group"):
+        return false
+    if not _check(total_bridges == StageGenerator.STAGES[1]["gaps"].size(), "Instancer bridge count wrong"):
+        return false
+    var bodies := 0
+    for node in parent.get_children():
+        if node is StaticBody3D:
+            bodies += 1
+    if not _check(bodies > 0, "Instancer created no static bodies"):
+        return false
+    parent.queue_free()
+    return true
+
+# The streamer keeps exactly the +-2 segment window around the player
+# instantiated flat under the host, floors stay persistent, repeated
+# updates never duplicate a segment, and the opening window rebuilds
+# when the player returns.
+func _verify_streamer() -> bool:
+    var host := Node3D.new()
+    host.name = "StreamerTestHost"
+    root.add_child(host)
+    var streamer = SegmentStreamerScript.new()
+    streamer.name = "SegmentStreamer"
+    host.add_child(streamer)
+    streamer.setup(1, 0, 1, host)
+    if not _check(streamer.segment_count() == StageLayoutsScript.segment_count(1), "Streamer segment count wrong"):
+        return false
+    if not _check(streamer.persistent_node_count() == 1, "Streamer floor is not persistent at stage 1"):
+        return false
+    var directed: Array = EncounterDirectorScript.apply(
+        StageLayoutsScript.build_segments(1, 0, 1), StageLayoutsScript.stage_seed(1, 0))
+    streamer.update(-10.0)
+    if not _check(streamer.live_segment_indices() == [0, 1, 2], "Streamer opening window wrong: %s" % str(streamer.live_segment_indices())):
+        return false
+    if not _check(streamer.live_node_count() == _window_entries(directed, [0, 1, 2]), "Streamer opening node count wrong"):
+        return false
+    var children_before: int = host.get_child_count()
+    streamer.update(-10.0)
+    streamer.update(0.0)
+    if not _check(host.get_child_count() == children_before, "Streamer duplicated segments on repeated update"):
+        return false
+    streamer.update(400.0)
+    if not _check(streamer.live_segment_indices() == [14, 15, 16, 17, 18], "Streamer mid-stage window wrong: %s" % str(streamer.live_segment_indices())):
+        return false
+    if not _check(streamer.live_node_count() == _window_entries(directed, [14, 15, 16, 17, 18]), "Streamer mid-stage node count wrong"):
+        return false
+    await process_frame
+    await process_frame
+    if not _check(host.get_child_count() == 1 + streamer.persistent_node_count() + streamer.live_node_count(), "Streamer did not free leaving segments"):
+        return false
+    streamer.update(-10.0)
+    if not _check(streamer.live_segment_indices() == [0, 1, 2], "Streamer did not rebuild the opening window"):
+        return false
+    host.queue_free()
+    return true
+
+func _window_entries(segments: Array, indices: Array) -> int:
+    var total := 0
+    for i in indices:
+        var segment: Dictionary = segments[i]
+        for entry in segment["platforms"]:
+            if str(entry["kind"]) != "floor":
+                total += 1
+        total += segment["hazards"].size() + segment["enemies"].size() + segment["decor"].size()
+        if not segment["checkpoint"].is_empty():
+            total += 1
+    return total
+
+# Pinned entries always survive; the multiplier scales the rest.
+func _directed_count(entries: Array, multiplier: float) -> int:
+    var pinned := 0
+    for entry in entries:
+        if bool(entry.get("pinned", false)):
+            pinned += 1
+    return pinned + int(round(float(entries.size() - pinned) * multiplier))
+
+func _fingerprint(segments: Array) -> String:
+    var text := ""
+    for segment in segments:
+        for bucket in ["enemies", "hazards"]:
+            for entry in segment[bucket]:
+                text += "%s@%s;" % [entry["kind"], entry["position"]]
+    return text

@@ -334,3 +334,17 @@ A 35% és 72% körüli 12 m-es kohóudvarban egy-egy stage5_furnace a háttérbe
 | [stage5_furnace](../assets/models/stage5_furnace.glb) | 3.811 × 8.5 × 3.977 | 3192 | [Blend](source/orm/stage5_furnace.blend) | ORM minden felületen |
 | [stage5_bank](../assets/models/stage5_bank.glb) | 4 × 2 × 0.92 | 2304 | [Blend](source/world/stage5_bank.blend) | Partfal |
 | [stage5_bellows](../assets/models/stage5_bellows.glb) | 2.2 × 0.88 × 1.12 | 232 | [Blend](source/world/stage5_bellows.blend) | Oldaldísz |
+
+### 5.6 Szélmalom-völgy
+
+[Oldalnézet](renders/complete/stage06_side.png) · [Külső kamera](renders/complete/stage06_third.png)
+
+A szélmalom, tanya, szekér és búzamező megvolt. A vízpartot előtérbe nyúló, gerendával megtámasztott rézsűvel és kötözött búzakévével egészítettem ki.
+
+Az 50%-os malomtól a 70%-os tanyáig a háttéroldalon 12 méterenként egy stage6_wheat folt és egy 0,85× kéve a külső földsávon. A túloldalon 16 méterenként 1× kéve és kit_fence, 0,7 m-rel a peremen túl. A szekér a tanya oldalába kerüljön. A partfal a víz felé forduljon, a híd nyílása maradjon üres.
+
+| Modell | Méret (m) | Háromszög | Blender | Megjegyzés |
+|---|---|---:|---|---|
+| [stage6_windmill](../assets/models/stage6_windmill.glb) | 7.336 × 8.858 × 4.7 | 3596 | [Blend](source/orm/stage6_windmill.blend) | ORM minden felületen |
+| [stage6_bank](../assets/models/stage6_bank.glb) | 4 × 2 × 0.92 | 2283 | [Blend](source/world/stage6_bank.blend) | Partfal |
+| [stage6_sheaf](../assets/models/stage6_sheaf.glb) | 0.99 × 1.57 × 0.99 | 1832 | [Blend](source/world/stage6_sheaf.blend) | Oldaldísz |

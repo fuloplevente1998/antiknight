@@ -38,7 +38,8 @@
    `art/references/stage-mockups-2026-10-01/`.
 2. Chucky (Muse) próbaadag: új modellek `_v2` néven (Levi döntése).
 3. Telefonos próba — Levi; csak utána a többi pálya.
-4. A 3 segment-teszt CI-lépései: workflow-fájl webes committal.
+4. Ezen az ágon próbán: új stage01 parallax (Chucky).
+5. A 3 segment-teszt CI-lépései: webes commit.
 
 ## Nyitott / nem bekötött
 - stage10_grand_bridge kihagyva: pillértalpa valódi szurdokátívelést

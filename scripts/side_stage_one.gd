@@ -6,32 +6,31 @@ const Hazard = preload("res://scripts/stage_hazard.gd")
 const WorldScenery = preload("res://scripts/world_scenery.gd")
 const Terrace = preload("res://scripts/side_terrace.gd")
 const SampleArt = preload("res://scripts/side_sample_art.gd")
-const END_Z := 225.0
+const Course = preload("res://scripts/side_course.gd")
+const END_Z := Course.END_Z
 const HALF_WIDTH := 2.6
-# [start, end, start height, end height]; omitted intervals are real holes.
-# Every length and slope matches the terrace kit: 4 m ramps climb 0.7333 m.
-const TERRAIN := [
-    [-15.0,9.0,0.0,0.0], [9.0,13.0,1.1,1.1], [13.0,29.0,2.2,2.2],
-    [29.0,41.0,2.2,0.0], [41.0,49.0,0.0,0.0],
-    [53.0,61.0,0.0,0.0], [61.0,69.0,0.0,-1.4667], [69.0,77.0,-1.4667,-1.4667],
-    [77.0,85.0,-1.4667,0.0], [85.0,94.0,0.0,0.0],
-    [100.0,112.0,0.0,0.0], [112.0,124.0,0.0,2.2], [124.0,137.0,2.2,2.2],
-    [140.0,148.0,2.2,2.2], [148.0,164.0,2.2,-0.7333], [164.0,174.0,-0.7333,-0.7333],
-    [179.0,181.0,-0.7333,-0.7333], [181.0,185.0,-0.7333,0.0], [185.0,225.0,0.0,0.0]
-]
-const GAPS := [Vector2(49,53), Vector2(94,100), Vector2(137,140), Vector2(174,179)]
+# The course now standing, drawn from course_seed. Every new start shuffles it;
+# keep_course holds the seed for one build (retry after a defeat, tests).
+static var course_seed := 0
+static var keep_course := false
+static var course := {}
 
 static func height_at(z: float) -> float:
-    for segment in TERRAIN:
+    var terrain: Array = course.get("terrain", [])
+    for segment in terrain:
         if z >= segment[0] and z <= segment[1]:
             return lerpf(segment[2], segment[3], (z-segment[0])/(segment[1]-segment[0]))
     # Camera follows the bank height over gaps, never the bottom of a pit.
-    for i in range(TERRAIN.size()-1):
-        if z > TERRAIN[i][1] and z < TERRAIN[i+1][0]:
-            return lerpf(TERRAIN[i][3], TERRAIN[i+1][2], (z-TERRAIN[i][1])/(TERRAIN[i+1][0]-TERRAIN[i][1]))
+    for i in range(terrain.size()-1):
+        if z > terrain[i][1] and z < terrain[i+1][0]:
+            return lerpf(terrain[i][3], terrain[i+1][2], (z-terrain[i][1])/(terrain[i+1][0]-terrain[i][1]))
     return 0.0
 
 static func build(game: Node3D) -> void:
+    if not keep_course:
+        course_seed = randi()
+    keep_course = false
+    course = Course.compose(course_seed)
     game.player.floor_snap_length = 0.35
     game.player.floor_constant_speed = true
     var stone := Art.material(Color("#e4d2ae"))
@@ -39,33 +38,28 @@ static func build(game: Node3D) -> void:
     stone.uv1_triplanar = true
     stone.uv1_scale = Vector3.ONE * 0.5
     stone.roughness = 1.0
-    for i in range(TERRAIN.size()):
-        _terrain(game, TERRAIN[i], i, stone)
-    Terrace.build(game, TERRAIN, height_at)
-    _block(game,"CourtyardHurdle0",0.7,-3.0)
-    for item in [[73.0,0.7],[108.0,1.2]]:
-        _block(game,"JumpBlock%d" % int(item[0]),item[1],item[0])
-    for i in range(5):
-        _block(game,"FinalStair%d" % i,[0.6,1.2,1.8,1.2,0.6][i],196.0+i*2.0)
-    for z in [44.0,104.0,168.0]:
-        _checkpoint(game,z)
-    _water(game)
-    _spikes(game,25.0)
+    for i in range(course["terrain"].size()):
+        _terrain(game, course["terrain"][i], i, stone)
+    Terrace.build(game, course["terrain"], height_at)
+    for item in course["blocks"]:
+        _block(game,item[0],item[1],item[2])
+    for i in range(course["checkpoints"].size()):
+        _checkpoint(game,course["checkpoints"][i],i == 0)
+    for ditch in course["water"]:
+        _water(game,ditch)
+    for z in course["spikes"]:
+        _spikes(game,z)
     if game.difficulty_index == 2:
-        _spikes(game,187.5)
-    var encounters := [["guard",7.0],["scout",19.0],["guard",70.5],["archer",110.5],["brute",132.0],["scout",166.0],["guard",191.0],["guard",215.0]]
-    for item in encounters:
+        _spikes(game,209.0)
+    for item in course["foes"]+course["extra"].slice(0,game.difficulty_index):
         _enemy(game,item[0],item[1])
-    if game.difficulty_index >= 1:
-        _enemy(game,"scout",82.0)
-    if game.difficulty_index == 2:
-        _enemy(game,"archer",145.0)
     game.get_node("Goal").position = Vector3(0,1.5,END_Z-5.0)
     game.set_meta("side_course_length",END_Z+15.0)
-    game.set_meta("side_course_gaps",GAPS)
+    game.set_meta("side_course_gaps",course["gaps"])
+    game.set_meta("side_course",course)
     _background(game)
     _finish_flag(game)
-    SampleArt.build(game)
+    SampleArt.build(game,course)
 
 static func _terrain(game: Node3D, segment: Array, index: int, stone: Material) -> void:
     var z0: float = segment[0]
@@ -132,9 +126,9 @@ static func _enemy(game: Node3D, kind: String, z: float) -> void:
     enemy.add_child(collision)
     game.add_child(enemy)
 
-static func _checkpoint(game: Node3D, z: float) -> void:
+static func _checkpoint(game: Node3D, z: float, first: bool) -> void:
     var area := Area3D.new()
-    area.name = "Checkpoint" if z == 44.0 else "Checkpoint%d" % int(z)
+    area.name = "Checkpoint" if first else "Checkpoint%d" % int(z)
     area.add_to_group("course_checkpoints")
     var spawn := Vector3(0,height_at(z)+1.1,z)
     area.position = spawn
@@ -156,24 +150,27 @@ static func _spikes(game: Node3D, z: float) -> void:
     trap.position = Vector3(0,height_at(z)+0.34,z)
     trap.dimensions = Vector3(4.0,0.7,1.5)
     trap.period = [4.5,3.6,2.8][game.difficulty_index]
+    trap.phase = fposmod(z*0.37,trap.period) # Neighbours never snap together.
     trap.damage = game._hazard_damage(20)
     game.add_child(trap)
 
-static func _water(game: Node3D) -> void:
+static func _water(game: Node3D, ditch: Vector3) -> void:
     var area := Area3D.new()
     area.name = "WaterDitch"
-    area.position = Vector3(0,-2.8,97)
+    # ditch: start, end and bank height.
+    var span := ditch.y-ditch.x
+    area.position = Vector3(0,ditch.z-2.8,(ditch.x+ditch.y)*0.5)
     area.collision_layer = 0
     area.collision_mask = 1
     var shape := BoxShape3D.new()
-    shape.size = Vector3(5.2,1.6,6)
+    shape.size = Vector3(5.2,1.6,span)
     var collision := CollisionShape3D.new()
     collision.shape = shape
     area.add_child(collision)
     var water := ShaderMaterial.new()
     water.shader = preload("res://assets/materials/ditch_water.gdshader")
     # Stops short of the rim so the surface stays visible from the side.
-    Art.box(area,Vector3(5.2,3.0,6),Vector3(0,0.1,0),water)
+    Art.box(area,Vector3(5.2,3.0,span),Vector3(0,0.1,0),water)
     game.add_child(area)
     area.body_entered.connect(func(body: Node3D):
         if body == game.player and not game.ended:

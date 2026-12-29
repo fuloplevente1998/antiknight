@@ -547,6 +547,8 @@ func _restart() -> void:
     restart_button.disabled = true
     ended = false
     get_tree().paused = false
+    # A lost run may be tried again on the same course; a won one gets a new mix.
+    StageGenerator.SideStageOne.keep_course = stage_number == 1 and player.hp <= 0
     get_tree().reload_current_scene()
 
 func _bind_touch_buttons() -> void:

@@ -53,12 +53,28 @@ var _side_layers: Array = []
 var _horizon: Node3D = null
 # Stage one only: the camera tilts and follows hills, so the layers do too.
 const CameraRig = preload("res://scripts/camera_rig.gd")
+const SideStageOne = preload("res://scripts/side_stage_one.gd")
 const COURSE_DROPS := [0.0, 0.03, 0.08, 0.16, 0.0]
 # Cooler and dimmer behind the painted walkway, so the route reads first; the
 # near layer also sits lower, or its wall would look like more floor.
 const COURSE_TINTS := [Color.WHITE, Color(0.96,0.98,1.0), Color(0.86,0.91,0.97), Color(0.58,0.68,0.80), Color.WHITE]
 const COURSE_SINK := [0.0, 0.0, 0.0, 0.9, 0.0]
 const COURSE_LOWEST := -1.4667 + CameraRig.COURSE_FLOOR_CENTER
+# Stage one shuffles its backdrop with the course: every moving layer is one
+# long strip that walks to and fro over the painting. It may only turn at these
+# image columns (tree, summit or stone centres), where the mirrored half still
+# reads as one object, or carry on across the matching left and right edges.
+# Per layer: columns to turn at walking right, then walking left.
+const COURSE_TURNS := [[],
+    [[178, 540, 985], [178, 540, 985]],
+    [[261, 421, 515, 842], [371, 754, 842]],
+    [[344, 547, 944], [344, 547, 944]],
+    []]
+const COURSE_IMAGE := 1280
+const COURSE_SKY_TRIM := 6.0/1280.0
+const COURSE_SHORTEST := 340 # Image pixels before the strip may turn again.
+const COURSE_CAMERA := Vector2(-40.0, 265.0) # Camera range the strips cover.
+const COURSE_MARGIN := 16.0 # Half a very wide phone screen, and some.
 var _course := false
 
 static func build(game: Node3D, number: int) -> Node3D:
@@ -100,6 +116,10 @@ func _build_side_layers(textures: Array, view_height: float, center_y: float) ->
         var group := Node3D.new()
         group.name = "SideLayer%s" % LAYER_NAMES[i]
         root.add_child(group)
+        if _course and not COURSE_TURNS[i].is_empty():
+            group.add_child(_course_strip(i, textures[i], view_height))
+            _side_layers.append({"group": group, "factor": LAYER_FACTORS[i], "x": SIDE_X[i], "drop": COURSE_DROPS[i], "sink": COURSE_SINK[i], "strip": true})
+            continue
         # The approved stage-one look has no foreground strip over the course.
         group.visible = not (_course and i == 4)
         var mesh := QuadMesh.new()
@@ -108,6 +128,9 @@ func _build_side_layers(textures: Array, view_height: float, center_y: float) ->
         if _course:
             mat.albedo_color = COURSE_TINTS[i]
             mat.texture_repeat = false # No bottom row bleeding into the top edge.
+            if i == 0: # The sky's outermost columns are a shade too bright.
+                mat.uv1_scale.x = 1.0-2.0*COURSE_SKY_TRIM
+                mat.uv1_offset.x = COURSE_SKY_TRIM
         for k in range(3):
             var tile := MeshInstance3D.new()
             tile.name = "ParallaxSide%s" % LAYER_NAMES[i]
@@ -123,6 +146,57 @@ func _build_side_layers(textures: Array, view_height: float, center_y: float) ->
             tile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             group.add_child(tile)
         _side_layers.append({"group": group, "factor": LAYER_FACTORS[i], "x": SIDE_X[i], "drop": COURSE_DROPS[i], "sink": COURSE_SINK[i]})
+
+func _course_strip(layer: int, texture: Texture2D, view_height: float) -> MeshInstance3D:
+    var factor: float = LAYER_FACTORS[layer]
+    var at := COURSE_CAMERA.x*factor-COURSE_MARGIN
+    var end := COURSE_CAMERA.y*factor+COURSE_MARGIN
+    var tool := SurfaceTool.new()
+    tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for run: Vector2 in course_runs(SideStageOne.course_seed+layer, COURSE_TURNS[layer], (end-at)/_tile_width*COURSE_IMAGE):
+        var next := at+absf(run.y-run.x)/COURSE_IMAGE*_tile_width
+        for corner: Vector2 in [Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,0),Vector2(1,1),Vector2(0,1)]:
+            tool.set_uv(Vector2(lerpf(run.x, run.y, corner.x)/COURSE_IMAGE, corner.y))
+            tool.add_vertex(Vector3(SIDE_X[layer], (0.5-corner.y)*view_height, lerpf(at, next, corner.x)))
+        at = next
+    var strip := MeshInstance3D.new()
+    strip.name = "ParallaxSide%s" % LAYER_NAMES[layer]
+    strip.mesh = tool.commit()
+    var mat := _layer_material(texture, true)
+    mat.albedo_color = COURSE_TINTS[layer]
+    mat.texture_repeat = false
+    strip.material_override = mat
+    strip.layers = SIDE_RENDER_LAYER
+    strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    return strip
+
+# The strip as [from column, to column] runs, at least `length` pixels in all.
+static func course_runs(seed_value: int, turns: Array, length: float) -> Array:
+    var rng := RandomNumberGenerator.new()
+    rng.seed = seed_value
+    var runs := []
+    var right := rng.randf() < 0.5
+    var starts: Array = turns[1 if right else 0]
+    var from := float(starts[rng.randi() % starts.size()])
+    var covered := 0.0
+    var turned := 0
+    while covered < length:
+        var stops := [float(COURSE_IMAGE) if right else 0.0]
+        for turn: int in turns[0 if right else 1]:
+            # Two turns at most before an edge, or it paces one spot.
+            if turned < 2 and (turn-from)*(1.0 if right else -1.0) >= COURSE_SHORTEST:
+                stops.append(float(turn))
+        var to: float = stops[rng.randi() % stops.size()]
+        runs.append(Vector2(from, to))
+        covered += absf(to-from)
+        if to == 0.0 or to == COURSE_IMAGE:
+            from = COURSE_IMAGE-to # Straight on over the matching edge.
+            turned = 0
+        else:
+            from = to
+            right = not right
+            turned += 1
+    return runs
 
 func _build_horizon_layers(textures: Array) -> void:
     _horizon = Node3D.new()
@@ -157,7 +231,10 @@ func _process(_delta: float) -> void:
     var cam_z := _rig.global_position.z
     for entry in _side_layers:
         var group := entry["group"] as Node3D
-        group.position.z = cam_z - fposmod(cam_z * float(entry["factor"]), _tile_width) - _tile_width
+        if entry.has("strip"):
+            group.position.z = cam_z * (1.0 - float(entry["factor"]))
+        else:
+            group.position.z = cam_z - fposmod(cam_z * float(entry["factor"]), _tile_width) - _tile_width
         if _course:
             var centre := _rig.global_position.y
             var drop := maxf(0.0, centre - COURSE_LOWEST) * float(entry["drop"])

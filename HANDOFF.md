@@ -23,10 +23,11 @@
 - 1. pálya 2D: a járda és a díszlet **festett kép** a háttérből
   (`side_paint.gd`, `tools/build_side_paint.py`); 3D csak a hős és az őrök.
   A járdamodulok csak a 3D nézetben látszanak (`layers` 2).
-- Tüske, víz, zászlók még 3D/shader kinézetűek: Chucky képei váltják
-  (csomag átadva; várt hely: `art/references/chucky-2d/`).
-- Mind a 9 smoke-teszt zöld (`first_course`, `side_sample`, `side_view`
-  az új pályához igazítva).
+- **Az 1. pálya kevert (`side_course.gd`, 240 m):** minden indulás új
+  pálya, vereség után ugyanaz marad. Háttér, díszlet is magból kevert.
+- Tüske, zászlók még 3D kinézetűek: Chucky képei váltják (csomag
+  átadva; várt hely: `art/references/chucky-2d/`).
+- Mind a 9 smoke zöld (`first_course`: 1000 mag szabályai).
 
 ## Következő
 1. Push + APK (Levi szavára), telefonos próba: kinézet, irányítás, FPS.
@@ -34,8 +35,8 @@
 3. A többi 9 pálya 2D-ben, egyenként jóváhagyva; utána a 3D nézet.
 
 ## Tudni kell
-- Méreteltérés a tervtől: rámpa 0,733 m, magas szint 2,2 m, mély −1,47 m;
-  a z=85 utáni magasságok is a modulokhoz kerekítve.
+- Méreteltérés a tervtől: rámpa 0,733 m, magas szint 2,2 m, mély −1,47 m.
+- Az 1. pálya 3D nézete kb. 40 m után még üres (szürke/zöld talaj).
 - A készletmodellek első felülete elveszti a csúcsszínt importkor (fehér):
   `WorldScenery.restore_colors`, csak az 1. pálya hívja. A 2–10. pályán is
   látszik, ott a felderítő/íjász/nehéz őr is kb. 0,9 m-rel lebeg.
@@ -46,8 +47,6 @@
   feltételez, a 10. pálya padlója folytonos.
 - Aláírás-darabok (4 jégkapu, 5 kohótorony, 7 boltozat, 8 viadukt),
   a fal-rátétek és a stage2_lily_pond elhelyezésre várnak.
-- A side_stage_one saját zászlós checkpoint-dizájnja szándékosan
-  maradt (oldalnézeti kurzus, nem a primitív csík volt).
 - Mockup-pályanevek vs STAGES-nevek egyeztetése.
 
 ## Szabály

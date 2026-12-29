@@ -2,8 +2,18 @@ extends SceneTree
 func _initialize() -> void:
     call_deferred("_verify")
 
+const SideStageOne = preload("res://scripts/side_stage_one.gd")
+
 func _verify() -> void:
-    root.size = Vector2i(1280,720)
+    for seed_value in range(1,9):
+        await _dressing(seed_value)
+    await _play()
+    print("SIDE_SAMPLE_SMOKE_OK: painted dressing, painted walkway and terrace modules on the collision line of eight shuffled courses, shaded gaps, larger hero/guard silhouettes, HUD safe area, multitouch and actual combat defeat")
+    quit(0)
+
+func _dressing(seed_value: int) -> void:
+    SideStageOne.course_seed = seed_value
+    SideStageOne.keep_course = true
     var stage = load("res://scenes/main.tscn").instantiate()
     root.add_child(stage)
     for i in range(3): await physics_frame
@@ -12,6 +22,8 @@ func _verify() -> void:
     # The whole course is dressed from the painting, not only its start.
     var counts := {}
     var last_z := -INF
+    var gaps: Array = stage.get_meta("side_course_gaps")
+    var props := []
     for card: MeshInstance3D in sample.get_children():
         var id: String = card.material_override.albedo_texture.resource_path.get_file().get_basename()
         counts[id] = counts.get(id,0)+1
@@ -24,14 +36,20 @@ func _verify() -> void:
             assert(absf(card.position.y+bounds.end.y-ground)<0.4,"Ivy off the walkway edge at %s" % card.position.z)
         else:
             assert(absf(card.position.y-ground)<0.15,"Painted prop off the ground: %s at %s" % [id,card.position.z])
+            props.append([card.position.z,id])
+            for gap: Vector2 in gaps:
+                assert(card.position.z<=gap.x-2.0 or card.position.z>=gap.y+2.0,"Prop crowds a jump edge: %s at %s" % [id,card.position.z])
     for id in ["pot","crate","cypress_a","cypress_b","ivy_a","ivy_b","ivy_c"]:
         assert(counts.get(id,0)>=4,"Painted cut-out missing from the course: "+id)
     assert(last_z>220.0,"Dressing must reach the finish")
+    props.sort()
+    for i in range(1,props.size()):
+        assert(props[i][1]!=props[i-1][1],"Same picture twice in a row at %s" % props[i][0])
     # The painted walkway must cover every stretch the player can stand on, at
     # the collision height, and leave each jump gap open with a shaded pit.
     var caps: Array = stage.find_children("PaintedCaps*","MeshInstance3D",true,false)
     var pits: Array = stage.find_children("PaintedPit*","MeshInstance3D",true,false)
-    assert(pits.size()==4,"Every jump gap needs its pit")
+    assert(pits.size()==gaps.size(),"Every jump gap needs its pit")
     for painted: MeshInstance3D in caps+pits+stage.find_children("PaintedWall*","MeshInstance3D",true,false):
         assert(painted.layers==4,"Painted walkway leaks into the 3D view")
     var covered := func(meshes: Array, z: float) -> Array:
@@ -44,14 +62,15 @@ func _verify() -> void:
                 var end: Vector3 = painted.global_transform*points[1]
                 tops.append(lerpf(start.y,end.y,(z-start.z)/(end.z-start.z)))
         return tops
-    for z in [51.0,97.0,138.5,176.5]:
+    for gap: Vector2 in gaps:
+        var z := (gap.x+gap.y)*0.5
         assert(covered.call(caps,z).is_empty(),"Painted walkway across the gap at %s" % z)
         assert(not covered.call(pits,z).is_empty(),"Gap without a pit at %s" % z)
     for step in range(0,445):
         var z := step*0.5+0.25
         var open := false
-        for gap in [[49.0,53.0],[94.0,100.0],[137.0,140.0],[174.0,179.0]]:
-            open = open or (z>gap[0] and z<gap[1])
+        for gap: Vector2 in gaps:
+            open = open or (z>gap.x and z<gap.y)
         if not open:
             var near := false
             for top: float in covered.call(caps,z):
@@ -70,6 +89,14 @@ func _verify() -> void:
             assert(absf(model.position.y+3.12-stage.side_ground_height(model.position.z))<0.02,"Terrace module off the ground at %s" % model.position.z)
     for kind in ["straight","fill","end","ramp"]:
         assert(modules.get("stage1_terrace_"+kind,0)>=4,"Terrace module missing: "+kind)
+    stage.queue_free()
+    await process_frame
+
+func _play() -> void:
+    root.size = Vector2i(1280,720)
+    var stage = load("res://scenes/main.tscn").instantiate()
+    root.add_child(stage)
+    for i in range(3): await physics_frame
     var terrain = stage.get_node("SideTerrain0").get_child(1)
     var normals: PackedVector3Array = terrain.mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
     assert(normals[0].x < -0.99 and normals[12].y > 0.99,"Terrain normals must point toward camera and sky")
@@ -138,7 +165,5 @@ func _verify() -> void:
     stage.player.attack()
     await create_timer(0.5).timeout
     assert(stage.enemies_defeated>0,"Detailed guard defeat path failed")
-    print("SIDE_SAMPLE_SMOKE_OK: full-course painted dressing, painted walkway and terrace modules on the collision line, shaded gaps, larger hero/guard silhouettes, HUD safe area, multitouch and actual combat defeat")
     stage.queue_free()
     await process_frame
-    quit(0)

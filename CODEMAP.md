@@ -2,6 +2,14 @@
 
 Csak célzott olvasáshoz. Sorok = fájlméret a mainen.
 
+## Index — csak a feladatodhoz tartozó szakaszt olvasd el
+- Belépés (fő jelenet, inputok, scene-váz) → „Belépés"
+- Játéklogika (game, generátor, player, enemy, csapdák) → „Játéklogika"
+- Kamera, vezérlés, megjelenés → „Kamera, vezérlés, megjelenés"
+- Tesztek és CI → „Tesztek és CI"
+- #9 nyitott feladatok → „Nyitott #9-feladatok"
+- Assetek (régi bázis, contract) → ASSET_CONTRACT.md és HANDOFF.md „Asset-állás"
+
 ## Belépés
 - `project.godot` — fő jelenet: `scenes/title.tscn`; renderer: mobile;
   inputok: move_forward/back/left/right (WASD), jump (Space), attack (J), block (K).

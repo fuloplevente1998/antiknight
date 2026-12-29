@@ -28,6 +28,29 @@ ha a CODEMAP célzottan odavisz.
 - Jelentés magyarul, röviden: Kész / Folyamatban / Hibás-blokkolt / Következő /
   Levi döntése kell.
 
+## Token-optimalizálás (kötelező — TrainPilot/Crusoe bevált rend)
+- Induló olvasás csak: ez a fájl + HANDOFF.md + a CODEMAP feladathez tartozó
+  szakasza. Cél: az induló olvasás összesen ≤ 10 KB körül maradjon.
+- Előbb KERESS, aztán olvass: függvény-/osztálynevet grep/rg kereséssel találj meg,
+  és csak a találat körüli szakaszt olvasd el (offset/limit), sosem az egész fájlt.
+  200 sornál hosszabb fájlt egészben csak kifejezett okkal nyiss meg.
+- Amit ebben a munkamenetben már elolvastál, ne olvasd újra — jegyezd fel a lényeget
+  a HANDOFF-ba, és onnan dolgozz.
+- Nagy átfogó vizsgálatot (egész repó, sok fájl) alügynök végezzen, aki csak
+  ÖSSZEFOGLALÓT ad vissza, nyers fájltartalmat nem.
+- Bináris fájlt (.blend, .glb, kép) sosem olvasunk szövegként; metaadatot
+  szkripttel összegzett formában kérünk le (pl. glTF node-lista, méret, darabszám).
+- A HANDOFF.md maradjon ≤ 3 KB: a lezárt tételek a git-történetbe/docs-archívba
+  mennek, nem gyűlnek a fájlban. Új szabály a CODEMAP/AGENTS megfelelő szakaszába
+  kerül, nem új dokumentumba.
+- Jelentés rövid és tételes; kódot csak a változó szakaszt mutasd, ne az egész fájlt.
+
+## Modellbeosztás
+- Koordinátor: Chucky (itt) / Codexben Sol 6.2 Medium — munkát oszt, összegez.
+- Kód: Codex Sol 6.2 High (tartalék úton), itt a kód-szál.
+- Grafika: Codex Astra 6.3 Medium (tartalék úton), itt a grafika-szál.
+- Claude (ha használatban): Sonnet medium dolgozik, nagy munkát Opus kap delegálva.
+
 ## Build és teszt
 - Helyi Godot-futtatás nem feltétel; a mérvadó a GitHub CI
   (.github/workflows/android-build.yml): Android Debug APK export (Godot 4.7.2),

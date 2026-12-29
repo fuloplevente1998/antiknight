@@ -1,30 +1,33 @@
 # HANDOFF — Reverse Platformer állás (2026-12-29)
 
 ## Döntött
-- Motor: Godot marad (Levi, 2026-12-29 végleges). Nem Filament, nem Unreal, nem Three.js.
-- Irány: issue #9 generator rebuild.
-- Munkavégzés helye: itt, Chuckynál (koordinátor + tervező).
-  Codex (Sol/Astra) és Claude Guest Pass: tartalék út.
+- Név: **Reverse Platformer** (a „Reverse Mario" védjegy-kockázat miatt elvetve).
+- Motor: Godot 4.7.2 marad. Irány: issue #9 generator rebuild.
+- Irány/stílus: az EREDETI — szarvas sisakos sötét lovag a gonosz hős, meleg
+  mészkő, piros-arany zászlók, kék-arany „jók", magyar HUD. Részletek:
+  docs/archive/HANDOFF-RESZLETEK-2026-12-29.md.
+- Munkavégzés: itt Chuckynál (koordinátor + tervező + kód); grafika: Astra 6.3
+  (Levi indítja az ASTRA-PROMPT alapján). Codex Sol / Claude: tartalék.
 
 ## Kész
-- Repó-ellenőrzés (main ab0b509): 10 pálya, 5 ellenféltípus, 3 nehézség, 2 nézet,
-  touch vezérlés, CI — lásd CODEMAP.md.
-- AGENTS.md, CODEMAP.md, ez a HANDOFF.md létrehozva a helyi munkapéldányban
-  (~/workspace/reverse-supermario). Push NEM történt — Levi szavára megy fel.
+- AGENTS.md (token-optimalizálással), CODEMAP.md (indexszel), HANDOFF rend fent
+  a mainen (5941a37), most frissítve.
+- Mockupok az eredeti irányban: mockupok/uj/ (Stage 1 side + third-person, főmenü).
+- ASSET_CONTRACT.md kész: 22 leltározott modell; fő leletek: lovag 2,3 m →
+  1,8 m-re skálázandó; ellenfelek statikusak, rig/animáció nincs; a
+  courtyard_environment 212k háromszöges monolit, darabolandó; hiányzó
+  modellek: csapdák, mozgó platform, checkpoint/cél, nyílvessző.
 
-## Sorrend (Levi, 2026-12-29)
-1. ✅ AGENTS/CODEMAP/HANDOFF rend felállítása.
-2. ⏭ Mockupok — Chucky: Stage 1 nyitójelenet mindkét nézetben (side + third-person),
-   főmenü/HUD vázlat. Levi jóváhagyására.
-3. Párhuzamosan a mockupok alapján: grafika-szál (Astra-szerep) tervez —
-   stílustanulmány és Stage 1 asset-lista/kit az ASSET_CONTRACT szerint.
-4. Közben Chucky kódolja a többit: a #9 hiányzó darabjai (runtime segment builder,
-   Stage 1 hosszú blockout, encounter director, streaming) — contract előbb, beépítés utána.
-5. QA: CI + renderképek → Levi telefonos próba.
+## Következő
+1. Astra: Stage 1 side vizuális pass (falkit, középtáv, prop-polish, világítás)
+   az `art/astra-stage1-side-pass` ágon.
+2. Kód-szál: #9 runtime segment builder + Stage 1 hosszú blockout.
+3. QA: CI + renderek → Levi telefonos próba.
 
-## Nyitott kérdések
-- Guest Pass teszt eredménye (Levi próbálja az AAN-linket) — a Codex/Claude tartalék úthoz.
-- ASSET_CONTRACT.md: a kód-szál első szállítmánya, a grafika előfeltétele.
+## Nyitott
+- Régi mockup-pályanevek vs main STAGES-nevek egyeztetése.
+- A 4 eredeti referencia-lap fájlként hiányzik a repóból (csak leírás van meg).
+- Guest Pass teszt eredménye (tartalék úthoz).
 
-## Szabály-emlékeztető
+## Szabály
 Push/merge/Play csak Levi szavára. Jelentés: kész/folyamatban/hibás külön.

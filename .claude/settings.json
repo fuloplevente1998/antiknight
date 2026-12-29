@@ -1,0 +1,1 @@
+{"autoCompactWindow":200000,"permissions":{"allow":["Bash(godot --headless *)","Bash(*Godot* --headless *)","Bash(git status*)","Bash(git diff*)","Bash(git log*)"],"deny":["Read(./**/*.blend)","Read(./**/*.glb)","Read(./**/*.zip)","Read(./**/*.apk)","Read(./**/*.aab)","Read(./art/renders/**)","Read(./art/source/**)","Read(./preview-jatekbol/**)","Read(./mockupok/**)"]}}

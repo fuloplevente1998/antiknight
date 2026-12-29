@@ -18,17 +18,26 @@
 - **Render-12 mainen (a007b56):** ACES, glow, lágy árnyék, biome-talaj,
   víz-fake; térfogati köd alapból KI. Részletek: `docs/RENDER-12.md`.
 
-## Folyamatban
-- Hátrafelé néző hős és várudvari őr: az új GLB −Z felé néz, a játék +Z-t
-  vesz előrének; a betöltő 180°-ot fordít. **Godotban még nem futott.**
-  A többi ellenfél iránya (ugyanaz a csere, 4f24c5e) ellenőrizendő.
-- 1. pálya első 100 m terve: `docs/PALYA1-TERV.md`, jóváhagyásra vár.
+## Folyamatban (ág: claude/eloquent-edison-olh2bd)
+- Hátrafelé néző hős és várudvari őr javítva (a GLB −Z, a játék +Z; a
+  betöltő 180°-ot fordít); a két érintett smoke-teszt Godotban OK.
+- 1. pálya terve (`docs/PALYA1-TERV.md`) jóváhagyva.
+- 8 próbaelem (3D-LISTA 1–5., 16., 19., 26.) kész, **Levi jóváhagyására
+  vár**: `tools/blender/generate_stage1_v2.py` (+ `stage1_v2_*.py`,
+  képek: `stage1_v2_preview.py`). GLB még nincs a repóban és a játékban.
 
-## Következő
-1. Teszt az irányjavításra, majd a terv szerinti talaj, HUD, „• C".
-2. Chucky (Muse) próbaadag: új modellek `_v2` néven (Levi döntése).
+## Következő (jóváhagyás után)
+1. A 8 GLB + közös atlasz-anyagok (`assets/materials/*.tres`) a repóba.
+   A Godot-import alapból eldobja a vertexszínt: a `.glb.import`-ban külső,
+   `vertex_color_use_as_albedo` anyag kell.
+2. A terv szintjei a lista szerint (rámpa 0,733 m); beépítés, talaj, HUD,
+   „• C"; majd a lista többi modellje (Claude készíti).
 3. Telefonos próba — Levi; csak utána a többi pálya.
 4. A 3 segment-teszt CI-lépései: workflow-fájl webes committal.
+
+## Ismert hiba
+- A régi enemy_* GLB-k (mind az 5) −Z felé néznek, az
+  `_install_blender_visual()` nem fordítja őket: háttal mennek. Nincs javítva.
 
 ## Nyitott / nem bekötött
 - stage10_grand_bridge kihagyva: pillértalpa valódi szurdokátívelést

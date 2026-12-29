@@ -1,25 +1,25 @@
 # Reverse Platformer · környezeti készletek
 
-A számozás a [tíz mockup](https://github.com/fuloplevente1998/reverse-supermario/tree/407f7ca256d0e8f7b7c5870141f88f030c853c70/art/references/stage-mockups-2026-10-01) képcímeit követi. A kódnevek forrása a main 00fdc9f verziójában a scripts/stage_generator.gd STAGES tömbje. A 4–10. sor csak azonosítás, a grafikai munka jóváhagyásra vár.
+A számozás a [tíz mockup](https://github.com/fuloplevente1998/reverse-supermario/tree/407f7ca256d0e8f7b7c5870141f88f030c853c70/art/references/stage-mockups-2026-10-01) képcímeit követi. A kódnevek forrása a main 00fdc9f verziójában a scripts/stage_generator.gd STAGES tömbje. A készletek Blender-látványtervek és importálható modellek. A kódbeli pályanevek változatlanok.
 
 | Mockup | Kód | 1. Közös váz | 2. Bőr és rátét | 3. Saját elemek |
 |---|---|---|---|---|
 | Várudvar | 1 VÁRUDVAR | A | eredeti mészkő, zászló, tűztál, ciprus | kész kapu, torony és udvari kellékek |
 | A Királyi Kertek | 2 TÖRÖTT HÍD | A | kert, borostyán, rózsa, kőkorlát, zászló, ciprus | pavilon, pergola, rózsaív, kút, szobor, sövény, urna, tavirózsás tó, kőhíd |
 | Sas-szirt | 3 TÜSKEKERT | A | szirt, borostyán, kőkorlát, zászló, tűztál, láda, torony, a kert kőhídja | szirt, sas, fészek, kötélhíd, állvány, daru, láncos teherlift, vízesés, hegyvonulat |
-| Dermedt Bástya | 4 JÉGGERINC | A | vár | vár |
-| Vaskohó | 5 PARÁZSKOHÓ | A | vár | vár |
-| Szélmalom-völgy | 6 FŰRÉSZMALOM | A | vár | vár |
-| Az elfeledett katakombák | 7 ŐRTORONY | A | vár | vár |
-| Árnyékszurdok | 8 HÍDLÁNC | A | vár | vár |
-| Feketeerdő erődje | 9 ALKONYÚT | A | vár | vár |
-| A Korona Citadellája | 10 TRÓNŐRSÉG | A | vár | vár |
+| Dermedt Bástya | 4 JÉGGERINC | A | hó, jégcsap, faállvány, hegyvonulat, tűztál | jégkapu, kék lobogó, jégtömb, jéghíd |
+| Vaskohó | 5 PARÁZSKOHÓ | A | lánc, korom, izzó repedés, faállvány, kapu, zászló | kohótorony, olvasztóüst, lávamező, öntősugár, rácsos járda |
+| Szélmalom-völgy | 6 FŰRÉSZMALOM | A | kerítés, borostyán, kőhíd, tavirózsás tó, hordó, ciprus | szélmalom, tanya, búzás szekér, gabona, napraforgók |
+| Az elfeledett katakombák | 7 ŐRTORONY | A | lánc, függőketrec, kőhíd, tűztál | boltozat, csontház, ereklyetartó, gyertyák, koponyás zászló, tüskék |
+| Árnyékszurdok | 8 HÍDLÁNC | A | ketrec, lánc, borostyán, száraz fa, fenyves, kapu | szurdokfal, törött híd, viadukt, rongyos lobogó, faemelvény |
+| Feketeerdő erődje | 9 ALKONYÚT | A | borostyán, szurdokfal, kapu, tűztál | romfal, romív, paliszád, őrplatform, őrtorony, két lovagszobor, száraz fa, ködös fenyves |
+| A Korona Citadellája | 10 TRÓNŐRSÉG | A | kőkorlát, őrtorony, tűztál | két királyszobor, üvegablakos kapu, vízesés, trebuchet, oroszlán, háromíves híd, királyi lobogó |
 
 ## Váz és illesztés
 
 Az A készlet változatlan. Godot 4.7.2 alatt mindegyik mélysége 2 m, magassága 3,12 m. A stage1_wall_ashlar és stage1_wall_arcade szélessége 4 m, a stage1_wall_stairs szélessége 3 m, a stage1_wall_end lezáróé 2 m. Saroknál a 2 × 2 m-es lezáróhoz 90°-ban fordul a következő szakasz. A járósíkhoz képest az alap −3,12 m.
 
-A díszhidak külön látványelemek. A kerti ív 4 m-es közbe kerül −2,21 m alappal. A szirti híd 8 m-es közbe kerül −0,718 m alappal, a szélső deszkák felső lapja így a járósíkra ér. A közép 0,512 m-rel lejjebb van. A daru talpa az oszlop alatt van, a csiga helye helyi X +2 m, Y +3,76 m. A teherlift felső vége Y +3,22 m. A víz, a lift és a sas statikus. A jelenetek látványtervek, a járófelületek és az ütközés beállítása a kódszál feladata.
+A díszhidak külön látványelemek. A kerti ív 4 m-es közbe kerül −2,21 m alappal. A szirti híd 8 m-es közbe kerül −0,718 m alappal, a szélső deszkák felső lapja így a járósíkra ér. A közép 0,512 m-rel lejjebb van. A daru talpa az oszlop alatt van, a csiga helye helyi X +2 m, Y +3,76 m. A teherlift felső vége Y +3,22 m. A 3. pályán a víz, a lift és a sas statikus. A jelenetek látványtervek, a járófelületek és az ütközés beállítása a kódszál feladata.
 
 ## Paletták
 
@@ -27,8 +27,31 @@ A díszhidak külön látványelemek. A kerti ív 4 m-es közbe kerül −2,21 m
 |---|---|---|---|---|---|---|
 | [Kert](../assets/materials/stage2/) | #CBA779 | #FFE6BB | #78442B | #B81834 | #DBA647 | #48762C |
 | [Szirt](../assets/materials/stage3/) | #817367 | #D9BD91 | #87502B | #AA2131 | #463936 | #3F592E |
+| [4. Dermedt Bástya](../assets/materials/stage4/) | #50688A | #C7EBFF | #65412F | #2354AB | #9DC6E5 | #244B51 |
+| [5. Vaskohó](../assets/materials/stage5/) | #48363B | #96533D | #6F3C24 | #991626 | #302A32 | #6E5436 |
+| [6. Szélmalom-völgy](../assets/materials/stage6/) | #D6AC78 | #FDE7B8 | #885231 | #B32527 | #58453E | #82943A |
+| [7. Katakombák](../assets/materials/stage7/) | #49414A | #A99480 | #4D3024 | #78182A | #433942 | #506144 |
+| [8. Árnyékszurdok](../assets/materials/stage8/) | #525464 | #9F8D77 | #754333 | #972535 | #372F39 | #556940 |
+| [9. Feketeerdő](../assets/materials/stage9/) | #56574A | #AEA184 | #694A31 | #632D36 | #34393C | #4C682F |
+| [10. Citadella](../assets/materials/stage10/) | #E0B989 | #FFEBC1 | #874F2E | #B91936 | #C6903D | #568242 |
 
-A két mappában hat-hat Godot StandardMaterial3D található. Az anyag neve a táblázat fejléce, fájlneve kisbetűs. A régi felületekhez a Limestone → Stone, Gold → StoneTrim, Oak → Wood, Velvet → Cloth, Steel → Metal, Foliage → Foliage megfeleltetés használható. Felületenként cserélhetők. A sima palettaanyag felülírja az eredeti textúrát és színárnyalatokat. A részletes megjelenéshez az eredeti anyag maradjon, azon az alapszín módosítható. A GLB-k COLOR_0 csatornája hordozza a helyi árnyalatokat, például a rózsaszirmokat és a víz színét. A víz külön Water felületet kapott, a hat cserélhető sloton kívül. A 70/30 cél az ismétlődő pályaelemekre vonatkozik, a bemutatók az egyedi elemeket sűrítik.
+A 2–10. pálya mappáiban egyenként hat Godot StandardMaterial3D található. Az anyag neve a táblázat fejléce, fájlneve kisbetűs. A régi felületekhez a Limestone → Stone, Gold → StoneTrim, Oak → Wood, Velvet → Cloth, Steel → Metal, Foliage → Foliage megfeleltetés használható. Felületenként cserélhetők. A sima palettaanyag felülírja az eredeti textúrát és színárnyalatokat. A részletes megjelenéshez az eredeti anyag maradjon, azon az alapszín módosítható. A GLB-k COLOR_0 csatornája hordozza a helyi árnyalatokat, például a rózsaszirmokat és a víz színét. A víz külön Water felületet kapott, a hat cserélhető sloton kívül. A 70/30 cél az ismétlődő pályaelemekre vonatkozik, a bemutatók az egyedi elemeket sűrítik.
+
+## Illesztés a 4–10. pályán
+
+A következő értékek az alapméretű modellekre vonatkoznak. A rátétek a járósík fölé vagy elé nyúlhatnak, az A váz ütközését nem változtatják meg.
+
+- **4.** A jéghíd felső síkja Y +0,635 m. A hó 4 × 2 m névleges felületet fed. A 2 m széles jégcsapsor tetejét a peremhez kell igazítani.
+- **5.** A rácsos járda felső síkja Y +1,039 m. A lánc tengelye X = Z = 0, az üst fülénél az alsó láncszemet a karikába illeszd. A Radiance izzó felület, a próbakép meleg pontfényei csak a Blender-jelenetben vannak.
+- **6.** A malom alapterülete közel 4 m átmérőjű. A vitorlákhoz 7,34 m szabad szélesség szükséges. A lapátok statikusak.
+- **7.** A boltozat kiosztása 6,2 m, függőlegesen 6,42 m. A ketrec és a lánc külön elem. A tüskesor látványelem.
+- **8.** A gerendás emelvény felső lapja Y +2,995 m. A törött híd két vége egy mesh, a kötél alja az alap. A szélső deszkákhoz a talppont −0,80 m. Középen valódi rés marad.
+- **9.** A platform járósíkja Y +3,625 m. A paliszád és a romfal névleges osztása 4 m. A fenyves szürkészöld háttérmodell, a ködhatást színezés adja. A két őr ugyanazon 4,836 m magas szobor példánya.
+- **10.** A híd osztása 12 m, a pillérlábak mindkét oldalon 0,35 m-rel túlnyúlnak. Talppont −3,17 m. Szomszédos szakaszoknál a közös végpillérből csak egy maradjon a Blender-összeállításban. A két király ugyanazon 8,633 m magas szobor példánya. A bemutatóban a két őr 0,83-as, a két király 0,87-es méretszorzót kapott.
+
+### A citadella vízesése
+
+A stage10_waterfall.glb Water felülete beágyazott, függőlegesen ismétlődő 128 × 256 képpontos textúrát használ. A StoneTrim hab külön felület, az maradjon álló. Godot 4.7.2-ben a víz UV1 V koordinátája felül közel 0, alul közel 1. A Water StandardMaterial3D anyagán legyen bekapcsolva a Texture Repeat. AnimationPlayerben az UV1 Offset Y értékét lineárisan vidd 0-ról −1-re 2,4 másodperc alatt, és ismételd a szakaszt. Ez lefelé kb. 2,5 m/s sebességet ad. Azonos fázisú vízesésekhez egy anyagpéldány elég. Eltérő fázishoz külön anyagpéldány kell. A GLB állóképes állapotot ad át, a görgetés a játékoldali bekötés része.
 
 ## Jelenetek
 
@@ -37,6 +60,15 @@ A két mappában hat-hat Godot StandardMaterial3D található. Az anyag neve a t
 | Külső várudvar | [Blender](source/world/stage1_third.blend) | [PNG](renders/biomes/stage1_third.png) | 131 406 |
 | Királyi Kertek | [Blender](source/world/stage2_vista.blend) | [PNG](renders/biomes/stage2_vista.png) | 143 488 |
 | Sas-szirt | [Blender](source/world/stage3_vista.blend) | [PNG](renders/biomes/stage3_vista.png) | 105 692 |
+| 4. Dermedt Bástya | [Blender](source/world/stage4_vista.blend) | [PNG](renders/biomes/stage4_vista.png) | 67 772 |
+| 5. Vaskohó | [Blender](source/world/stage5_vista.blend) | [PNG](renders/biomes/stage5_vista.png) | 103 902 |
+| 6. Szélmalom-völgy | [Blender](source/world/stage6_vista.blend) | [PNG](renders/biomes/stage6_vista.png) | 114 930 |
+| 7. Elfeledett katakombák | [Blender](source/world/stage7_vista.blend) | [PNG](renders/biomes/stage7_vista.png) | 71 680 |
+| 8. Árnyékszurdok | [Blender](source/world/stage8_vista.blend) | [PNG](renders/biomes/stage8_vista.png) | 111 846 |
+| 9. Feketeerdő erődje | [Blender](source/world/stage9_vista.blend) | [PNG](renders/biomes/stage9_vista.png) | 122 520 |
+| 10. A Korona Citadellája | [Blender](source/world/stage10_vista.blend) | [PNG](renders/biomes/stage10_vista.png) | 91 722 |
+
+A 4–10. látványterveken a közös vagy korábban elkészült elemek részesedése a látható háromszögekből rendre 93%, 76%, 74%, 53%, 79%, 79% és 59%. Az átlag 73%. Ebbe a szereplők és a közös rátétek is beleszámítanak. A katakombák és a citadella képén a saját építészet nagyobb arányt kapott. A teljes generált pályák aránya a játékbeli elrendezéstől függ.
 
 ## Fájllista és mérés
 
@@ -65,3 +97,55 @@ Godot 4.7.2, GLTFDocument, világkoordináták. Minden új modell alapja Y = 0 m
 | stage3_peaks | 7.687 × 7.967 × 5.123 | 684 | [Blender](source/world/stage3_peaks.blend) · [GLB](../assets/models/stage3_peaks.glb) · [PNG](renders/biomes/stage3_peaks.png) |
 | stage3_rope_bridge | 7.997 × 1.846 × 1.889 | 3772 | [Blender](source/world/stage3_rope_bridge.blend) · [GLB](../assets/models/stage3_rope_bridge.glb) · [PNG](renders/biomes/stage3_rope_bridge.png) |
 | stage3_scaffold | 2.522 × 4.000 × 2.100 | 708 | [Blender](source/world/stage3_scaffold.blend) · [GLB](../assets/models/stage3_scaffold.glb) · [PNG](renders/biomes/stage3_scaffold.png) |
+
+## Új fájlok · 4–10. pálya
+
+| Modell | X × Y × Z (m) | Háromszög | Fájlok |
+|---|---|---:|---|
+| kit_cage | 1.420 × 2.732 × 1.360 | 1732 | [Blender](source/world/kit_cage.blend) · [GLB](../assets/models/kit_cage.glb) · [PNG](renders/biomes/kit_cage.png) |
+| kit_chain | 0.219 × 3.099 × 0.219 | 1248 | [Blender](source/world/kit_chain.blend) · [GLB](../assets/models/kit_chain.glb) · [PNG](renders/biomes/kit_chain.png) |
+| kit_fence | 4.000 × 1.420 × 0.450 | 216 | [Blender](source/world/kit_fence.blend) · [GLB](../assets/models/kit_fence.glb) · [PNG](renders/biomes/kit_fence.png) |
+| kit_fissures | 1.907 × 1.524 × 0.076 | 480 | [Blender](source/world/kit_fissures.blend) · [GLB](../assets/models/kit_fissures.glb) · [PNG](renders/biomes/kit_fissures.png) |
+| kit_icicles | 2.090 × 1.060 × 0.345 | 588 | [Blender](source/world/kit_icicles.blend) · [GLB](../assets/models/kit_icicles.glb) · [PNG](renders/biomes/kit_icicles.png) |
+| kit_snow | 4.068 × 0.338 × 2.113 | 832 | [Blender](source/world/kit_snow.blend) · [GLB](../assets/models/kit_snow.glb) · [PNG](renders/biomes/kit_snow.png) |
+| kit_soot | 1.791 × 0.729 × 0.024 | 280 | [Blender](source/world/kit_soot.blend) · [GLB](../assets/models/kit_soot.glb) · [PNG](renders/biomes/kit_soot.png) |
+| stage10_citadel | 13.240 × 15.150 × 3.777 | 3696 | [Blender](source/world/stage10_citadel.blend) · [GLB](../assets/models/stage10_citadel.glb) · [PNG](renders/biomes/stage10_citadel.png) |
+| stage10_grand_bridge | 12.700 × 3.170 × 2.360 | 1860 | [Blender](source/world/stage10_grand_bridge.blend) · [GLB](../assets/models/stage10_grand_bridge.glb) · [PNG](renders/biomes/stage10_grand_bridge.png) |
+| stage10_king | 3.314 × 8.633 × 3.259 | 1608 | [Blender](source/world/stage10_king.blend) · [GLB](../assets/models/stage10_king.glb) · [PNG](renders/biomes/stage10_king.png) |
+| stage10_lion | 1.563 × 3.048 × 2.011 | 940 | [Blender](source/world/stage10_lion.blend) · [GLB](../assets/models/stage10_lion.glb) · [PNG](renders/biomes/stage10_lion.png) |
+| stage10_royal_standard | 2.000 × 3.996 × 0.463 | 600 | [Blender](source/world/stage10_royal_standard.blend) · [GLB](../assets/models/stage10_royal_standard.glb) · [PNG](renders/biomes/stage10_royal_standard.png) |
+| stage10_trebuchet | 4.983 × 6.497 × 2.480 | 3608 | [Blender](source/world/stage10_trebuchet.blend) · [GLB](../assets/models/stage10_trebuchet.glb) · [PNG](renders/biomes/stage10_trebuchet.png) |
+| stage10_waterfall | 2.952 × 5.996 × 1.333 | 2368 | [Blender](source/world/stage10_waterfall.blend) · [GLB](../assets/models/stage10_waterfall.glb) · [PNG](renders/biomes/stage10_waterfall.png) |
+| stage4_frost_gate | 10.909 × 11.480 × 3.203 | 2368 | [Blender](source/world/stage4_frost_gate.blend) · [GLB](../assets/models/stage4_frost_gate.glb) · [PNG](renders/biomes/stage4_frost_gate.png) |
+| stage4_ice_block | 1.635 × 1.872 × 1.470 | 256 | [Blender](source/world/stage4_ice_block.blend) · [GLB](../assets/models/stage4_ice_block.glb) · [PNG](renders/biomes/stage4_ice_block.png) |
+| stage4_ice_span | 4.005 × 0.635 × 2.108 | 464 | [Blender](source/world/stage4_ice_span.blend) · [GLB](../assets/models/stage4_ice_span.glb) · [PNG](renders/biomes/stage4_ice_span.png) |
+| stage4_standard | 2.000 × 3.996 × 0.324 | 552 | [Blender](source/world/stage4_standard.blend) · [GLB](../assets/models/stage4_standard.glb) · [PNG](renders/biomes/stage4_standard.png) |
+| stage5_crucible | 2.420 × 3.201 × 2.080 | 1100 | [Blender](source/world/stage5_crucible.blend) · [GLB](../assets/models/stage5_crucible.glb) · [PNG](renders/biomes/stage5_crucible.png) |
+| stage5_furnace | 3.811 × 8.500 × 3.977 | 3192 | [Blender](source/world/stage5_furnace.blend) · [GLB](../assets/models/stage5_furnace.glb) · [PNG](renders/biomes/stage5_furnace.png) |
+| stage5_gantry | 4.041 × 1.039 × 2.000 | 1032 | [Blender](source/world/stage5_gantry.blend) · [GLB](../assets/models/stage5_gantry.glb) · [PNG](renders/biomes/stage5_gantry.png) |
+| stage5_lava | 4.000 × 0.176 × 4.002 | 1172 | [Blender](source/world/stage5_lava.blend) · [GLB](../assets/models/stage5_lava.glb) · [PNG](renders/biomes/stage5_lava.png) |
+| stage5_pour | 1.503 × 3.060 × 0.663 | 280 | [Blender](source/world/stage5_pour.blend) · [GLB](../assets/models/stage5_pour.glb) · [PNG](renders/biomes/stage5_pour.png) |
+| stage6_cart | 3.839 × 1.788 × 1.920 | 2084 | [Blender](source/world/stage6_cart.blend) · [GLB](../assets/models/stage6_cart.glb) · [PNG](renders/biomes/stage6_cart.png) |
+| stage6_farmhouse | 4.600 × 5.435 × 2.996 | 1116 | [Blender](source/world/stage6_farmhouse.blend) · [GLB](../assets/models/stage6_farmhouse.glb) · [PNG](renders/biomes/stage6_farmhouse.png) |
+| stage6_sunflowers | 2.369 × 2.015 × 0.235 | 1540 | [Blender](source/world/stage6_sunflowers.blend) · [GLB](../assets/models/stage6_sunflowers.glb) · [PNG](renders/biomes/stage6_sunflowers.png) |
+| stage6_wheat | 3.970 × 1.343 × 1.461 | 2772 | [Blender](source/world/stage6_wheat.blend) · [GLB](../assets/models/stage6_wheat.glb) · [PNG](renders/biomes/stage6_wheat.png) |
+| stage6_windmill | 7.336 × 8.858 × 4.700 | 3596 | [Blender](source/world/stage6_windmill.blend) · [GLB](../assets/models/stage6_windmill.glb) · [PNG](renders/biomes/stage6_windmill.png) |
+| stage7_candles | 1.814 × 0.714 × 0.625 | 768 | [Blender](source/world/stage7_candles.blend) · [GLB](../assets/models/stage7_candles.glb) · [PNG](renders/biomes/stage7_candles.png) |
+| stage7_death_banner | 2.000 × 3.996 × 0.597 | 704 | [Blender](source/world/stage7_death_banner.blend) · [GLB](../assets/models/stage7_death_banner.glb) · [PNG](renders/biomes/stage7_death_banner.png) |
+| stage7_ossuary | 3.170 × 3.834 × 1.083 | 2036 | [Blender](source/world/stage7_ossuary.blend) · [GLB](../assets/models/stage7_ossuary.glb) · [PNG](renders/biomes/stage7_ossuary.png) |
+| stage7_reliquary | 1.340 × 3.750 × 1.377 | 548 | [Blender](source/world/stage7_reliquary.blend) · [GLB](../assets/models/stage7_reliquary.glb) · [PNG](renders/biomes/stage7_reliquary.png) |
+| stage7_spikes | 3.920 × 1.839 × 0.680 | 792 | [Blender](source/world/stage7_spikes.blend) · [GLB](../assets/models/stage7_spikes.glb) · [PNG](renders/biomes/stage7_spikes.png) |
+| stage7_vault | 6.339 × 6.435 × 1.620 | 1328 | [Blender](source/world/stage7_vault.blend) · [GLB](../assets/models/stage7_vault.glb) · [PNG](renders/biomes/stage7_vault.png) |
+| stage8_broken_span | 4.098 × 1.590 × 1.904 | 872 | [Blender](source/world/stage8_broken_span.blend) · [GLB](../assets/models/stage8_broken_span.glb) · [PNG](renders/biomes/stage8_broken_span.png) |
+| stage8_ledge | 4.008 × 2.995 × 2.000 | 348 | [Blender](source/world/stage8_ledge.blend) · [GLB](../assets/models/stage8_ledge.glb) · [PNG](renders/biomes/stage8_ledge.png) |
+| stage8_ravine | 4.939 × 5.410 × 3.264 | 1560 | [Blender](source/world/stage8_ravine.blend) · [GLB](../assets/models/stage8_ravine.glb) · [PNG](renders/biomes/stage8_ravine.png) |
+| stage8_torn_banner | 2.740 × 3.923 × 0.344 | 384 | [Blender](source/world/stage8_torn_banner.blend) · [GLB](../assets/models/stage8_torn_banner.glb) · [PNG](renders/biomes/stage8_torn_banner.png) |
+| stage8_viaduct | 8.657 × 9.365 × 2.247 | 2188 | [Blender](source/world/stage8_viaduct.blend) · [GLB](../assets/models/stage8_viaduct.glb) · [PNG](renders/biomes/stage8_viaduct.png) |
+| stage9_guardian | 1.811 × 4.836 × 1.781 | 1440 | [Blender](source/world/stage9_guardian.blend) · [GLB](../assets/models/stage9_guardian.glb) · [PNG](renders/biomes/stage9_guardian.png) |
+| stage9_mist_pines | 12.562 × 8.411 × 3.231 | 1768 | [Blender](source/world/stage9_mist_pines.blend) · [GLB](../assets/models/stage9_mist_pines.glb) · [PNG](renders/biomes/stage9_mist_pines.png) |
+| stage9_palisade | 4.000 × 2.771 × 0.429 | 1296 | [Blender](source/world/stage9_palisade.blend) · [GLB](../assets/models/stage9_palisade.glb) · [PNG](renders/biomes/stage9_palisade.png) |
+| stage9_platform | 4.000 × 4.710 × 2.062 | 564 | [Blender](source/world/stage9_platform.blend) · [GLB](../assets/models/stage9_platform.glb) · [PNG](renders/biomes/stage9_platform.png) |
+| stage9_ruin | 4.056 × 3.110 × 1.177 | 1704 | [Blender](source/world/stage9_ruin.blend) · [GLB](../assets/models/stage9_ruin.glb) · [PNG](renders/biomes/stage9_ruin.png) |
+| stage9_ruin_arch | 3.763 × 3.986 × 1.065 | 1104 | [Blender](source/world/stage9_ruin_arch.blend) · [GLB](../assets/models/stage9_ruin_arch.glb) · [PNG](renders/biomes/stage9_ruin_arch.png) |
+| stage9_snag | 7.313 × 6.024 × 1.878 | 1380 | [Blender](source/world/stage9_snag.blend) · [GLB](../assets/models/stage9_snag.glb) · [PNG](renders/biomes/stage9_snag.png) |
+| stage9_watchtower | 3.560 × 8.280 × 3.560 | 1176 | [Blender](source/world/stage9_watchtower.blend) · [GLB](../assets/models/stage9_watchtower.glb) · [PNG](renders/biomes/stage9_watchtower.png) |

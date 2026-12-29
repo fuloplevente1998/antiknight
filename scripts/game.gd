@@ -131,7 +131,9 @@ func _install_goal_marker() -> void:
         old_mesh.free()
     goal.add_child(marker)
     if stage_number == 1:
-        preload("res://scripts/world_scenery.gd").restore_colors(marker)
+        var scenery := preload("res://scripts/world_scenery.gd")
+        scenery.restore_colors(marker)
+        scenery.set_render_layer(marker, 2) # The 2D view has its painted finish banner.
 
 func _physics_process(_delta: float) -> void:
     if segment_streamer != null:

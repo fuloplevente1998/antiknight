@@ -1,17 +1,22 @@
 extends RefCounted
 # Painted side-view skin of stage one. The 2D course shows no modelled scenery:
-# walkway, obstacles and greenery are cut from the same painting as the
-# parallax backdrop (tools/build_side_paint.py), unshaded and side view only.
+# walkway, obstacles, water and greenery are painted pictures
+# (tools/build_side_paint.py), unshaded and side view only.
 const ART := "res://assets/backgrounds/side_stage01/%s.webp"
 const LAYER := 4 # Render layer 3: side camera only.
 const FACE_X := -2.72
-const SPAN := 16.0 # Metres covered by one repeat of the stone textures.
-const CAP_HEIGHT := 0.72
+const SPAN := 16.0 # Metres covered by one repeat of the cap stones.
+const CAP_HEIGHT := 0.85
 const CAP_RISE := 0.05 # The rounded cap edge starts a little inside the image.
-const WALL_REPEAT := 4.6875
+const WALL_SPAN := 7.0783 # One repeat of the brick wall, along and down.
+const WALL_REPEAT := 4.4240
 const DEPTH := 7.0
 # Cap joints within one repeat; a run always starts and ends on one.
 const JOINTS := [0, 2, 4, 6, 8, 9, 10, 12, 13, 14]
+const CORNER := Vector2(0.8, 4.57) # Rounded end stones at a jump gap.
+const SLAB_HEIGHT := 0.64
+const WATER_DEPTH := 3.05
+const SPIKES := Vector2(0.843, 0.342) # Heights of the blades' and the pad's picture.
 static var materials := {}
 
 static func material(id: String, repeat := false) -> StandardMaterial3D:
@@ -29,46 +34,92 @@ static func material(id: String, repeat := false) -> StandardMaterial3D:
     materials[id] = mat
     return mat
 
-# One straight or sloped run of walkway from z0 to z1 (parent space).
-static func run(parent: Node3D, z0: float, z1: float, y0: float, y1: float, open_start: bool, open_end: bool, x := FACE_X, depth := DEPTH) -> void:
-    var columns: Array[float] = [z0, z1]
-    if open_start:
-        columns.append(z0+0.35)
-    if open_end:
-        columns.append(z1-0.35)
-    columns.sort()
-    var wall := SurfaceTool.new()
-    wall.begin(Mesh.PRIMITIVE_TRIANGLES)
+# One straight or sloped run of walkway from z0 to z1 (parent space). An open
+# end closes with rounded corner stones, so wall and caps stop just inside it.
+static func run(parent: Node3D, z0: float, z1: float, y0: float, y1: float, open_start: bool, open_end: bool) -> void:
+    var a := z0+(0.2 if open_start else 0.0)
+    var b := z1-(0.2 if open_end else 0.0)
+    var top := func(z: float) -> float: return lerpf(y0, y1, (z-z0)/(z1-z0))
+    # [distance below the top, brightness]: contact shadow, sunlit face, dusk.
+    _wall(parent, a, b, top, FACE_X, [[0.3,0.5],[CAP_HEIGHT-0.04,0.5],[CAP_HEIGHT+0.16,0.84],[CAP_HEIGHT+0.5,0.95],[2.6,0.76],[DEPTH,0.4]])
     var caps := SurfaceTool.new()
     caps.begin(Mesh.PRIMITIVE_TRIANGLES)
     var first := _first_joint(roundi(z1-z0))
-    # [distance below the top, brightness]: contact shadow, sunlit face, dusk.
-    var rows := [[0.3,0.5],[CAP_HEIGHT-0.04,0.5],[CAP_HEIGHT+0.16,0.84],[CAP_HEIGHT+0.5,0.93],[2.6,0.72],[DEPTH,0.4]]
-    for i in range(columns.size()-1):
-        var ends := [columns[i], columns[i+1]]
-        var tops: Array[float] = []
-        var shades: Array[float] = []
-        for z: float in ends:
-            tops.append(lerpf(y0, y1, (z-z0)/(z1-z0)))
-            shades.append(0.62 if (open_start and z == z0) or (open_end and z == z1) else 1.0)
-        for r in range(rows.size()-1):
-            if rows[r][0] >= depth:
-                break
-            var corners := []
-            for pick in [[0,r],[1,r],[1,r+1],[0,r+1]]:
-                var y: float = tops[pick[0]]-minf(rows[pick[1]][0], depth)
-                var z: float = ends[pick[0]]
-                var world := parent.position+Vector3(0, y, z)
-                corners.append([Vector3(x, y, z), Vector2(world.z/SPAN, (0.7-world.y)/WALL_REPEAT), rows[pick[1]][1]*shades[pick[0]]])
-            _quad(wall, corners)
-        var cap := []
-        for pick in [[0,0],[1,0],[1,1],[0,1]]:
-            var z: float = ends[pick[0]]
-            var at := Vector3(x-0.02, tops[pick[0]]+CAP_RISE-pick[1]*CAP_HEIGHT, z)
-            cap.append([at, Vector2((first+z-z0)/SPAN, pick[1]), lerpf(shades[pick[0]], 1.0, 0.5)])
-        _quad(caps, cap)
-    _add(parent, wall.commit(), material("wall", true), "PaintedWall")
+    var cap := []
+    for pick in [[a,0],[b,0],[b,1],[a,1]]:
+        var at := Vector3(FACE_X-0.02, top.call(pick[0])+CAP_RISE-pick[1]*CAP_HEIGHT, pick[0])
+        cap.append([at, Vector2((first+pick[0]-z0)/SPAN, pick[1]), 1.0])
+    _quad(caps, cap)
     _add(parent, caps.commit(), material("caps", true), "PaintedCaps")
+    if open_start:
+        _corner(parent, z0, y0, false)
+    if open_end:
+        _corner(parent, z1, y1, true)
+
+static func _wall(parent: Node3D, z0: float, z1: float, top: Callable, x: float, rows: Array) -> void:
+    var wall := SurfaceTool.new()
+    wall.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for r in range(rows.size()-1):
+        var corners := []
+        for pick in [[z0,r],[z1,r],[z1,r+1],[z0,r+1]]:
+            var at := Vector3(x, top.call(pick[0])-rows[pick[1]][0], pick[0])
+            var world := parent.position+at
+            corners.append([at, Vector2(world.z/WALL_SPAN, (0.7-world.y)/WALL_REPEAT), rows[pick[1]][1]])
+        _quad(wall, corners)
+    _add(parent, wall.commit(), material("wall", true), "PaintedWall")
+
+static func _corner(parent: Node3D, edge: float, top: float, flip: bool) -> void:
+    var tool := SurfaceTool.new()
+    tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var inner := edge+(-CORNER.x if flip else CORNER.x)
+    var rows := [[0.0,1.0],[1.2,1.0],[2.6,0.78],[CORNER.y,0.55]]
+    for r in range(rows.size()-1):
+        var corners := []
+        for pick in [[0,r],[1,r],[1,r+1],[0,r+1]]:
+            var down: float = rows[pick[1]][0]
+            corners.append([Vector3(FACE_X-0.04, top+CAP_RISE-down, inner if pick[0] else edge), Vector2(pick[0], down/CORNER.y), rows[pick[1]][1]])
+        _quad(tool, corners)
+    _add(parent, tool.commit(), material("corner"), "PaintedCorner")
+
+# A jump block: one long slab with its footing on a narrower brick core.
+static func block(parent: Node3D, top: float) -> void:
+    var x := FACE_X-0.1
+    if top > SLAB_HEIGHT:
+        var rows := [[SLAB_HEIGHT-0.1,0.55],[SLAB_HEIGHT+0.03,0.55],[minf(SLAB_HEIGHT+0.35, top),0.92],[maxf(top, SLAB_HEIGHT+0.36),0.86]]
+        _wall(parent, -0.92, 0.92, func(_z: float) -> float: return top, x, rows)
+    var slab := card(parent, "slab", Vector3(x-0.02, top+0.02-SLAB_HEIGHT, 0), SLAB_HEIGHT)
+    slab.name = "PaintedSlab"
+
+# The moat seen through its cut side; `surface` is the resting waterline.
+static func water(parent: Node3D, z0: float, z1: float, surface: float) -> void:
+    if not materials.has("moat"):
+        var mat := ShaderMaterial.new()
+        mat.shader = preload("res://assets/materials/painted_water.gdshader")
+        mat.set_shader_parameter("paint", load(ART % "water"))
+        materials["moat"] = mat
+    var tool := SurfaceTool.new()
+    tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var corners := []
+    for pick in [[z0,0.0],[z1,0.0],[z1,DEPTH],[z0,DEPTH]]:
+        corners.append([Vector3(FACE_X+0.1, surface-pick[1], pick[0]), Vector2(pick[0]/6.0, pick[1]/WATER_DEPTH), 1.0])
+    _quad(tool, corners)
+    _add(parent, tool.commit(), materials["moat"], "PaintedWater")
+
+# Burning coals: four painted frames, every fire on its own beat.
+static func flame(parent: Node3D, at: Vector3, height: float, beat: float) -> void:
+    if not materials.has("fire"):
+        var mat := ShaderMaterial.new()
+        mat.shader = preload("res://assets/materials/painted_flame.gdshader")
+        mat.set_shader_parameter("paint", load(ART % "flame"))
+        materials["fire"] = mat
+    var tool := SurfaceTool.new()
+    tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var half := height*128.0/179.0*0.5
+    var corners := []
+    for pick in [[-half,0],[half,0],[half,1],[-half,1]]:
+        corners.append([Vector3(0, height*(1-pick[1]), pick[0]), Vector2(0.0 if pick[0] < 0.0 else 1.0, pick[1]), beat])
+    _quad(tool, corners)
+    _add(parent, tool.commit(), materials["fire"], "PaintedFlame").position = at
 
 # Shade rising out of a jump gap, so it never passes for more walkway.
 static func pit(parent: Node3D, z0: float, z1: float, top: float) -> void:

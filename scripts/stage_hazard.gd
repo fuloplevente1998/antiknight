@@ -1,6 +1,7 @@
 extends Area3D
 
 const Art = preload("res://scripts/art.gd")
+const Paint = preload("res://scripts/side_paint.gd")
 # Gameplay-kit trap models (KIT_MATRIX): ground-pivot GLBs, base at Y=0.
 const TRAP_SPIKES = preload("res://assets/models/trap_spikes.glb")
 const TRAP_SAW_BASE = preload("res://assets/models/trap_saw_base.glb")
@@ -21,6 +22,7 @@ var visual: Node3D
 # Phase-scaled parts: the spike rack rises out of the pad, the fire
 # flames grow from the manifold top; the saw blade spins instead.
 var rise: Node3D
+var painted_spikes: Node3D # Stage one's 2D picture of the same rack.
 var flames: Node3D
 var blade: Node3D
 
@@ -96,6 +98,16 @@ func _ready() -> void:
     Art.box(self, Vector3(dimensions.x, 0.09, dimensions.z), Vector3(0, -dimensions.y * 0.5, 0), Art.material(Color("#76593d")))
     _update_phase()
 
+# The side view swaps the models for a painted rack: blades behind an iron pad.
+func paint_side_view() -> void:
+    for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+        mesh.layers = 2
+    painted_spikes = Paint.card(self, "spikes", Vector3(0.95, _painted_y(0.12), 0), Paint.SPIKES.x)
+    Paint.card(self, "spike_pad", Vector3(0.9, _painted_y(1.0), 0), Paint.SPIKES.y)
+
+func _painted_y(target: float) -> float:
+    return -dimensions.y*0.5-0.12-(1.0-target)*0.62
+
 func _model(scene: PackedScene) -> Node3D:
     var node := scene.instantiate() as Node3D
     if node != null:
@@ -128,5 +140,8 @@ func _update_phase() -> void:
     var target := 1.0 if active else (0.5 if warning else 0.12)
     if rise != null:
         rise.scale.y = target
+    if painted_spikes != null:
+        # Retracted blades wait below the walkway, hidden by its painted face.
+        painted_spikes.position.y = lerpf(painted_spikes.position.y, _painted_y(target), 0.45)
     if flames != null:
         flames.scale.y = target

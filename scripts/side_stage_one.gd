@@ -6,6 +6,7 @@ const Hazard = preload("res://scripts/stage_hazard.gd")
 const WorldScenery = preload("res://scripts/world_scenery.gd")
 const Terrace = preload("res://scripts/side_terrace.gd")
 const SampleArt = preload("res://scripts/side_sample_art.gd")
+const Paint = preload("res://scripts/side_paint.gd")
 const Course = preload("res://scripts/side_course.gd")
 const END_Z := Course.END_Z
 const HALF_WIDTH := 2.6
@@ -140,8 +141,18 @@ static func _checkpoint(game: Node3D, z: float, first: bool) -> void:
     # Stands behind the player, never in front of the route.
     var flag := WorldScenery.place(area,"checkpoint_flag",Vector3(1.75,-1.1,0),Vector3.ONE,PI*0.5)
     WorldScenery.restore_colors(flag)
+    WorldScenery.set_render_layer(flag,2)
+    # The painted banner is furled until the player reaches it.
+    var furled := Paint.card(area,"checkpoint_off",Vector3(1.75,-1.14,0),2.9)
+    var open := Paint.card(area,"checkpoint_on",Vector3(1.75,-1.14,0),2.9)
+    open.visible = false
     game.add_child(area)
     area.body_entered.connect(Callable(game,"_on_checkpoint_entered").bind(spawn))
+    area.body_entered.connect(func(body: Node3D):
+        if body == game.player and not game.ended:
+            furled.visible = false
+            open.visible = true
+    )
 
 static func _spikes(game: Node3D, z: float) -> void:
     var trap := Hazard.new()
@@ -153,6 +164,7 @@ static func _spikes(game: Node3D, z: float) -> void:
     trap.phase = fposmod(z*0.37,trap.period) # Neighbours never snap together.
     trap.damage = game._hazard_damage(20)
     game.add_child(trap)
+    trap.paint_side_view()
 
 static func _water(game: Node3D, ditch: Vector3) -> void:
     var area := Area3D.new()
@@ -170,7 +182,8 @@ static func _water(game: Node3D, ditch: Vector3) -> void:
     var water := ShaderMaterial.new()
     water.shader = preload("res://assets/materials/ditch_water.gdshader")
     # Stops short of the rim so the surface stays visible from the side.
-    Art.box(area,Vector3(5.2,3.0,span),Vector3(0,0.1,0),water)
+    WorldScenery.set_render_layer(Art.box(area,Vector3(5.2,3.0,span),Vector3(0,0.1,0),water),2)
+    Paint.water(area,-span*0.5,span*0.5,1.6)
     game.add_child(area)
     area.body_entered.connect(func(body: Node3D):
         if body == game.player and not game.ended:
@@ -203,7 +216,5 @@ static func _background(game: Node3D) -> void:
         root.add_child(panel)
 
 static func _finish_flag(game: Node3D) -> void:
-    var flag := WorldScenery.place(game,"checkpoint_flag",Vector3(1.9,0,END_Z-2.6),Vector3.ONE*1.45,PI*0.5)
+    var flag := Paint.card(game,"finish",Vector3(1.9,height_at(END_Z-2.6)-0.04,END_Z-2.6),4.4)
     flag.name = "SideFinishFlag"
-    WorldScenery.set_render_layer(flag,4)
-    WorldScenery.restore_colors(flag)

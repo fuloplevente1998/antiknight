@@ -1,4 +1,6 @@
 extends SceneTree
+var traps_seen := 0
+
 func _initialize() -> void:
     call_deferred("_verify")
 
@@ -7,6 +9,7 @@ const SideStageOne = preload("res://scripts/side_stage_one.gd")
 func _verify() -> void:
     for seed_value in range(1,9):
         await _dressing(seed_value)
+    assert(traps_seen>0,"No course had spikes to look at")
     await _play()
     print("SIDE_SAMPLE_SMOKE_OK: painted dressing, painted walkway and terrace modules on the collision line of eight shuffled courses, shaded gaps, larger hero/guard silhouettes, HUD safe area, multitouch and actual combat defeat")
     quit(0)
@@ -32,15 +35,20 @@ func _dressing(seed_value: int) -> void:
         # A prop rests on the walkway; greenery on the face hangs from its edge.
         var bounds: AABB = card.mesh.get_aabb()
         var ground: float = stage.side_ground_height(card.position.z)
-        if id.begins_with("ivy"):
-            assert(absf(card.position.y+bounds.end.y-ground)<0.4,"Ivy off the walkway edge at %s" % card.position.z)
+        if id.begins_with("ivy") or id=="banner":
+            assert(absf(card.position.y+bounds.end.y-ground)<0.4,"Hanging picture off the walkway edge at %s" % card.position.z)
+            for spike: float in SideStageOne.course["spikes"]:
+                assert(absf(card.position.z-spike)>bounds.size.z*0.5+1.0,"Picture hangs in front of the spikes at %s" % spike)
         else:
             assert(absf(card.position.y-ground)<0.15,"Painted prop off the ground: %s at %s" % [id,card.position.z])
             props.append([card.position.z,id])
             for gap: Vector2 in gaps:
                 assert(card.position.z<=gap.x-2.0 or card.position.z>=gap.y+2.0,"Prop crowds a jump edge: %s at %s" % [id,card.position.z])
-    for id in ["pot","crate","cypress_a","cypress_b","ivy_a","ivy_b","ivy_c"]:
+    for id in ["ivy_a","ivy_b","banner"]:
         assert(counts.get(id,0)>=4,"Painted cut-out missing from the course: "+id)
+    for id in ["planter","urn","statue","lamp","brazier","barrel","crate","balustrade","roses","signpost","cypress_a","cypress_b"]:
+        assert(counts.get(id,0)>=3,"Painted cut-out missing from the course: "+id)
+    _painted_objects(stage)
     assert(last_z>220.0,"Dressing must reach the finish")
     props.sort()
     for i in range(1,props.size()):
@@ -91,6 +99,39 @@ func _dressing(seed_value: int) -> void:
         assert(modules.get("stage1_terrace_"+kind,0)>=4,"Terrace module missing: "+kind)
     stage.queue_free()
     await process_frame
+
+# Banners, traps and water of the 2D view are pictures; their models stay 3D.
+func _painted_objects(stage: Node) -> void:
+    var layers := func(node: Node) -> Dictionary:
+        var found := {}
+        for mesh: MeshInstance3D in node.find_children("*","MeshInstance3D",true,false):
+            var painted: bool = String(mesh.name).begins_with("Painted")
+            assert(mesh.layers==(4 if painted else 2),"Wrong view for %s of %s" % [mesh.name,node.name])
+            found[painted] = true
+        return found
+    var checkpoints := get_nodes_in_group("course_checkpoints")
+    assert(checkpoints.size()>=3)
+    for area in checkpoints:
+        assert(layers.call(area).size()==2,"Checkpoint needs its model and its picture")
+        assert(area.get_node("Painted_checkpoint_off").visible and not area.get_node("Painted_checkpoint_on").visible)
+    var area: Area3D = checkpoints[0]
+    area.body_entered.emit(stage.player)
+    assert(area.get_node("Painted_checkpoint_on").visible and not area.get_node("Painted_checkpoint_off").visible,"Reached banner stays furled")
+    for ditch in stage.find_children("WaterDitch*","Area3D",true,false):
+        assert(layers.call(ditch).size()==2)
+    var traps := stage.find_children("SideSpikes*","Area3D",true,false)
+    assert(traps.size()>=SideStageOne.course["spikes"].size(),"Spikes of the course are missing")
+    traps_seen += traps.size()
+    for trap in traps:
+        assert(layers.call(trap).size()==2,"Spikes need their model and their picture")
+        var heights := {}
+        for state in [0.1,0.6]:
+            trap.elapsed = state*trap.period-trap.phase
+            for i in range(20):
+                trap._update_phase()
+            heights[trap.active] = trap.painted_spikes.position.y
+        assert(heights[true]-heights[false]>0.4,"Painted blades must rise only while they hurt")
+    assert(stage.get_node("SideFinishFlag").layers==4)
 
 func _play() -> void:
     root.size = Vector2i(1280,720)

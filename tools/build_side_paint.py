@@ -1,200 +1,194 @@
-"""Builds the painted 2D course art of stage one from our own backdrop.
+"""Builds the painted 2D course art of stage one from Chucky's pictures.
 
-The walkway, trees and greenery are cut from the painted parallax layers, so
-the playable course and the background come from the same hand.
+Source: art/references/chucky-2d/1-palya/ (full size, not shipped in the APK).
+Every sheet leaves at PX pixels per metre, so the scale of the paint is even.
 Usage: python tools/build_side_paint.py   (needs Pillow and numpy)
 """
-import random
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE = ROOT / "assets/backgrounds/parallax/stage01"
+SOURCE = ROOT / "art/references/chucky-2d/1-palya"
 OUT = ROOT / "assets/backgrounds/side_stage01"
-SCALE = 128  # pixels per metre of the finished walkway
-CAP = 92     # height of the rounded cap stones
-ROW = 100    # height of one brick row
-ROWS = 6
-# Cap stones ending on every joint the course needs: [width in metres, stone].
-CAPS = [(2, "a"), (2, "e"), (2, "a*"), (2, "b"), (1, "f"), (1, "f*"), (2, "e*"),
-        (1, "f"), (1, "f*"), (2, "b*")]
-CAP_BOXES = {"a": (493, 519, 628, 577), "e": (343, 519, 493, 577),
-             "b": (493, 519, 628, 577), "f": (262, 519, 343, 577)}
-BRICKS = [(277, 624, 376, 688), (377, 624, 461, 688), (506, 624, 602, 688),
-          (602, 624, 665, 688), (810, 624, 862, 688)]
-
-near = Image.open(SOURCE / "04_near.webp").convert("RGBA")
-middle = Image.open(SOURCE / "03_middle.webp").convert("RGBA")
-
-
-def crop(image, box, size):
-    piece = image.crop(box).resize(size, Image.LANCZOS)
-    return piece.filter(ImageFilter.UnsharpMask(1.6, 70, 2))
+PX = 160       # finished pixels per metre
+STONE = 217    # source pixels per metre of the walkway picture
+CAP = 136      # finished height of the cap stones
+# Cap stones of the source: first and last pixel (the last one wraps around).
+STONES = {"a": (80, 512), "b": (513, 953), "c": (954, 1257), "d": (1258, 1615)}
+# Stones between the joints the course needs: [width in metres, stone].
+CAPS = [(2, "a"), (2, "b"), (2, "d"), (2, "a"), (1, "c"), (1, "d"), (2, "b"),
+        (1, "c"), (1, "d"), (2, "b")]
+ROWS = [(638, 880), (408, 636)]  # brick rows of the source, joint to joint
+# Standing pictures: name, source, height in metres.
+PROPS = [("planter", "viragcserep_1", 1.3), ("urn", "viragcserep_2", 1.7), ("statue", "szobor", 2.6),
+         ("lamp", "lampas", 2.7), ("brazier", "kandelaber", 1.9), ("barrel", "hordo", 1.1),
+         ("crate", "lada", 1.0), ("balustrade", "korlat", 0.95), ("roses", "rozsabokor", 1.15),
+         ("signpost", "utjelzo", 1.55), ("cypress_a", "ciprus_1", 3.6), ("cypress_b", "ciprus_2", 3.2),
+         ("banner", "rudzaszlo", 1.75), ("ivy_a", "borostyan_1", 1.9), ("finish", "celzaszlo", 4.4)]
 
 
-def tone(piece, gain):
-    data = np.asarray(piece).astype(float)
-    data[..., :3] = np.clip(data[..., :3] * gain, 0, 255)
+def load(name):
+    return Image.open(SOURCE / f"{name}.webp").convert("RGBA")
+
+
+def solid(image):
+    """Box of the visible paint; faint specks outside it do not count."""
+    return image.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox()
+
+
+def resize(image, size):
+    """Scales with weighted alpha, so no dark or light fringe creeps in."""
+    data = np.asarray(image).astype(np.float32)
+    data[..., :3] *= data[..., 3:] / 255
+    planes = [np.asarray(Image.fromarray(data[..., c]).resize(size, Image.LANCZOS)) for c in range(4)]
+    alpha = np.clip(planes[3], 0, 255)
+    colour = [np.clip(p * 255 / np.maximum(alpha, 1), 0, 255) for p in planes[:3]]
+    return Image.fromarray(np.stack(colour + [alpha], -1).round().astype("uint8"), "RGBA")
+
+
+def tone(image, gain):
+    data = np.asarray(image).astype(float)
+    data[..., :3] = np.clip(data[..., :3] * np.array(gain), 0, 255)
     return Image.fromarray(data.astype("uint8"), "RGBA")
 
 
-def leaves(data):
-    """Olive to green paint; the sunlit stone stays below that hue."""
-    red, green, blue = data[..., 0], data[..., 1], data[..., 2]
-    fresh = (green > red * 0.86) & (green > blue * 1.7) & (red < 225)
-    return fresh | ((green > red * 0.77) & (green > blue * 2.3))
+def mean(image):
+    data = np.asarray(image).astype(float)
+    return data[data[..., 3] > 200][:, :3].mean(0)
 
 
-def grow(mask, size):
-    return np.asarray(Image.fromarray((mask * 255).astype("uint8")).filter(ImageFilter.MaxFilter(size))) > 0
-
-
-def box_mean(values, radius):
-    size = radius * 2 + 1
-    total = np.pad(np.pad(values, radius), ((1, 0), (1, 0))).cumsum(0).cumsum(1)
-    return (total[size:, size:] - total[:-size, size:] - total[size:, :-size] + total[:-size, :-size]) / size ** 2
-
-
-def bare(image, box):
-    """The stone of a box with painted leaves filled in from around them."""
-    data = np.asarray(image.crop(box)).astype(float)
-    hole = grow(leaves(data) | (data[..., 3] < 250), 5)
-    known = np.where(hole, 0.0, 1.0)
-    colour = data[..., :3] * known[..., None]
-    fill = np.zeros_like(colour)
-    done = np.zeros_like(known)
-    for radius in (2, 4, 8, 16, 32):
-        soft = lambda a, r=radius: box_mean(a, r)
-        weight = soft(known)
-        new = (weight > 0.12) & (done == 0)
-        for c in range(3):
-            fill[..., c][new] = (soft(colour[..., c]) / np.maximum(weight, 1e-3))[new]
-        done[new] = 1
-    grain = np.random.default_rng(5).normal(0, 3, known.shape)[..., None]
-    data[..., :3] = np.where(hole[..., None], np.clip(fill + grain, 0, 255), data[..., :3])
-    data[..., 3] = 255
-    return Image.fromarray(data.astype("uint8"), "RGBA")
+def save(image, name, quality=92):
+    image.save(OUT / f"{name}.webp", quality=quality, method=6)
 
 
 def walkway():
-    rng = random.Random(4)
-    wall = Image.new("RGBA", (16 * SCALE, ROW * ROWS))
-    stones = [bare(near, box) for box in BRICKS]
-    for row in range(ROWS):
-        # Every row closes on itself, so the wall repeats along the course.
-        widths = []
-        last = None
-        while sum(w for _, w in widths) < wall.width - 110:
-            index = rng.choice([i for i in range(len(BRICKS)) if i != last])
-            last = index
-            box = BRICKS[index]
-            widths.append((index, (box[2] - box[0]) * ROW / (box[3] - box[1]) * rng.uniform(1.0, 1.25)))
-        stretch = wall.width / sum(w for _, w in widths)
-        shift = rng.randint(0, 300)
-        x = 0.0
-        for index, width in widths:
-            left, right = round(x * stretch), round((x + width) * stretch)
-            brick = stones[index].resize((right - left, ROW), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.6, 70, 2))
-            if rng.random() < 0.5:
-                brick = brick.transpose(Image.FLIP_LEFT_RIGHT)
-            brick = tone(brick, rng.uniform(0.84, 1.0))
-            for at in (left + shift, left + shift - wall.width):
-                wall.paste(brick, (at, row * ROW))
-            x += width
-    wall.convert("RGB").save(OUT / "wall.webp", quality=90)
-
-    caps = Image.new("RGBA", (16 * SCALE, CAP), (0, 0, 0, 0))
-    outline = near.crop(CAP_BOXES["a"]).getchannel("A")
+    source = np.asarray(load("jarda")).copy()
+    source = np.concatenate([source, source[:, :200]], 1)
+    strip = source[207:404].copy()
+    # A faint smear floats above one stone; everything below the rim is solid.
+    strip[..., 3] = np.where(strip[..., 3] < 190, 0, strip[..., 3])
+    strip[34:, :, 3] = 255
+    caps = np.zeros((strip.shape[0], 16 * STONE, 4), np.float32)
     x = 0
     for metres, name in CAPS:
-        size = (metres * SCALE, CAP)
-        box = CAP_BOXES[name[0]]
-        cap = bare(near, box)
-        if name[0] == "e": # Keeps its blossom sprig, but not the pot above.
-            sprig = Image.new("L", cap.size, 0)
-            sprig.paste(255, (0, 14, *cap.size))
-            cap.paste(near.crop(box), (0, 0), sprig.filter(ImageFilter.GaussianBlur(3)))
-        cap = cap.resize(size, Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.6, 70, 2))
-        # One clean outline for all: no pot or crate feet from the source.
-        edge = np.asarray(outline.resize(size, Image.LANCZOS)).astype(float)
-        px = np.minimum(np.arange(size[0]), np.arange(size[0])[::-1])[None, :]
-        py = np.minimum(np.arange(CAP), np.arange(CAP)[::-1])[:, None]
-        corner = np.hypot(np.clip(16 - px, 0, None), np.clip(16 - py, 0, None))
-        edge *= np.clip(16.5 - corner, 0, 1)
-        cap.putalpha(Image.fromarray(edge.astype("uint8")))
-        if name[0] == "b":
-            cap = tone(cap, 0.93)
-        if name.endswith("*"):
-            cap = cap.transpose(Image.FLIP_LEFT_RIGHT)
-        caps.alpha_composite(cap, (x, 0))
-        x += metres * SCALE
-    assert x == caps.width
-    caps.save(OUT / "caps.webp", quality=92)
+        first, last = STONES[name]
+        stone = strip[:, first:last]
+        width = metres * STONE
+        if metres == 1: # Joins both ends of a longer stone instead of squeezing it.
+            fade = 60
+            half = (width + fade) // 2
+            left, right = stone[:, :half].astype(float), stone[:, -(width + fade - half):].astype(float)
+            mix = np.linspace(0, 1, fade)[None, :, None]
+            joint = left[:, -fade:] * (1 - mix) + right[:, :fade] * mix
+            stone = np.concatenate([left[:, :-fade], joint, right[:, fade:]], 1).astype("uint8")
+        caps[:, x:x + width] = np.asarray(Image.fromarray(stone, "RGBA").resize((width, strip.shape[0]), Image.LANCZOS))
+        x += width
+    assert x == caps.shape[1]
+    save(resize(Image.fromarray(caps.astype("uint8"), "RGBA"), (16 * PX, CAP)), "caps")
+
+    # Two real brick rows, laid twice with different joints: 7.08 x 4.42 m.
+    rows = []
+    for top, bottom in ROWS:
+        row = np.asarray(load("jarda").convert("RGB"))[top:bottom].astype(np.float32)
+        if top < 600: # Lifts the painted shadow of the cap stones off this row.
+            for c in range(3):
+                light = np.concatenate([row[..., c]] * 3, 1).astype("uint8")
+                light = np.asarray(Image.fromarray(light).filter(ImageFilter.GaussianBlur(38))).astype(float)
+                light = light[:, row.shape[1]:row.shape[1] * 2]
+                row[..., c] *= np.clip(row[..., c].mean() * 1.04 / light, 0.85, 1.7)
+        rows.append(np.asarray(Image.fromarray(np.clip(row, 0, 255).astype("uint8")).resize((1536, 240), Image.LANCZOS)))
+    wall = [rows[0], rows[1], np.roll(rows[0], 690, 1), np.roll(rows[1], 610, 1)]
+    Image.fromarray(np.concatenate(wall)).resize((1152, 720), Image.LANCZOS).save(OUT / "wall.webp", quality=90)
+    stone = mean(load("jarda"))
+
+    # Corner stones of an open end: the rounded top one, then its lower fellow.
+    end = load("jarda_veg").crop((155, 611, 903, 1337))
+    corner, block = end.crop((0, 0, 237, 362)), end.crop((0, 362, 237, 610))
+    column = Image.new("RGBA", (237, 362 + 248 * 4))
+    column.paste(corner, (0, 0))
+    for i in range(4):
+        column.paste(tone(block, 1.0 - 0.03 * (i % 2)), (0, 362 + 248 * i))
+    column = tone(column, stone.mean() / mean(column).mean())
+    save(resize(column, (round(0.8 * PX), round(0.8 * PX * column.height / 237))), "corner")
+
+    slab = load("ugrotomb")
+    slab = slab.crop(solid(slab))
+    slab = tone(slab, 1 + (stone / mean(slab) - 1) * 0.75)
+    save(resize(slab, (round(2.06 * PX), round(0.64 * PX))), "slab")
 
 
-def tree(name, points):
-    """Cuts a cypress along a hand-set outline with a leafy, ragged edge."""
-    left = min(p[1] for p in points) - 6
-    right = max(p[2] for p in points) + 6
-    top, bottom = points[0][0], points[-1][0]
-    image = middle.crop((left, top, right, bottom))
-    data = np.asarray(image).astype(float)
-    rows = np.arange(top, bottom)
-    a = np.interp(rows, [p[0] for p in points], [p[1] for p in points])
-    b = np.interp(rows, [p[0] for p in points], [p[2] for p in points])
-    rng = np.random.default_rng(3)
-    a += np.convolve(rng.normal(0, 3.2, len(rows)), np.ones(3) / 3, "same")
-    b += np.convolve(rng.normal(0, 3.2, len(rows)), np.ones(3) / 3, "same")
-    columns = np.arange(left, right)[None, :]
-    mask = np.clip(np.minimum(columns - a[:, None] - 1.5, b[:, None] - 1.5 - columns), 0, 1)
-    data[..., 3] *= mask
-    image = Image.fromarray(data.astype("uint8"), "RGBA")
-    crop(image, (0, 0, *image.size), (image.width * 2, image.height * 2)).save(OUT / name, quality=92)
+def props():
+    for name, source, height in PROPS:
+        image = load(source)
+        image = image.crop(solid(image))
+        size = (round(height * PX * image.width / image.height), round(height * PX))
+        save(resize(image, size), name)
 
 
-def greenery(name, box, source=near):
-    """Leaves and white blossom only; the painted stone behind drops out."""
-    image = Image.new("RGBA", (box[2] - box[0], box[3] - box[1]))
-    for shift in (0, source.width): # The layer repeats, so a clump may cross its edge.
-        image.paste(source, (shift - box[0], -box[1]))
-    data = np.asarray(image).astype(float)
-    red, green, blue = data[..., 0], data[..., 1], data[..., 2]
-    leaf = leaves(data)
-    around = np.asarray(Image.fromarray((leaf * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(4))) > 110
-    blossom = (blue > red * 0.68) & (red > 185) & grow(leaf, 9)
-    dark = (red + green + blue < 230) & around
-    full = (leaf | grow(blossom, 3) | dark) & (data[..., 3] > 128)
-    # Only clumps survive: grow from the dense parts, drop loose specks.
-    clump = full & (box_mean(leaf.astype(float), 5) > 0.45)
-    for _ in range(14):
-        clump = grow(clump, 3) & full
-    # Leaves shrink away towards the side edges instead of a straight cut.
-    height, width = clump.shape
-    wave = 9 + 7 * np.sin(np.arange(height) * 0.23) + 4 * np.sin(np.arange(height) * 0.71)
-    columns = np.arange(width)[None, :]
-    clump &= (columns > wave[:, None]) & (columns < width - wave[::-1][:, None])
-    mask = Image.fromarray((clump * 255).astype("uint8"))
-    mask = mask.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3))
-    mask = np.asarray(mask.filter(ImageFilter.GaussianBlur(0.6))).astype(float) / 255
-    height, width = mask.shape
-    edge = np.minimum(np.arange(width), np.arange(width)[::-1])[None, :]
-    mask *= np.clip(edge / 5.0, 0, 1)
-    data[..., 3] *= mask
-    image = Image.fromarray(data.astype("uint8"), "RGBA")
-    crop(image, (0, 0, *image.size), (width * 2, height * 2)).save(OUT / name, quality=92)
+def long_ivy():
+    """The wide ivy ran off both picture edges: leaves thin out there instead."""
+    image = load("borostyan_2")
+    image = image.crop(solid(image))
+    data = np.asarray(image).copy()
+    height, width = data.shape[:2]
+    rows = np.arange(height)
+    rng = np.random.default_rng(8)
+    ragged = np.interp(rows, np.arange(0, height + 30, 15), rng.uniform(-26, 26, height // 15 + 2 + (height % 15 > 0)))[:height]
+    inset = 20 + rows * 0.16 + ragged
+    x = np.arange(width)[None, :]
+    keep = np.clip(np.minimum(x - inset[:, None], width - inset[::-1][:, None] - rows[:, None] * 0.05 - x) / 3, 0, 1)
+    data[..., 3] = (data[..., 3] * keep).astype("uint8")
+    save(resize(Image.fromarray(data, "RGBA"), (round(1.75 * PX * width / height), round(1.75 * PX))), "ivy_b")
+
+
+def pairs():
+    """Two states of one object share one box, so nothing jumps on a change."""
+    on, off = load("ellenorzo_ki"), load("ellenorzo_be")
+    box = (330, 258, 696, 1277)
+    size = (round(2.9 * PX * 366 / 1019), round(2.9 * PX))
+    save(resize(on.crop(box), size), "checkpoint_on")
+    moved = Image.new("RGBA", off.size)
+    moved.paste(off, (1, -1))
+    save(resize(moved.crop(box), size), "checkpoint_off")
+    # Spike blades slide up behind the iron pad.
+    size = (round(1.55 * PX), round(1.55 * PX * 606 / 1114))
+    save(resize(load("tuske_ki").crop((212, 215, 1326, 821)), size), "spikes")
+    pad = load("tuske_be").crop((212, 574, 1326, 820))
+    save(resize(pad, (size[0], round(1.55 * PX * 246 / 1114))), "spike_pad")
+
+
+def flame():
+    """Four frames in equal cells, each standing on the same foot."""
+    image = load("lang")
+    alpha = np.asarray(image.getchannel("A"))
+    used = (alpha > 60).sum(0) > 6
+    edges = np.flatnonzero(np.diff(np.concatenate([[0], used.astype(int), [0]])))
+    runs = [(a, b) for a, b in zip(edges[::2], edges[1::2]) if b - a > 100]
+    assert len(runs) == 4, runs
+    cell = Image.new("RGBA", (4 * 400, 560))
+    for i, (a, b) in enumerate(runs):
+        a, b = max(0, a - 6), b + 6
+        frame = image.crop((a, 0, b, image.height))
+        hot = np.asarray(frame).astype(float)
+        weight = ((hot[..., 1] > 190) & (hot[..., 3] > 200)).sum(0)
+        foot = int((weight * np.arange(len(weight))).sum() / max(weight.sum(), 1))
+        cell.alpha_composite(frame.crop((max(0, foot - 200), 225, foot + 200, 785)), (i * 400 + max(0, 200 - foot), 0))
+    save(resize(cell, (4 * 128, 179)), "flame")
+
+
+def water():
+    image = load("viz").crop((0, 242, 1536, 1024))
+    save(resize(image, (6 * PX, round(6 * PX * 782 / 1536))), "water", 88)
 
 
 OUT.mkdir(parents=True, exist_ok=True)
+for old in OUT.glob("*.webp"):
+    old.unlink()
 walkway()
-tree("cypress_a.webp", [(259, 843, 846), (285, 836, 851), (310, 826, 859), (350, 815, 871),
-                        (400, 809, 879), (450, 806, 884), (480, 814, 881), (497, 832, 868)])
-tree("cypress_b.webp", [(295, 752, 757), (315, 744, 767), (345, 734, 780), (390, 718, 802),
-                        (430, 711, 809), (460, 715, 807), (485, 728, 798), (497, 742, 784)])
-# Pot and crate stand against open sky in the source, so they cut out clean.
-crop(near, (262, 401, 428, 521), (332, 240)).save(OUT / "pot.webp", quality=92)
-crop(near, (108, 468, 258, 521), (300, 106)).save(OUT / "crate.webp", quality=92)
-greenery("ivy_a.webp", (690, 512, 830, 692))
-greenery("ivy_b.webp", (158, 520, 282, 700))
-greenery("ivy_c.webp", (900, 508, 1386, 720))
+props()
+long_ivy()
+pairs()
+flame()
+water()

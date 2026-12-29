@@ -1,22 +1,30 @@
 extends RefCounted
-# Side-view dressing of stage one: flat painted cut-outs from the backdrop.
+# Side-view dressing of stage one: flat painted cut-outs.
 # Everything stands behind the route (+X) or hangs on the walkway face (-X);
 # nothing adds collision.
 const Paint = preload("res://scripts/side_paint.gd")
 const Course = preload("res://scripts/side_course.gd")
 const END := Course.END_Z
-# Each zone of the course gets one theme; a theme is a set of small groups
-# [picture, offset, height in metres] and the free metres between groups.
-const THEMES := {
-    "garden": {"rest":[2.4,4.2], "groups":[[["pot",0.0,1.45]], [["pot",0.0,1.4],["cypress_b",2.1,2.9]], [["cypress_b",0.0,3.1]], [["pot",0.0,1.35],["cypress_a",2.2,3.4]]]},
-    "grove": {"rest":[2.0,4.6], "groups":[[["cypress_a",0.0,3.9],["cypress_b",2.2,2.7]], [["cypress_b",0.0,2.5],["cypress_a",1.9,3.5],["cypress_b",3.9,2.9]], [["cypress_a",0.0,4.2]]]},
-    "yard": {"rest":[2.4,4.6], "groups":[[["pot",0.0,1.4],["crate",2.3,0.68]], [["crate",0.0,0.72],["pot",2.4,1.35]], [["crate",0.0,0.72],["cypress_a",2.3,3.5]]]},
-    "terrace": {"rest":[4.0,6.5], "groups":[[["pot",0.0,1.5]], [["cypress_a",0.0,3.3]], [["crate",0.0,0.72]], [["cypress_b",0.0,2.8],["pot",2.0,1.4]]]},
+# Every standing picture: height and width in metres. Trees grow further back;
+# all others need level ground of their own width.
+const PICTURES := {
+    "planter": Vector2(1.3, 1.6), "urn": Vector2(1.7, 1.18), "statue": Vector2(2.6, 1.08),
+    "lamp": Vector2(2.7, 0.9), "brazier": Vector2(1.9, 1.12), "barrel": Vector2(1.1, 0.98),
+    "crate": Vector2(1.0, 1.04), "balustrade": Vector2(0.95, 2.5), "roses": Vector2(1.15, 2.3),
+    "signpost": Vector2(1.55, 1.06), "cypress_a": Vector2(3.6, 1.1), "cypress_b": Vector2(3.2, 1.3),
 }
-const PICTURES := ["pot","crate","cypress_a","cypress_b"]
-const VINES := ["ivy_a","ivy_b","ivy_c"]
-const AT_LEAST := 4 # Of every picture, so no course looks bare.
-const HEIGHTS := {"pot":1.45, "crate":0.72, "cypress_a":3.7, "cypress_b":2.8}
+const TREES := ["cypress_a", "cypress_b"]
+const MIRRORED := ["planter", "lamp", "barrel", "roses", "cypress_a", "cypress_b", "ivy_a", "ivy_b"]
+# Each zone of the course gets one theme; a theme is a set of small groups
+# [picture, offset] and the free metres between groups.
+const THEMES := {
+    "garden": {"rest":[2.4,4.2], "groups":[[["roses",0.0],["cypress_b",2.3]], [["planter",0.0],["cypress_a",2.2]], [["urn",0.0],["balustrade",2.2],["planter",4.6]], [["statue",0.0],["roses",2.3]]]},
+    "grove": {"rest":[2.2,4.6], "groups":[[["cypress_a",0.0],["cypress_b",2.1]], [["cypress_b",0.0],["roses",2.1],["cypress_a",4.0]], [["signpost",0.0],["cypress_a",2.0]]]},
+    "yard": {"rest":[2.4,4.6], "groups":[[["barrel",0.0],["crate",1.8]], [["crate",0.0],["lamp",1.9]], [["signpost",0.0],["barrel",2.0]], [["brazier",0.0],["cypress_b",2.2]]]},
+    "terrace": {"rest":[3.4,5.6], "groups":[[["urn",0.0],["balustrade",2.1],["statue",4.2]], [["brazier",0.0],["balustrade",2.2]], [["lamp",0.0],["planter",2.0]], [["cypress_a",0.0],["urn",2.0]]]},
+}
+const HANGING := ["ivy_a","ivy_b","banner"]
+const AT_LEAST := 3 # Of every picture, so no course looks bare.
 const BARE := 9.0 # Metres without a picture before one more is tried.
 
 static func build(game: Node3D, course: Dictionary) -> void:
@@ -27,12 +35,18 @@ static func build(game: Node3D, course: Dictionary) -> void:
     rng.seed = course["seed"]
     for item in _props(course, game.side_ground_height, rng):
         # Rooted slightly behind the cap stones, so no cut edge shows.
-        var x := 1.9 if item[0] in ["pot","crate"] else 3.4
-        Paint.card(root, item[0], Vector3(x, game.side_ground_height(item[1])-0.04, item[1]), item[2], rng.randf() < 0.5)
+        var x := 3.4 if item[0] in TREES else 1.9
+        var card := Paint.card(root, item[0], Vector3(x, game.side_ground_height(item[1])-0.04, item[1]), item[2], _mirror(item[0], rng))
+        if item[0] == "brazier":
+            Paint.flame(card, Vector3(0.02, item[2]*0.9, 0), 0.95, rng.randf())
     for item in _vines(course, rng):
         var height := _vine_size(item[0]).y
-        Paint.card(root, item[0], Vector3(Paint.FACE_X-0.06, game.side_ground_height(item[1])+0.1-height, item[1]), height, rng.randf() < 0.5)
+        Paint.card(root, item[0], Vector3(Paint.FACE_X-0.06, game.side_ground_height(item[1])+0.1-height, item[1]), height, _mirror(item[0], rng))
     game.set_meta("side_art_sample", true)
+
+# Lettered, armed or lit-from-one-side pictures keep their painted direction.
+static func _mirror(id: String, rng: RandomNumberGenerator) -> bool:
+    return id in MIRRORED and rng.randf() < 0.5
 
 static func _props(course: Dictionary, ground: Callable, rng: RandomNumberGenerator) -> Array:
     var props := []
@@ -55,11 +69,11 @@ static func _props(course: Dictionary, ground: Callable, rng: RandomNumberGenera
             for item: Array in theme["groups"][pick]:
                 var at: float = z+item[1]
                 if at < zone.y and _fits(item[0], at, course, ground, props):
-                    props.append([item[0], at, item[2]*rng.randf_range(0.93, 1.07)])
+                    props.append([item[0], at, _tall(item[0], rng)])
                 end = at
             z = end+rng.randf_range(theme["rest"][0], theme["rest"][1])
     # The finish is always dressed, whatever its theme left out.
-    for id: String in ["cypress_a","cypress_b"]:
+    for id: String in TREES:
         if _fits(id, END-1.5, course, ground, props):
             props.append([id, END-1.5, 3.3])
     for id: String in PICTURES:
@@ -69,7 +83,7 @@ static func _props(course: Dictionary, ground: Callable, rng: RandomNumberGenera
                 break
             var at := rng.randf_range(-12.0, 224.0)
             if _fits(id, at, course, ground, props):
-                props.append([id, at, HEIGHTS[id]])
+                props.append([id, at, _tall(id, rng)])
                 count += 1
     _fill(course, ground, rng, props)
     return props
@@ -83,16 +97,21 @@ static func _fill(course: Dictionary, ground: Callable, rng: RandomNumberGenerat
             if other[1] <= z:
                 last = maxf(last, other[1])
         if z-last >= BARE*0.5 and not props.any(func(item): return item[1] > z and item[1] < last+BARE):
-            var ids := PICTURES.duplicate()
+            var ids := PICTURES.keys()
             Course._shuffle(rng, ids)
             for id: String in ids:
                 if _fits(id, z, course, ground, props):
-                    props.append([id, z, HEIGHTS[id]*rng.randf_range(0.93, 1.07)])
+                    props.append([id, z, _tall(id, rng)])
                     break
         z += 0.5
 
+# Plants vary in size, made things hardly.
+static func _tall(id: String, rng: RandomNumberGenerator) -> float:
+    var play := 0.08 if id in TREES+["roses"] else 0.02
+    return PICTURES[id].x*rng.randf_range(1.0-play, 1.0+play)
+
 static func _fits(id: String, z: float, course: Dictionary, ground: Callable, props: Array) -> bool:
-    var low: bool = id in ["pot","crate"]
+    var low: bool = id not in TREES
     if z > END-0.9:
         return false
     # Two metres of clear view at every jump edge.
@@ -100,22 +119,23 @@ static func _fits(id: String, z: float, course: Dictionary, ground: Callable, pr
         if z > gap.x-2.0 and z < gap.y+2.0:
             return false
     # A wide base needs level ground; a slim trunk may stand on a slope.
-    var reach := 1.1 if low else 0.6
+    var reach := maxf(1.1, PICTURES[id].y*0.5+0.1) if low else 0.6
     for side: float in [-reach, reach]:
         if absf(ground.call(z+side)-ground.call(z)) > (0.02 if low else 0.15):
             return false
     if low:
         for block: Array in course["blocks"]:
-            if absf(z-block[2]) < 2.2:
+            if absf(z-block[2]) < 1.3+maxf(0.9, PICTURES[id].y*0.5):
                 return false
         for flag: float in course["checkpoints"]+[END-2.6, END-5.0]:
-            if absf(z-flag) < 1.9:
+            if absf(z-flag) < 1.1+maxf(0.8, PICTURES[id].y*0.5):
                 return false
     # Never crowded, and never the same picture twice in a row.
     var before := ["", -INF]
     var after := ["", INF]
     for other: Array in props:
-        if absf(other[1]-z) < 1.7:
+        var apart := 1.7 if id in TREES or other[0] in TREES else maxf(1.7, (PICTURES[id].y+PICTURES[other[0]].y)*0.5+0.15)
+        if absf(other[1]-z) < apart:
             return false
         if other[1] < z and other[1] > before[1]:
             before = other
@@ -123,7 +143,7 @@ static func _fits(id: String, z: float, course: Dictionary, ground: Callable, pr
             after = other
     return before[0] != id and after[0] != id
 
-# Greenery hanging over the walkway edge, always whole on one flat run.
+# Greenery and banners hanging over the walkway edge, always whole on one flat run.
 static func _vines(course: Dictionary, rng: RandomNumberGenerator) -> Array:
     var vines := []
     var counts := {}
@@ -135,18 +155,26 @@ static func _vines(course: Dictionary, rng: RandomNumberGenerator) -> Array:
         while z < run[1]-1.6:
             # The rarest picture that fits, but never the same twice running.
             var best := ""
-            for id: String in VINES:
+            for id: String in HANGING:
                 if id != last and z+_vine_size(id).x <= run[1]-0.3 and (best == "" or counts.get(id, 0) < counts.get(best, 0)):
                     best = id
             if best == "":
                 break
             var width := _vine_size(best).x
+            # Nothing hangs in front of a trap: its blades must stay readable.
+            var trap := -1.0
+            for spike: float in course["spikes"]:
+                if z < spike+1.2 and z+width > spike-1.2:
+                    trap = spike
+            if trap > 0.0:
+                z = trap+1.3
+                continue
             vines.append([best, z+width*0.5])
             counts[best] = counts.get(best, 0)+1
             last = best
             z += width+rng.randf_range(2.0, 7.0)
     return vines
 
-# Same scale as the painted stones: 164 image pixels per metre.
+# The tool saves every picture at 160 pixels per metre.
 static func _vine_size(id: String) -> Vector2:
-    return Paint.material(id).albedo_texture.get_size()/164.0
+    return Paint.material(id).albedo_texture.get_size()/160.0

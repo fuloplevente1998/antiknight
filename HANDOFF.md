@@ -20,18 +20,19 @@
 - Levi döntése: marad a Godot; előbb a teljes 2D, utána a 3D. A 2D nézet
   **teljesen oldalnézetes** (`COURSE_TILT` 0).
 - Kezdőoldal, pályaválasztó, HUD az elfogadott látványterv szerint kész.
-- 1. pálya 2D: a járda és a díszlet **festett kép** a háttérből
-  (`side_paint.gd`, `tools/build_side_paint.py`); 3D csak a hős és az őrök.
-  A járdamodulok csak a 3D nézetben látszanak (`layers` 2).
+- 1. pálya 2D: járda, díszlet, tüske, víz, zászlók **festett képek**
+  (Chucky 25 képe: `art/references/chucky-2d/1-palya/` →
+  `tools/build_side_paint.py` → `side_paint.gd`). 3D csak a hős és az őrök;
+  a többi 3D elem csak a 3D nézetben látszik (`layers` 2).
 - **Az 1. pálya kevert (`side_course.gd`, 240 m):** minden indulás új
   pálya, vereség után ugyanaz marad. Háttér, díszlet is magból kevert.
-- Tüske, zászlók még 3D kinézetűek: Chucky képei váltják (csomag
-  átadva; várt hely: `art/references/chucky-2d/`).
+- Helyi teszt APK átadva (külön app: „Reverse Platformer Helyi”, nem CI).
+- A 2–10. pálya képkérő csomagja átadva Levinek (Chuckynak).
 - Mind a 9 smoke zöld (`first_course`: 1000 mag szabályai).
 
 ## Következő
-1. Push + APK (Levi szavára), telefonos próba: kinézet, irányítás, FPS.
-2. Chucky első 3 képe → jóváhagyás → beépítés az 1. pályán.
+1. Levi telefonos próbája: kinézet, irányítás, FPS. Push csak a szavára.
+2. A 2. pálya képei → beépítés → jóváhagyás.
 3. A többi 9 pálya 2D-ben, egyenként jóváhagyva; utána a 3D nézet.
 
 ## Tudni kell

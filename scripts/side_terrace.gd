@@ -60,7 +60,7 @@ static func _module(root: Node3D, kind: String, z: float, top: float, yaw: float
     _place(root, id, Vector3(0, top-HEIGHT, z), yaw)
 
 static func block(parent: Node3D, top: float) -> void:
-    Paint.run(parent, -1.0, 1.0, top, top, true, true, Paint.FACE_X-0.1, top)
+    Paint.block(parent, top)
     # Lower rows disappear into the walkway, so any height uses the same model.
     var y := top-1.2
     while true:

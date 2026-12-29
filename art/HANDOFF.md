@@ -10,12 +10,6 @@ A lezárt 10 pálya auditja, partfala, oldaldísze, kulcsmodelljének ORM-süté
 
 A GLB-ket külön Godot 4.7.2 projektben ellenőriztem, beleértve a betöltött ORM csatornákat. A képek Blender-látványtervek. A kód, a játékjelenetek, az ütközők, a kezelőfelület és a karakterek változatlanok.
 
-## 4B menükészlet
-
-- [Fájllista és pályasorrend](KIT_MATRIX.md#4b-menükészlet). Két 1920 × 1080-as főmenükép, tíz 640 × 360-as Blender-bélyegkép és hat 256 × 256-os átlátszó HUD-ikon.
-- Godot 4.7.2 külön projektben mind a 18 képet betöltötte. A méret és az ikonok átlátszósága ellenőrizve. A main ágon hiányzott a 16 festett ikon, a már használt három SVG funkciója változatlan.
-- A kódszál feladata a cím és a menüképek elhelyezése, a pályaválasztó és az ikonok bekötése. Kód, UI-logika és játékjelenet változatlan. Telefonos próba, push és merge nem történt.
-
 ## Következő
 
 Mind a tíz grafikai csomag kész. A kódszál következik. A kódszál a szakasz pereme és a tényleges járószint alapján helyezze el a partfalakat. A meglévő fő díszeket ne tegye le kétszer. A Várudvarnál a mátrix végén szereplő mennyiségi korlát szerint ritkítsa a takart falakat. Az ugrásoknál és a hidaknál ellenőrizze a szabad teret mindkét kamerából.

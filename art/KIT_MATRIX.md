@@ -233,44 +233,6 @@ A méretek és helyi koordináták Godotban, méterben értendők. Y felfelé, �
 
 **Fűrész.** A két részt közös szülővel mozgasd. A lap forgástengelye a talppontján és a középső csavaron halad át. A 24 fog a lap része, nem kell hozzá külön forgó csomópont.
 
-## 4B menükészlet
-
-### Főmenü
-
-Mindkét festett háttér feliratmentes, 1920 × 1080 képpontos PNG. A [menu_key_day.png](../assets/menu/menu_key_day.png) nappal, a [menu_key_dusk.png](../assets/menu/menu_key_dusk.png) alkonyatkor mutatja a lovagot a citadella előtt. A felső harmadban a cím ajánlott helye x = 320–1600 és y = 55–320 px.
-
-### Pályaválasztó
-
-Minden kép 640 × 360 képpontos PNG. A pályaszám az elsődleges kulcs. A képek az 1. pálya oldalnézeti és a 2–10. pálya vista Blender-jeleneteiből készültek, szereplők nélkül. Azonos 40 mm-es objektív, kameraszög és három irányfény mellett a képkivágás és a helyszíni fényforrások pályánként eltérnek.
-
-| Pálya | Helyszín | STAGES név | Fájl |
-|---:|---|---|---|
-| 1 | Várudvar | VÁRUDVAR | [stage_thumb_01.png](../assets/menu/stage_thumb_01.png) |
-| 2 | A Királyi Kertek | TÖRÖTT HÍD | [stage_thumb_02.png](../assets/menu/stage_thumb_02.png) |
-| 3 | Sas-szirt | TÜSKEKERT | [stage_thumb_03.png](../assets/menu/stage_thumb_03.png) |
-| 4 | Dermedt Bástya | JÉGGERINC | [stage_thumb_04.png](../assets/menu/stage_thumb_04.png) |
-| 5 | Vaskohó | PARÁZSKOHÓ | [stage_thumb_05.png](../assets/menu/stage_thumb_05.png) |
-| 6 | Szélmalom-völgy | FŰRÉSZMALOM | [stage_thumb_06.png](../assets/menu/stage_thumb_06.png) |
-| 7 | Az elfeledett katakombák | ŐRTORONY | [stage_thumb_07.png](../assets/menu/stage_thumb_07.png) |
-| 8 | Árnyékszurdok | HÍDLÁNC | [stage_thumb_08.png](../assets/menu/stage_thumb_08.png) |
-| 9 | Feketeerdő erődje | ALKONYÚT | [stage_thumb_09.png](../assets/menu/stage_thumb_09.png) |
-| 10 | A Korona Citadellája | TRÓNŐRSÉG | [stage_thumb_10.png](../assets/menu/stage_thumb_10.png) |
-
-### HUD
-
-Átlátszó, 256 × 256 képpontos RGBA PNG-k. Az a007b56 main állapotban a hivatkozott 16 festett akcióikon és az assets/icons könyvtár hiányzott. A hat fájl a meglévő UI kisbetűs névadását követi. Ha a 16 ikon külön csomagban rendelkezésre áll, bekötés előtt egyeztesd vele a hat funkciót.
-
-| Funkció | Fájl |
-|---|---|
-| Élet | [heart.png](../assets/icons/heart.png) |
-| Szünet | [pause.png](../assets/icons/pause.png) |
-| Hang bekapcsolva | [sound_on.png](../assets/icons/sound_on.png) |
-| Hang kikapcsolva | [sound_off.png](../assets/icons/sound_off.png) |
-| Nézetváltás | [camera_switch.png](../assets/icons/camera_switch.png) |
-| Ellenőrzőpont | [checkpoint_flag.png](../assets/icons/checkpoint_flag.png) |
-
-A támadás, a védekezés és az ugrás továbbra is az [attack.svg](../assets/ui/attack.svg), [block.svg](../assets/ui/block.svg) és [jump.svg](../assets/ui/jump.svg) fájlt használja. Ezekhez nem készült másolat.
-
 ## 4A effektlapok
 
 [A tíz effekt együtt](renders/fx/overview.jpg) · 74 képkocka, átlátszó RGBA PNG. Az effektek neve az összes képkockát mutató kompozitra vezet.

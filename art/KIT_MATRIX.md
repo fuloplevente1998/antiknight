@@ -306,3 +306,17 @@ A 40%-nál lévő stage3_crag + stage3_eagle párost a meglévő kiosztás szeri
 | [stage3_crag](../assets/models/stage3_crag.glb) | 4.08 × 5.437 × 3.666 | 1314 | [Blend](source/orm/stage3_crag.blend) | ORM minden felületen |
 | [stage3_bank](../assets/models/stage3_bank.glb) | 4 × 2 × 1.22 | 1459 | [Blend](source/world/stage3_bank.blend) | Partfal |
 | [stage3_beacon](../assets/models/stage3_beacon.glb) | 0.9 × 2.38 × 0.65 | 688 | [Blend](source/world/stage3_beacon.blend) | Oldaldísz |
+
+### 5.4 Dermedt Bástya
+
+[Oldalnézet](renders/complete/stage04_side.png) · [Külső kamera](renders/complete/stage04_third.png)
+
+A jégkapu és jégcsapok megvoltak, de a függőleges part és a lapos kőtető egyformán viselte a havat. A hóparton és a kristálycsoport tövén a modell helyi felfelé mutató normálkomponense alapján sütött színkeverés készült. A meredek sziklák kékek, a lapos részek fehérek.
+
+A stage4_frost_gate a 75%-os sík pihenő hátterébe kerüljön 1× méretben, a peremtől 4 m-re, nyílása a sáv felé forduljon. Jégkristály 10 méterenként 0,65–0,9×, a peremtől 1 m-re a külső hópadon. Jégcsap csak a híd végein. A hó súlya smoothstep(0.25, 0.80, N·fel) a kőfelületen, COLOR_0 hordozza. Tartsd meg a vertexszínt. Csak Y körül forgasd, mivel a keverés statikus.
+
+| Modell | Méret (m) | Háromszög | Blender | Megjegyzés |
+|---|---|---:|---|---|
+| [stage4_frost_gate](../assets/models/stage4_frost_gate.glb) | 10.909 × 11.48 × 3.203 | 2368 | [Blend](source/orm/stage4_frost_gate.blend) | ORM minden felületen |
+| [stage4_bank](../assets/models/stage4_bank.glb) | 4 × 2 × 1.22 | 2170 | [Blend](source/world/stage4_bank.blend) | Partfal |
+| [stage4_crystal](../assets/models/stage4_crystal.glb) | 1.78 × 1.73 × 1 | 406 | [Blend](source/world/stage4_crystal.blend) | Oldaldísz |

@@ -1,6 +1,14 @@
-# Reverse Platformer · grafikai átadás · 4B
+# Reverse Platformer · Astra 5
 
-Ág `art/astra-menu-kit`, alap `main` a007b56.
+Az `art/astra-stage-complete` ág alapja `237d255`. A pályák külön commitokban követik egymást.
+
+## Kész
+
+A lezárt 10 pálya auditja, partfala, oldaldísze, kulcsmodelljének ORM-sütése, két kameraképe és [elhelyezési terve](KIT_MATRIX.md#5-pályánkénti-beépítés) elkészült. Legutóbb a 10. pálya készült el (A Korona Citadellája).
+
+[Oldalnézet](renders/complete/stage10_side.png) · [Külső kamera](renders/complete/stage10_third.png)
+
+A GLB-ket külön Godot 4.7.2 projektben ellenőriztem, beleértve a betöltött ORM csatornákat. A képek Blender-látványtervek. A kód, a játékjelenetek, az ütközők, a kezelőfelület és a karakterek változatlanok.
 
 ## 4B menükészlet
 
@@ -8,20 +16,10 @@
 - Godot 4.7.2 külön projektben mind a 18 képet betöltötte. A méret és az ikonok átlátszósága ellenőrizve. A main ágon hiányzott a 16 festett ikon, a már használt három SVG funkciója változatlan.
 - A kódszál feladata a cím és a menüképek elhelyezése, a pályaválasztó és az ikonok bekötése. Kód, UI-logika és játékjelenet változatlan. Telefonos próba, push és merge nem történt.
 
-## 3A játékelemek
+## Következő
 
-- [7 modell és a két állapot](renders/gameplay/gameplay.jpg). Tüskesor, fűrésztalp és külön lap, tűzcsapda, mozgó platform, ellenőrzőpont és koronás céljelző.
-- [Fájlok, méretek és illesztés](KIT_MATRIX.md#3a-csapdák-és-játékelemek). A forrás és a GLB az assets/models alatt van. A Blender-források importját a keep beállítás kihagyja.
-- A fűrészlap helyi Y tengely körül forog, a talp fölött 0,43 m-rel. Az ellenőrzőpont Velvet felületéhez az [aktív anyag](../assets/materials/checkpoint_active.tres) tartozik.
-- Blenderben a források megnyíltak. Godot 4.7.2 külön tesztprojektben ellenőrizve a 7 GLB, az alapzatközép, az anyagcsere és a lap forgásközéppontja 36 helyzetben. Modellenként 1876–4348 háromszög és 2–5 anyag.
+Mind a tíz grafikai csomag kész. A kódszál következik. A kódszál a szakasz pereme és a tényleges járószint alapján helyezze el a partfalakat. A meglévő fő díszeket ne tegye le kétszer. A Várudvarnál a mátrix végén szereplő mennyiségi korlát szerint ritkítsa a takart falakat. Az ugrásoknál és a hidaknál ellenőrizze a szabad teret mindkét kamerából.
 
-## 3A következő lépései
+## Ellenőrzésre vár
 
-A kódszál feladata a modellek beépítése, a lánghatás, a forgatás, az állapotváltás, az ütközők illesztése és a játékbeli teszt. A grafikai készletben nincs ismert blokkoló hiba. Telefonos mérés nem történt. Push és merge csak Levi kérésére.
-
-## Korábbi készletek
-
-- [10 talaj](renders/polish/talajok.jpg) pályánként egy 1024 × 1024-es alapszínnel és +Y normáltérképpel. Ismétlés az 1–10. pálya sorrendjében 4 / 3 / 4 / 5 / 3 / 4 / 4 / 5 / 2,5 / 4 m. [Fájlok és UV-beállítás](KIT_MATRIX.md#3b-talajok-és-rátétek).
-- [8 modell](renders/polish/modellek.jpg) Blender-forrással, GLB-vel és külön képpel. Négy lekerekített szikla, fa-kő barikád vaspántokkal, fű, törmelék és szegélykő. A korábbi fájlok megmaradtak.
-
-A [mátrix](KIT_MATRIX.md) tartalmazza a pályák készleteit, a parallaxrétegeket és a 3B UV-méreteket. A régebbi kapuelhelyezési megfigyelés a 61e4616 állapotra vonatkozott. Az aktuális kódoldali státuszt a gyökérben lévő HANDOFF.md követi.
+A játékon belüli beépítés, a takarások és a telefonos teljesítmény ellenőrzése hátravan. A grafikai szállítást nem akadályozza ismert hiba. A korábbi [3B talajok](KIT_MATRIX.md#3b-talajok-és-rátétek), [3A modellek](KIT_MATRIX.md#3a-csapdák-és-játékelemek) és [4A effektlapok](KIT_MATRIX.md#4a-effektlapok) adatai a mátrixban maradtak.

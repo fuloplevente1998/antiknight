@@ -270,3 +270,181 @@ Minden kép 640 × 360 képpontos PNG. A pályaszám az elsődleges kulcs. A ké
 | Ellenőrzőpont | [checkpoint_flag.png](../assets/icons/checkpoint_flag.png) |
 
 A támadás, a védekezés és az ugrás továbbra is az [attack.svg](../assets/ui/attack.svg), [block.svg](../assets/ui/block.svg) és [jump.svg](../assets/ui/jump.svg) fájlt használja. Ezekhez nem készült másolat.
+
+## 4A effektlapok
+
+[A tíz effekt együtt](renders/fx/overview.jpg) · 74 képkocka, átlátszó RGBA PNG. Az effektek neve az összes képkockát mutató kompozitra vezet.
+
+A rács sorrendje oszlop × sor. A lejátszás a bal felső sarokban kezdődik, soronként balról jobbra halad. A cellák között nincs külön hézag. A horgony a cella bal felső sarkától mért javasolt X, Y pont pixelben, Y lefelé nő. Az fps és a horgony beépítési javaslat.
+
+| Effekt | PNG | Lap (px) | Cella (px) | Rács | Kocka | fps | Horgony | Használat |
+|---|---|---|---|---|---:|---:|---|---|
+| [Kardcsapás](renders/fx/fx_slash.png) | [fx_slash.png](../assets/fx/fx_slash.png) | 768 × 512 | 256 × 256 | 3 × 2 | 6 | 24 | (128, 128) | Kardív, az ellenkező irányhoz vízszintesen tükrözhető. |
+| [Találat](renders/fx/fx_hit.png) | [fx_hit.png](../assets/fx/fx_hit.png) | 768 × 512 | 256 × 256 | 3 × 2 | 6 | 30 | (128, 128) | Találati ponton, sugárirányban pattan szét. |
+| [Hárítás](renders/fx/fx_block.png) | [fx_block.png](../assets/fx/fx_block.png) | 768 × 512 | 256 × 256 | 3 × 2 | 6 | 24 | (128, 128) | A pajzs síkjához forgatható. |
+| [Futópor](renders/fx/fx_dust_run.png) | [fx_dust_run.png](../assets/fx/fx_dust_run.png) | 768 × 512 | 256 × 256 | 3 × 2 | 6 | 18 | (168, 225) | Lépéskor, jobbra futáshoz. Balra futáskor tükrözd. |
+| [Földet érés](renders/fx/fx_dust_land.png) | [fx_dust_land.png](../assets/fx/fx_dust_land.png) | 1024 × 512 | 256 × 256 | 4 × 2 | 8 | 20 | (128, 225) | Elrugaszkodáskor vagy talajfogáskor, a lábak között. |
+| [Szétporladás](renders/fx/fx_death.png) | [fx_death.png](../assets/fx/fx_death.png) | 1024 × 512 | 256 × 256 | 4 × 2 | 8 | 16 | (128, 128) | A karakter törzséhez központosítva. |
+| [Tűzcsapda](renders/fx/fx_flame.png) | [fx_flame.png](../assets/fx/fx_flame.png) | 512 × 512 | 128 × 256 | 4 × 2 | 8 | 16 | (64, 240) | Fúvókánként egy példány, csak az aktív szakaszban. |
+| [Csobbanás](renders/fx/fx_splash.png) | [fx_splash.png](../assets/fx/fx_splash.png) | 1024 × 512 | 256 × 256 | 4 × 2 | 8 | 20 | (128, 203) | A vízfelületre illesztve, tónál vagy vízesésnél. |
+| [Ellenőrzőpont](renders/fx/fx_checkpoint.png) | [fx_checkpoint.png](../assets/fx/fx_checkpoint.png) | 1024 × 512 | 256 × 256 | 4 × 2 | 8 | 12 | (128, 221) | A zászló tövénél, az aktiválás pillanatában. |
+| [Célba érés](renders/fx/fx_goal.png) | [fx_goal.png](../assets/fx/fx_goal.png) | 1280 × 512 | 256 × 256 | 5 × 2 | 10 | 12 | (128, 203) | A korona fölé, a cél első elérésekor. |
+
+**Lejátszás.** Csak a láng hurkolt, 0–7 után közvetlenül a 0. kocka jön. A ciklus 0,5 s. A [tűzcsapda](renders/gameplay/trap_fire.png) fúvókáin a három kezdőfázis lehet 0, 3 és 5. A helyi X értékek −0,44 / 0 / +0,44 m, Y = 0,385 m és Z = 0. A többi effektet egyszer játszd le, majd rejtsd el. A futóport lépésenként újra lehet indítani.
+
+**Mintavétel.** Normál alfa, lineáris szűrés, ismétlés és mipmap nélkül. Minden cellán belül legalább 4 px átlátszó szegély marad. A festett fényudvar a képen van. A teljes lap additív keverésével a bordó és a grafit részletek kivilágosodnának.
+
+## 5. Pályánkénti beépítés
+
+Az audit a [tíz kötelező mockupot](https://github.com/fuloplevente1998/reverse-supermario/tree/407f7ca256d0e8f7b7c5870141f88f030c853c70/art/references/stage-mockups-2026-10-01) és a [készletjeleneteket](#jelenetek) veti össze. A két kamera Blenderben mutatja a javasolt beépítést. Az elrendezések a helyszínhez igazodnak. A karakterek változatlanok.
+
+**Közös illesztés.** A méret X × Y × Z méterben értendő. Egységnyi méretarány, +Y felfelé, −Z előre. A bank modulok 4 m-enként követik a hosszanti peremet. A szakasz két oldalán a díszes előlap nézzen kifelé, a helyi X tengely a pályával párhuzamos legyen. Az alsó középpont Y = járószint − 2,02 m. A mélység fele mínusz 0,12 m kerüljön a peremen túlra a szoknyával való átfedéshez. Csak folytonos, sík talajnál használd. A rés, mozgó platform és híd alatt hagyd ki. A díszítéshez szükséges oldalsó talajt ellenőrizd. Azonos mintát 1–2 példány után szakíts meg a meglévő falakkal. A százalék a pálya hosszára vonatkozik. A már kiosztott nagy elemeket tartsd meg egy példányban.
+
+**Sütés.** A jelölt kulcsmodellek GLB-je egyenként egy beágyazott 512 × 512-es lineáris ORM PNG-t tartalmaz. R a 32 irányból számolt környezeti takarás, G az érdesség, B a fémesség. Közös UV0, külön SSAO nélkül. A szerkeszthető eredeti az art/source/world alatt maradt. Az art/source/orm a sütés utáni, csomagolt Blender-változat. Az új kő- és faminták 256 × 256-osak. A táblázat mérései Godot 4.7.2 külön importprojektjéből származnak.
+
+### 5.1 Várudvar
+
+[Oldalnézet](renders/complete/stage01_side.png) · [Külső kamera](renders/complete/stage01_third.png)
+
+A kapu, a ciprusok és a zászlók megvoltak. A mockup sűrű ültetése és a terasz mélysége hiányzott. A rácsos, borostyános árkádsor és a virágos babérdézsa pótolja.
+
+A SideStageOne sík pihenőin a 2,6 m-es fél szélességből indulj ki. Dézsa 8 méterenként váltott oldalon, 0,85×, a peremtől 0,55 m-rel kifelé, külön konzolon. A belső kapu előtti 12 m-en két stage1_banner, két stage1_cypress és egy-egy stage1_brazier keretezze a kaput. Az ugrások szélén maradjon 2 m szabadon.
+
+| Modell | Méret (m) | Háromszög | Blender | Megjegyzés |
+|---|---|---:|---|---|
+| [stage1_wall_arcade](../assets/models/stage1_wall_arcade.glb) | 4 × 3.12 × 2 | 4744 | [Blend](source/orm/stage1_wall_arcade.blend) | ORM minden felületen |
+| [stage1_bank](../assets/models/stage1_bank.glb) | 4 × 2 × 0.92 | 2860 | [Blend](source/world/stage1_bank.blend) | Partfal |
+| [stage1_laurel](../assets/models/stage1_laurel.glb) | 0.87 × 1.83 × 0.87 | 1422 | [Blend](source/world/stage1_laurel.blend) | Oldaldísz |
+
+### 5.2 Királyi Kertek
+
+[Oldalnézet](renders/complete/stage02_side.png) · [Külső kamera](renders/complete/stage02_third.png)
+
+A rózsaív, rotunda, sövény és a vízililiomos vízlap megvolt. A mockup híd alatti vízéhez önálló, lezárt part hiányzott. A gyékény, a tókeret és az árkádos terasz együtt használható.
+
+A rotunda 33% és a szökőkút 66% között 48%-nál keress 5 × 5 m-es sík teraszt a távolabbi oldalon, középpontja a peremtől 2,55 m-re legyen. A stage2_lily_pond és a stage2_pond_rim XZ középpontja egyezzen. A keret talpa a terasz szintjén, a vízlapé 0,015 m-rel feljebb legyen, mindkettő 1×. Tegyél három gyékényt a peremre 0,7× méretben, a keret közepétől 2,16 m-re, Y = terasz + 0,22 m. Sövény és kit_roses 6 méterenként a túloldalon. A tó maradjon a járósávon kívül.
+
+| Modell | Méret (m) | Háromszög | Blender | Megjegyzés |
+|---|---|---:|---|---|
+| [stage2_rotunda](../assets/models/stage2_rotunda.glb) | 4.6 × 5.93 × 4.6 | 3880 | [Blend](source/orm/stage2_rotunda.blend) | ORM minden felületen |
+| [stage2_bank](../assets/models/stage2_bank.glb) | 4 × 2 × 0.92 | 2926 | [Blend](source/world/stage2_bank.blend) | Partfal |
+| [stage2_urn_reeds](../assets/models/stage2_urn_reeds.glb) | 1.4 × 1 × 0.65 | 950 | [Blend](source/world/stage2_urn_reeds.blend) | Oldaldísz |
+| [stage2_pond_rim](../assets/models/stage2_pond_rim.glb) | 4.7 × 0.58 × 4.7 | 1054 | [Blend](source/world/stage2_pond_rim.blend) | Tókeret |
+
+### 5.3 Sas-szirt
+
+[Oldalnézet](renders/complete/stage03_side.png) · [Külső kamera](renders/complete/stage03_third.png)
+
+A sas, a fészek, a daru és a kötélhíd megvolt. A szakadék két oldalán a kit egyenes falsíkja helyett réteges sziklapart és magas, fémfedeles jelzőlámpa készült.
+
+A 40%-nál lévő stage3_crag + stage3_eagle párost a meglévő kiosztás szerint hagyd meg, a fészket a szikla tetején a sas alatt igazítsd el. A hídfő előtt és után 3 m-rel legyen egy-egy 0,85× lámpa az 1 m széles oldalpárkányon, eltérő oldalon. A háttérben 24 méterenként válts a stage3_peaks és a stage3_cascade között. A kötélhíd alatti mélység maradjon nyitott.
+
+| Modell | Méret (m) | Háromszög | Blender | Megjegyzés |
+|---|---|---:|---|---|
+| [stage3_crag](../assets/models/stage3_crag.glb) | 4.08 × 5.437 × 3.666 | 1314 | [Blend](source/orm/stage3_crag.blend) | ORM minden felületen |
+| [stage3_bank](../assets/models/stage3_bank.glb) | 4 × 2 × 1.22 | 1459 | [Blend](source/world/stage3_bank.blend) | Partfal |
+| [stage3_beacon](../assets/models/stage3_beacon.glb) | 0.9 × 2.38 × 0.65 | 688 | [Blend](source/world/stage3_beacon.blend) | Oldaldísz |
+
+### 5.4 Dermedt Bástya
+
+[Oldalnézet](renders/complete/stage04_side.png) · [Külső kamera](renders/complete/stage04_third.png)
+
+A jégkapu és jégcsapok megvoltak, de a függőleges part és a lapos kőtető egyformán viselte a havat. A hóparton és a kristálycsoport tövén a modell helyi felfelé mutató normálkomponense alapján sütött színkeverés készült. A meredek sziklák kékek, a lapos részek fehérek.
+
+A stage4_frost_gate a 75%-os sík pihenő hátterébe kerüljön 1× méretben, a peremtől 4 m-re, nyílása a sáv felé forduljon. Jégkristály 10 méterenként 0,65–0,9×, a peremtől 1 m-re a külső hópadon. Jégcsap csak a híd végein. A hó súlya smoothstep(0.25, 0.80, N·fel) a kőfelületen, COLOR_0 hordozza. Tartsd meg a vertexszínt. Csak Y körül forgasd, mivel a keverés statikus.
+
+| Modell | Méret (m) | Háromszög | Blender | Megjegyzés |
+|---|---|---:|---|---|
+| [stage4_frost_gate](../assets/models/stage4_frost_gate.glb) | 10.909 × 11.48 × 3.203 | 2368 | [Blend](source/orm/stage4_frost_gate.blend) | ORM minden felületen |
+| [stage4_bank](../assets/models/stage4_bank.glb) | 4 × 2 × 1.22 | 2170 | [Blend](source/world/stage4_bank.blend) | Partfal |
+| [stage4_crystal](../assets/models/stage4_crystal.glb) | 1.78 × 1.73 × 1 | 406 | [Blend](source/world/stage4_crystal.blend) | Oldaldísz |
+
+### 5.5 Vaskohó
+
+[Oldalnézet](renders/complete/stage05_side.png) · [Külső kamera](renders/complete/stage05_third.png)
+
+A kemence, az olvadék és a láncok megvoltak. A mockup izzó ipari pereméhez szellőzőrácsos salakfal és pántolt fújtató készült.
+
+A 35% és 72% körüli 12 m-es kohóudvarban egy-egy stage5_furnace a háttérbe, a peremtől 3,5 m-re. A fújtató 0,85× méretben a kemence melletti külső platformon legyen, csöve a tűztér felé nézzen. A falból udvaronként két modul, köztük kit_soot. A stage5_pour alatt legyen stage5_lava, a járószintnél 2,4 m-rel lejjebb, kizárólag látható mélyedésben. A rács önvilágító, nem igényel új pontfényt.
+
+| Modell | Méret (m) | Háromszög | Blender | Megjegyzés |
+|---|---|---:|---|---|
+| [stage5_furnace](../assets/models/stage5_furnace.glb) | 3.811 × 8.5 × 3.977 | 3192 | [Blend](source/orm/stage5_furnace.blend) | ORM minden felületen |
+| [stage5_bank](../assets/models/stage5_bank.glb) | 4 × 2 × 0.92 | 2304 | [Blend](source/world/stage5_bank.blend) | Partfal |
+| [stage5_bellows](../assets/models/stage5_bellows.glb) | 2.2 × 0.88 × 1.12 | 232 | [Blend](source/world/stage5_bellows.blend) | Oldaldísz |
+
+### 5.6 Szélmalom-völgy
+
+[Oldalnézet](renders/complete/stage06_side.png) · [Külső kamera](renders/complete/stage06_third.png)
+
+A szélmalom, tanya, szekér és búzamező megvolt. A vízpartot előtérbe nyúló, gerendával megtámasztott rézsűvel és kötözött búzakévével egészítettem ki.
+
+Az 50%-os malomtól a 70%-os tanyáig a háttéroldalon 12 méterenként egy stage6_wheat folt és egy 0,85× kéve a külső földsávon. A túloldalon 16 méterenként 1× kéve és kit_fence, 0,7 m-rel a peremen túl. A szekér a tanya oldalába kerüljön. A partfal a víz felé forduljon, a híd nyílása maradjon üres.
+
+| Modell | Méret (m) | Háromszög | Blender | Megjegyzés |
+|---|---|---:|---|---|
+| [stage6_windmill](../assets/models/stage6_windmill.glb) | 7.336 × 8.858 × 4.7 | 3596 | [Blend](source/orm/stage6_windmill.blend) | ORM minden felületen |
+| [stage6_bank](../assets/models/stage6_bank.glb) | 4 × 2 × 0.92 | 2283 | [Blend](source/world/stage6_bank.blend) | Partfal |
+| [stage6_sheaf](../assets/models/stage6_sheaf.glb) | 0.99 × 1.57 × 0.99 | 1832 | [Blend](source/world/stage6_sheaf.blend) | Oldaldísz |
+
+### 5.7 Elfeledett katakombák
+
+[Oldalnézet](renders/complete/stage07_side.png) · [Külső kamera](renders/complete/stage07_third.png)
+
+A boltozat, a csontház és a gyertyák megvoltak. A mockup második, mélyebben futó szintjét rácsos kriptafallal és aranyberakásos szarkofággal egészítettem ki.
+
+A 25%, 50% és 78% körüli sík szakaszokon két stage7_vault kerüljön a távoli peremtől 3 m-re, egymástól 6,34 m-re, szemben a sávval. A középső fülkében stage7_ossuary. A szélsőkbe 0,9× szarkofág és stage7_candles kerüljön, 1,4 m-re a peremtől. A közelebbi oldalon csak alacsony gyertyacsoport legyen 10 méterenként.
+
+| Modell | Méret (m) | Háromszög | Blender | Megjegyzés |
+|---|---|---:|---|---|
+| [stage7_vault](../assets/models/stage7_vault.glb) | 6.339 × 6.435 × 1.62 | 1328 | [Blend](source/orm/stage7_vault.blend) | ORM minden felületen |
+| [stage7_bank](../assets/models/stage7_bank.glb) | 4 × 2 × 0.92 | 2596 | [Blend](source/world/stage7_bank.blend) | Partfal |
+| [stage7_sarcophagus](../assets/models/stage7_sarcophagus.glb) | 2.2 × 1.15 × 1.08 | 544 | [Blend](source/world/stage7_sarcophagus.blend) | Oldaldísz |
+
+### 5.8 Árnyékszurdok
+
+[Oldalnézet](renders/complete/stage08_side.png) · [Külső kamera](renders/complete/stage08_third.png)
+
+A viadukt, a függőketrec és a törött átjáró megvolt. A hídfő sziklaburkolata és a kötélzethez tartozó csörlő hiányzott.
+
+Az 55%-os nagy rés mögött a stage8_viaduct a peremtől 10 m-re álljon, talpa 5,6 m-rel a járószint alatt. A hídfők két végétől 2 m-re tegyél 1× csörlőt egy-egy stage8_ledge tetejére, a peremtől 1 m-rel kifelé. A ketrec a külső szélen, láncon függjön. A stage8_ravine 5,4 m magas darabjaival folytasd lefelé a partot, a játékos útját és a szakadék közepét hagyd szabadon.
+
+| Modell | Méret (m) | Háromszög | Blender | Megjegyzés |
+|---|---|---:|---|---|
+| [stage8_viaduct](../assets/models/stage8_viaduct.glb) | 8.657 × 9.365 × 2.247 | 2188 | [Blend](source/orm/stage8_viaduct.blend) | ORM minden felületen |
+| [stage8_bank](../assets/models/stage8_bank.glb) | 4 × 2 × 1.22 | 1580 | [Blend](source/world/stage8_bank.blend) | Partfal |
+| [stage8_winch](../assets/models/stage8_winch.glb) | 1.44 × 1.36 × 1 | 1128 | [Blend](source/world/stage8_winch.blend) | Oldaldísz |
+
+### 5.9 Feketeerdő erődje
+
+[Oldalnézet](renders/complete/stage09_side.png) · [Külső kamera](renders/complete/stage09_third.png)
+
+Az őrtorony, a két őrszobor és a romkapu megvolt. A mockup gyökerekkel benőtt pereméhez mohás támfal és gombás, gyökeres tuskó készült.
+
+Az őrtorony 33%-os, a szoborpár 68%-os helye maradjon. A kettő közötti külső talajsávon 7–11 méterenként 0,65–1× tuskó, a peremtől legalább 1,1 m-re. A túloldalon stage9_snag és kit_ivy váltakozzon 14 méterenként. A stage9_mist_pines csoportok legalább 10 m-rel hátrébb legyenek. A romkapu elé 4 m-en belül ne kerüljön magas elem.
+
+| Modell | Méret (m) | Háromszög | Blender | Megjegyzés |
+|---|---|---:|---|---|
+| [stage9_watchtower](../assets/models/stage9_watchtower.glb) | 3.56 × 8.28 × 3.56 | 1176 | [Blend](source/orm/stage9_watchtower.blend) | ORM minden felületen |
+| [stage9_bank](../assets/models/stage9_bank.glb) | 4 × 2 × 0.92 | 2490 | [Blend](source/world/stage9_bank.blend) | Partfal |
+| [stage9_stump](../assets/models/stage9_stump.glb) | 1.76 × 0.86 × 1.73 | 898 | [Blend](source/world/stage9_stump.blend) | Oldaldísz |
+
+### 5.10 A Korona Citadellája
+
+[Oldalnézet](renders/complete/stage10_side.png) · [Külső kamera](renders/complete/stage10_third.png)
+
+A hajítógép, vízesés, oroszlánok, királyok és homlokzat megvoltak. A zászlós árkádfal és a liliomos napjelző oszlop adja meg a díszmenet ritmusát.
+
+Tartsd meg a 33/62/80%-os hajítógép, vízesés és oroszlán kiosztást. A cél előtt 38 m-rel a királyok állnak. A cél előtti 30, 18 és 6 m-nél 0,85× naposzloppár kerüljön a peremtől 1 m-re a külső teraszra. A homlokzat a cél után 6,5 m-rel maradjon. A stage10_grand_bridge csak valódi árok fölött illeszthető, talpa 3,17 m-rel a járószint alatt legyen. Folytonos padlón a zászlós partfalat használd.
+
+| Modell | Méret (m) | Háromszög | Blender | Megjegyzés |
+|---|---|---:|---|---|
+| [stage10_citadel](../assets/models/stage10_citadel.glb) | 13.24 × 15.15 × 3.777 | 3696 | [Blend](source/orm/stage10_citadel.blend) | ORM minden felületen |
+| [stage10_bank](../assets/models/stage10_bank.glb) | 4 × 2 × 0.92 | 2820 | [Blend](source/world/stage10_bank.blend) | Partfal |
+| [stage10_sunspire](../assets/models/stage10_sunspire.glb) | 1.48 × 3.49 × 0.8 | 1424 | [Blend](source/world/stage10_sunspire.blend) | Oldaldísz |
+
+## Az 5. kör ellenőrzése
+
+A tíz ORM-es GLB háromszögeinek pozíciói, normáljai és csúcsszínei megegyeznek a 237d255 verzió adataival. Mind a 31 modell betöltődött a külön Godot-projektben. A 21 új modell talppontja Y = 0.
+
+A Várudvar mintajelenetének oldalnézetében összesen 150 076, külső nézetében 158 554 háromszög van. A Blender kamerák hat síkjával végzett háromszögenkénti kizárás után 140 581, illetve 134 865 marad. Ez nem telefonos draw-call mérés. Teljes objektumok szerinti kizárással 150 076, illetve 155 052 maradna. A 150 ezres kerethez a távoli és a kamera alatti takart falakat kapcsold ki. A mintához képest oldalról legalább egy, hátulról legalább két teljes, 2860 háromszögű partfalmodult hagyj ki. A távoli sávoldalon használd az általános szoknyát. A ténylegesen beküldött mennyiséget ellenőrizd a motorban.

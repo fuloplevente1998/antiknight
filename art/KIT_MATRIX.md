@@ -362,3 +362,17 @@ A 25%, 50% és 78% körüli sík szakaszokon két stage7_vault kerüljön a táv
 | [stage7_vault](../assets/models/stage7_vault.glb) | 6.339 × 6.435 × 1.62 | 1328 | [Blend](source/orm/stage7_vault.blend) | ORM minden felületen |
 | [stage7_bank](../assets/models/stage7_bank.glb) | 4 × 2 × 0.92 | 2596 | [Blend](source/world/stage7_bank.blend) | Partfal |
 | [stage7_sarcophagus](../assets/models/stage7_sarcophagus.glb) | 2.2 × 1.15 × 1.08 | 544 | [Blend](source/world/stage7_sarcophagus.blend) | Oldaldísz |
+
+### 5.8 Árnyékszurdok
+
+[Oldalnézet](renders/complete/stage08_side.png) · [Külső kamera](renders/complete/stage08_third.png)
+
+A viadukt, a függőketrec és a törött átjáró megvolt. A hídfő sziklaburkolata és a kötélzethez tartozó csörlő hiányzott.
+
+Az 55%-os nagy rés mögött a stage8_viaduct a peremtől 10 m-re álljon, talpa 5,6 m-rel a járószint alatt. A hídfők két végétől 2 m-re tegyél 1× csörlőt egy-egy stage8_ledge tetejére, a peremtől 1 m-rel kifelé. A ketrec a külső szélen, láncon függjön. A stage8_ravine 5,4 m magas darabjaival folytasd lefelé a partot, a játékos útját és a szakadék közepét hagyd szabadon.
+
+| Modell | Méret (m) | Háromszög | Blender | Megjegyzés |
+|---|---|---:|---|---|
+| [stage8_viaduct](../assets/models/stage8_viaduct.glb) | 8.657 × 9.365 × 2.247 | 2188 | [Blend](source/orm/stage8_viaduct.blend) | ORM minden felületen |
+| [stage8_bank](../assets/models/stage8_bank.glb) | 4 × 2 × 1.22 | 1580 | [Blend](source/world/stage8_bank.blend) | Partfal |
+| [stage8_winch](../assets/models/stage8_winch.glb) | 1.44 × 1.36 × 1 | 1128 | [Blend](source/world/stage8_winch.blend) | Oldaldísz |

@@ -348,3 +348,17 @@ Az 50%-os malomtól a 70%-os tanyáig a háttéroldalon 12 méterenként egy sta
 | [stage6_windmill](../assets/models/stage6_windmill.glb) | 7.336 × 8.858 × 4.7 | 3596 | [Blend](source/orm/stage6_windmill.blend) | ORM minden felületen |
 | [stage6_bank](../assets/models/stage6_bank.glb) | 4 × 2 × 0.92 | 2283 | [Blend](source/world/stage6_bank.blend) | Partfal |
 | [stage6_sheaf](../assets/models/stage6_sheaf.glb) | 0.99 × 1.57 × 0.99 | 1832 | [Blend](source/world/stage6_sheaf.blend) | Oldaldísz |
+
+### 5.7 Elfeledett katakombák
+
+[Oldalnézet](renders/complete/stage07_side.png) · [Külső kamera](renders/complete/stage07_third.png)
+
+A boltozat, a csontház és a gyertyák megvoltak. A mockup második, mélyebben futó szintjét rácsos kriptafallal és aranyberakásos szarkofággal egészítettem ki.
+
+A 25%, 50% és 78% körüli sík szakaszokon két stage7_vault kerüljön a távoli peremtől 3 m-re, egymástól 6,34 m-re, szemben a sávval. A középső fülkében stage7_ossuary. A szélsőkbe 0,9× szarkofág és stage7_candles kerüljön, 1,4 m-re a peremtől. A közelebbi oldalon csak alacsony gyertyacsoport legyen 10 méterenként.
+
+| Modell | Méret (m) | Háromszög | Blender | Megjegyzés |
+|---|---|---:|---|---|
+| [stage7_vault](../assets/models/stage7_vault.glb) | 6.339 × 6.435 × 1.62 | 1328 | [Blend](source/orm/stage7_vault.blend) | ORM minden felületen |
+| [stage7_bank](../assets/models/stage7_bank.glb) | 4 × 2 × 0.92 | 2596 | [Blend](source/world/stage7_bank.blend) | Partfal |
+| [stage7_sarcophagus](../assets/models/stage7_sarcophagus.glb) | 2.2 × 1.15 × 1.08 | 544 | [Blend](source/world/stage7_sarcophagus.blend) | Oldaldísz |

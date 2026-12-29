@@ -390,3 +390,23 @@ Az őrtorony 33%-os, a szoborpár 68%-os helye maradjon. A kettő közötti kül
 | [stage9_watchtower](../assets/models/stage9_watchtower.glb) | 3.56 × 8.28 × 3.56 | 1176 | [Blend](source/orm/stage9_watchtower.blend) | ORM minden felületen |
 | [stage9_bank](../assets/models/stage9_bank.glb) | 4 × 2 × 0.92 | 2490 | [Blend](source/world/stage9_bank.blend) | Partfal |
 | [stage9_stump](../assets/models/stage9_stump.glb) | 1.76 × 0.86 × 1.73 | 898 | [Blend](source/world/stage9_stump.blend) | Oldaldísz |
+
+### 5.10 A Korona Citadellája
+
+[Oldalnézet](renders/complete/stage10_side.png) · [Külső kamera](renders/complete/stage10_third.png)
+
+A hajítógép, vízesés, oroszlánok, királyok és homlokzat megvoltak. A zászlós árkádfal és a liliomos napjelző oszlop adja meg a díszmenet ritmusát.
+
+Tartsd meg a 33/62/80%-os hajítógép, vízesés és oroszlán kiosztást. A cél előtt 38 m-rel a királyok állnak. A cél előtti 30, 18 és 6 m-nél 0,85× naposzloppár kerüljön a peremtől 1 m-re a külső teraszra. A homlokzat a cél után 6,5 m-rel maradjon. A stage10_grand_bridge csak valódi árok fölött illeszthető, talpa 3,17 m-rel a járószint alatt legyen. Folytonos padlón a zászlós partfalat használd.
+
+| Modell | Méret (m) | Háromszög | Blender | Megjegyzés |
+|---|---|---:|---|---|
+| [stage10_citadel](../assets/models/stage10_citadel.glb) | 13.24 × 15.15 × 3.777 | 3696 | [Blend](source/orm/stage10_citadel.blend) | ORM minden felületen |
+| [stage10_bank](../assets/models/stage10_bank.glb) | 4 × 2 × 0.92 | 2820 | [Blend](source/world/stage10_bank.blend) | Partfal |
+| [stage10_sunspire](../assets/models/stage10_sunspire.glb) | 1.48 × 3.49 × 0.8 | 1424 | [Blend](source/world/stage10_sunspire.blend) | Oldaldísz |
+
+## Az 5. kör ellenőrzése
+
+A tíz ORM-es GLB háromszögeinek pozíciói, normáljai és csúcsszínei megegyeznek a 237d255 verzió adataival. Mind a 31 modell betöltődött a külön Godot-projektben. A 21 új modell talppontja Y = 0.
+
+A Várudvar mintajelenetének oldalnézetében összesen 150 076, külső nézetében 158 554 háromszög van. A Blender kamerák hat síkjával végzett háromszögenkénti kizárás után 140 581, illetve 134 865 marad. Ez nem telefonos draw-call mérés. Teljes objektumok szerinti kizárással 150 076, illetve 155 052 maradna. A 150 ezres kerethez a távoli és a kamera alatti takart falakat kapcsold ki. A mintához képest oldalról legalább egy, hátulról legalább két teljes, 2860 háromszögű partfalmodult hagyj ki. A távoli sávoldalon használd az általános szoknyát. A ténylegesen beküldött mennyiséget ellenőrizd a motorban.

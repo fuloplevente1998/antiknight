@@ -13,6 +13,12 @@ const SAVE_PATH := "user://reverse_platformer_progress.cfg"
 const USE_LONG_STAGES := true
 var segment_streamer = null
 
+# Render-12 switch (docs/RENDER-12.md): volumetric fog is available
+# in the Mobile renderer but is the one effect that would eat FPS in
+# dense scenes, so it ships OFF. Flip to true only for an on-device
+# experiment; _setup_environment() applies the matching settings.
+const VOLUMETRIC_FOG := false
+
 @onready var player = $Player
 @onready var hp_label: Label = $UI/TopBar/HP
 @onready var status_label: Label = $UI/Status
@@ -615,16 +621,47 @@ func _setup_environment() -> void:
     # Cool indirect fill keeps graphite armor legible from behind.
     env.ambient_light_color = Color(0.85, 0.88, 0.93)
     env.ambient_light_energy = 0.25
-    env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-    env.glow_enabled = false # Mobile: use emissive materials without post-process bloom.
+    # Render-12 pass (docs/RENDER-12.md): ACES replaces Filmic — same
+    # one-time cost, better highlight roll-off on gold/emissives.
+    env.tonemap_mode = Environment.TONE_MAPPER_ACES
+    # Restrained glow: high HDR threshold, so only genuinely emissive
+    # surfaces (goal, eyes, lava trim) bloom; the 75% 3D scale keeps
+    # the Mobile glow pass cheap. Levels 4-7 off: no wide halos.
+    env.glow_enabled = true
+    env.glow_intensity = 0.35
+    env.glow_strength = 0.75
+    env.glow_bloom = 0.1
+    env.glow_hdr_threshold = 1.0
+    env.set("glow_levels/1", 0.6)
+    env.set("glow_levels/2", 0.4)
+    env.set("glow_levels/3", 0.25)
+    env.set("glow_levels/4", 0.0)
+    env.set("glow_levels/5", 0.0)
+    env.set("glow_levels/6", 0.0)
+    env.set("glow_levels/7", 0.0)
     env.fog_enabled = true
     env.fog_light_color = Color(0.46, 0.40, 0.34, 1)
     env.fog_light_energy = 0.42
     env.fog_density = 0.0010
     env.fog_height = 0.0
+    # Volumetric fog exists in the Mobile renderer but costs a 3D
+    # froxel pass over the whole view: switchable for experiments,
+    # OFF by default (Levi's no-FPS-loss rule). Flip the const to try
+    # it on device; the distance fog above stays the shipped look.
+    env.volumetric_fog_enabled = VOLUMETRIC_FOG
+    if VOLUMETRIC_FOG:
+        env.volumetric_fog_density = 0.015
+        env.volumetric_fog_length = 50.0
+        env.volumetric_fog_sky_affect = 0.25
+        env.volumetric_fog_albedo = Color(0.46, 0.40, 0.34)
     $WorldEnvironment.environment = env
     $Sun.light_color = Color(1.0, 0.88, 0.73)
     $Sun.light_energy = 0.60
+    # Soft shadows (render-12): blur + split blending soften the
+    # shadow edge at the SAME atlas size and 40 m range — no extra
+    # shadow cost, only a softer filter kernel.
+    $Sun.shadow_blur = 1.6
+    $Sun.directional_shadow_blend_splits = true
     if stage_number == 1:
         # Cheap shadow-free camera-side fill: the dark playable silhouette
         # is not allowed to disappear against high-value courtyard stones.

@@ -114,6 +114,10 @@ static func _place(root: Node3D, entry: Dictionary, half: float, end_z: float, l
         node = SegmentInstancerScript.make_waterfall()
     else:
         node = _model(id)
+        if node != null:
+            # Render-12: placed kit water (the stage 2 fountain basin)
+            # gets the same sky-reflective finish as the waterfall.
+            SegmentInstancerScript.polish_water_surfaces(node)
     if node == null:
         return
     var group := str(entry["group"])

@@ -16,7 +16,10 @@ static func terrain_material(number: int) -> StandardMaterial3D:
     if not terrain_materials.has(biome):
         var mat := StandardMaterial3D.new()
         mat.albedo_texture = load("res://assets/terrain/terrain_%s.png" % biome) as Texture2D
-        mat.roughness = 1.0
+        # Render-12: the snow shelf gets a lower roughness so the
+        # stage 4 landscape sheens like ice under the sun; grass and
+        # earth stay fully matte. Uniform value, no extra cost.
+        mat.roughness = 0.55 if biome == "snow" else 1.0
         mat.uv1_triplanar = true
         mat.uv1_scale = Vector3.ONE * 0.13
         terrain_materials[biome] = mat

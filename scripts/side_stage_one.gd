@@ -185,7 +185,10 @@ static func _water(game: Node3D) -> void:
     collision.shape = shape
     area.add_child(collision)
     var water := Art.material(Color("#268da3"),0.1)
-    water.roughness = 0.3
+    # Render-12 water fake (docs/RENDER-12.md): no planar reflection
+    # pass on Mobile, so the ditch water mirrors the sky through its
+    # PBR specular — near-mirror roughness instead of the old 0.3.
+    water.roughness = 0.1
     Art.box(area,Vector3(5.2,0.15,6),Vector3(0,0.8,0),water)
     var foam := Art.material(Color("#bdebe1"))
     for i in range(6):

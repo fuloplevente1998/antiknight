@@ -57,6 +57,23 @@ const GROUND_TEXTURES := {
 }
 const MATERIALS_ROOT := "res://assets/materials/"
 
+# Render-12 roughness pass (docs/RENDER-12.md): one roughness value
+# per biome ground, so the PBR specular (and with it the Fresnel
+# sheen at grazing angles) reads differently per world — polished
+# ice and citadel marble shine, garden earth and forest floor stay
+# matte. A uniform value per material: no extra texture, no cost.
+const GROUND_ROUGHNESS := {
+    2: 0.95, # garden earth
+    3: 0.9, # cliff stone
+    4: 0.35, # ice
+    5: 0.9, # slag
+    6: 0.95, # mill earth
+    7: 0.85, # catacomb stone
+    8: 0.9, # gorge stone
+    9: 1.0, # forest floor
+    10: 0.45, # polished marble
+}
+
 # Rock v2 kit (KIT_MATRIX polish): the rocks are the dressing of the
 # cliff and the gorge; on stages 3, 8 and 9 every third side-dressing
 # slot instances a rock_v2 variant instead of the biome piece, mixed
@@ -136,7 +153,7 @@ func _make_ground_material(stage_number: int, recipe: Dictionary) -> Material:
     if ResourceLoader.exists(normal_path):
         material.normal_enabled = true
         material.normal_texture = load(normal_path) as Texture2D
-    material.roughness = 0.95
+    material.roughness = float(GROUND_ROUGHNESS.get(stage_number, 0.95))
     material.uv1_triplanar = true
     material.uv1_world_triplanar = true
     material.uv1_scale = Vector3.ONE / float(spec[1])
@@ -418,8 +435,37 @@ static func make_waterfall() -> Node3D:
             if material != null and material.resource_name == "Water":
                 if _water_material == null:
                     _water_material = material.duplicate() as StandardMaterial3D
+                    # Render-12 water fake (docs/RENDER-12.md): the
+                    # Mobile renderer has no planar reflection pass,
+                    # so the water reads the sky through its PBR
+                    # specular instead — near-mirror roughness and a
+                    # touch of metallic give the env reflection (and
+                    # real Fresnel at grazing angles) for free.
+                    _water_material.roughness = 0.08
+                    _water_material.metallic = 0.05
                 mesh_instance.set_surface_override_material(surface, _water_material)
     return node
+
+
+# Still-water polish for placed kit models (stage 2 fountain): any
+# surface whose baked material is named "Water" is rebound to one
+# shared duplicate with the same near-mirror finish as the waterfall
+# (render-12, docs/RENDER-12.md). No scroll — the surface is a basin,
+# not a fall. The source material's colour/texture is preserved by
+# duplicating the first Water material encountered.
+static var _still_water_material: StandardMaterial3D = null
+
+static func polish_water_surfaces(node: Node) -> void:
+    for mesh_node in node.find_children("*", "MeshInstance3D", true, false):
+        var mesh_instance := mesh_node as MeshInstance3D
+        for surface in range(mesh_instance.mesh.get_surface_count()):
+            var material := mesh_instance.mesh.surface_get_material(surface) as StandardMaterial3D
+            if material != null and material.resource_name == "Water":
+                if _still_water_material == null:
+                    _still_water_material = material.duplicate() as StandardMaterial3D
+                    _still_water_material.roughness = 0.08
+                    _still_water_material.metallic = 0.05
+                mesh_instance.set_surface_override_material(surface, _still_water_material)
 
 
 # Advances the shared waterfall scroll from absolute time, so the

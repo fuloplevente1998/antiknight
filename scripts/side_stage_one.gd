@@ -102,6 +102,7 @@ static func _terrain(game: Node3D, segment: Array, index: int, stone: Material) 
     var visual := MeshInstance3D.new()
     visual.mesh = mesh.commit()
     visual.material_override = stone
+    visual.layers = 2 # The side view draws its own painted face.
     body.add_child(visual)
     game.add_child(body)
 

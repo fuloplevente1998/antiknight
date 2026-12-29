@@ -5,9 +5,9 @@ var target: CharacterBody3D
 var look_ahead := 3.6
 const SIDE_HEIGHT := 12.0
 const SIDE_FLOOR_CENTER := 3.0
-# Stage one looks slightly down on the walkway and rests the floor at 79%.
+# Stage one is a level side view with the floor resting at 79%.
 const COURSE_FLOOR_CENTER := 2.55
-const COURSE_TILT := 0.0 # True side view, as in classic platformers.
+const COURSE_TILT := 0.0
 @onready var camera: Camera3D = $Camera3D
 
 func _ready() -> void:

@@ -54,6 +54,10 @@ var _horizon: Node3D = null
 # Stage one only: the camera tilts and follows hills, so the layers do too.
 const CameraRig = preload("res://scripts/camera_rig.gd")
 const COURSE_DROPS := [0.0, 0.03, 0.08, 0.16, 0.0]
+# Cooler and dimmer behind the painted walkway, so the route reads first; the
+# near layer also sits lower, or its wall would look like more floor.
+const COURSE_TINTS := [Color.WHITE, Color(0.96,0.98,1.0), Color(0.86,0.91,0.97), Color(0.58,0.68,0.80), Color.WHITE]
+const COURSE_SINK := [0.0, 0.0, 0.0, 0.9, 0.0]
 const COURSE_LOWEST := -1.4667 + CameraRig.COURSE_FLOOR_CENTER
 var _course := false
 
@@ -102,6 +106,7 @@ func _build_side_layers(textures: Array, view_height: float, center_y: float) ->
         mesh.size = Vector2(_tile_width, view_height)
         var mat := _layer_material(textures[i], i > 0)
         if _course:
+            mat.albedo_color = COURSE_TINTS[i]
             mat.texture_repeat = false # No bottom row bleeding into the top edge.
         for k in range(3):
             var tile := MeshInstance3D.new()
@@ -117,7 +122,7 @@ func _build_side_layers(textures: Array, view_height: float, center_y: float) ->
             tile.layers = SIDE_RENDER_LAYER
             tile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             group.add_child(tile)
-        _side_layers.append({"group": group, "factor": LAYER_FACTORS[i], "x": SIDE_X[i], "drop": COURSE_DROPS[i]})
+        _side_layers.append({"group": group, "factor": LAYER_FACTORS[i], "x": SIDE_X[i], "drop": COURSE_DROPS[i], "sink": COURSE_SINK[i]})
 
 func _build_horizon_layers(textures: Array) -> void:
     _horizon = Node3D.new()
@@ -156,7 +161,7 @@ func _process(_delta: float) -> void:
         if _course:
             var centre := _rig.global_position.y
             var drop := maxf(0.0, centre - COURSE_LOWEST) * float(entry["drop"])
-            group.position.y = centre - float(entry["x"]) * tan(CameraRig.COURSE_TILT) - drop
+            group.position.y = centre - float(entry["x"]) * tan(CameraRig.COURSE_TILT) - drop - float(entry["sink"])
             if float(entry["factor"]) == 0.0:
                 group.position.z -= _tile_width * 0.5
     if _horizon != null:

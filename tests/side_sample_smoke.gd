@@ -9,29 +9,64 @@ func _verify() -> void:
     for i in range(3): await physics_frame
     var sample = stage.get_node("SideArtSample")
     assert(stage.get_meta("side_art_sample",false))
-    # The whole course is dressed from the modelled kit, not only its start.
+    # The whole course is dressed from the painting, not only its start.
     var counts := {}
     var last_z := -INF
-    for model in sample.get_children():
-        var id: String = model.scene_file_path.get_file().get_basename()
+    for card: MeshInstance3D in sample.get_children():
+        var id: String = card.material_override.albedo_texture.resource_path.get_file().get_basename()
         counts[id] = counts.get(id,0)+1
-        last_z = maxf(last_z,model.position.z)
-        for mesh: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
-            assert(mesh.layers==4,"Side dressing leaks into the 3D view: "+id)
-    for id in ["stage1_wall_arcade","stage1_wall_ashlar","stage1_wall_end","stage1_brazier","stage1_banner_v2","stage1_crate_v2","stage1_cypress","kit_ivy","kit_roses"]:
-        assert(counts.get(id,0)>=4,"Kit model missing from the course: "+id)
+        last_z = maxf(last_z,card.position.z)
+        assert(card.layers==4,"Side dressing leaks into the 3D view: "+id)
+        # A prop rests on the walkway; greenery on the face hangs from its edge.
+        var bounds: AABB = card.mesh.get_aabb()
+        var ground: float = stage.side_ground_height(card.position.z)
+        if id.begins_with("ivy"):
+            assert(absf(card.position.y+bounds.end.y-ground)<0.4,"Ivy off the walkway edge at %s" % card.position.z)
+        else:
+            assert(absf(card.position.y-ground)<0.15,"Painted prop off the ground: %s at %s" % [id,card.position.z])
+    for id in ["pot","crate","cypress_a","cypress_b","ivy_a","ivy_b","ivy_c"]:
+        assert(counts.get(id,0)>=4,"Painted cut-out missing from the course: "+id)
     assert(last_z>220.0,"Dressing must reach the finish")
-    var lights: Array = sample.find_children("WarmFireLight","OmniLight3D",true,false)
-    assert(lights.size()==counts["stage1_brazier"],"Every fire bowl needs its warm light")
-    # Terrace modules must follow the collision heights they cover.
+    # The painted walkway must cover every stretch the player can stand on, at
+    # the collision height, and leave each jump gap open with a shaded pit.
+    var caps: Array = stage.find_children("PaintedCaps*","MeshInstance3D",true,false)
+    var pits: Array = stage.find_children("PaintedPit*","MeshInstance3D",true,false)
+    assert(pits.size()==4,"Every jump gap needs its pit")
+    for painted: MeshInstance3D in caps+pits+stage.find_children("PaintedWall*","MeshInstance3D",true,false):
+        assert(painted.layers==4,"Painted walkway leaks into the 3D view")
+    var covered := func(meshes: Array, z: float) -> Array:
+        var tops := []
+        for painted: MeshInstance3D in meshes:
+            var box: AABB = painted.global_transform*painted.mesh.get_aabb()
+            if z>box.position.z and z<box.end.z:
+                var points: PackedVector3Array = painted.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+                var start: Vector3 = painted.global_transform*points[0]
+                var end: Vector3 = painted.global_transform*points[1]
+                tops.append(lerpf(start.y,end.y,(z-start.z)/(end.z-start.z)))
+        return tops
+    for z in [51.0,97.0,138.5,176.5]:
+        assert(covered.call(caps,z).is_empty(),"Painted walkway across the gap at %s" % z)
+        assert(not covered.call(pits,z).is_empty(),"Gap without a pit at %s" % z)
+    for step in range(0,445):
+        var z := step*0.5+0.25
+        var open := false
+        for gap in [[49.0,53.0],[94.0,100.0],[137.0,140.0],[174.0,179.0]]:
+            open = open or (z>gap[0] and z<gap[1])
+        if not open:
+            var near := false
+            for top: float in covered.call(caps,z):
+                near = near or absf(top-0.05-stage.side_ground_height(z))<0.08
+            assert(near,"No painted walkway at the collision height at %s" % z)
+    # The modelled terrace belongs to the 3D view alone and follows the collision.
     var modules := {}
     for model in stage.get_node("SideTerrace").get_children():
+        if model.scene_file_path.is_empty():
+            continue
         var id: String = model.scene_file_path.get_file().get_basename()
         modules[id] = modules.get(id,0)+1
-        var on_top := false
         for mesh: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
-            on_top = on_top or mesh.layers==1
-        if on_top and id!="stage1_terrace_ramp":
+            assert(mesh.layers==2,"Modelled terrace shows in the 2D view: "+id)
+        if id!="stage1_terrace_ramp":
             assert(absf(model.position.y+3.12-stage.side_ground_height(model.position.z))<0.02,"Terrace module off the ground at %s" % model.position.z)
     for kind in ["straight","fill","end","ramp"]:
         assert(modules.get("stage1_terrace_"+kind,0)>=4,"Terrace module missing: "+kind)
@@ -103,7 +138,7 @@ func _verify() -> void:
     stage.player.attack()
     await create_timer(0.5).timeout
     assert(stage.enemies_defeated>0,"Detailed guard defeat path failed")
-    print("SIDE_SAMPLE_SMOKE_OK: full-course kit dressing, terrace modules on the collision line, fire bowls, larger hero/guard silhouettes, HUD safe area, multitouch and actual combat defeat")
+    print("SIDE_SAMPLE_SMOKE_OK: full-course painted dressing, painted walkway and terrace modules on the collision line, shaded gaps, larger hero/guard silhouettes, HUD safe area, multitouch and actual combat defeat")
     stage.queue_free()
     await process_frame
     quit(0)

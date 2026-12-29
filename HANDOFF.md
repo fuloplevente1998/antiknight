@@ -9,9 +9,7 @@
 - #9 kódlánc mainen: segment builder/layouts (750–1300 m), encounter
   director, instancer, streamer; hosszú út a 2–10. pályán, Stage 1 a
   SideStageOne úton. Cél/zárófal a valódi pályavégen (7dca525).
-- Astra-készletek merge-elve és beépítve: biome (PR #12), parallax
-  (PR #13, mindkét nézetben), polish (PR #14: pályánkénti ground
-  textúra + normal, rock_v2, barricade_v2, szegély-elemek).
+- Astra-készletek beépítve: biome (PR #12), parallax (#13), polish (#14).
 - **Gameplay-kit mainen (237d255):** csapdák, mozgó platform,
   checkpoint-zászló és goal_marker modellel, ütközők változatlanok.
   Őr: `_verify_gameplay_kit`. Képek: preview-jatekbol/.
@@ -22,15 +20,17 @@
 - Levi döntése: marad a Godot; előbb a teljes 2D, utána a 3D. A 2D nézet
   **teljesen oldalnézetes** (`COURSE_TILT` 0).
 - Kezdőoldal, pályaválasztó, HUD az elfogadott látványterv szerint kész.
-- 1. pálya 2D-ben kész: `side_terrace.gd` (modulos járda), új szintek a
-  `side_stage_one.gd`-ben, végig díszlet a `side_sample_art.gd`-ben, `_v2`
-  őr, láng- és vízshader. A 8 próbaelem és az atlasz-anyagok bekötve.
+- 1. pálya 2D: a járda és a díszlet **festett kép** a háttérből
+  (`side_paint.gd`, `tools/build_side_paint.py`); 3D csak a hős és az őrök.
+  A járdamodulok csak a 3D nézetben látszanak (`layers` 2).
+- Tüske, víz, zászlók még 3D/shader kinézetűek: Chucky képei váltják
+  (csomag átadva; várt hely: `art/references/chucky-2d/`).
 - Mind a 9 smoke-teszt zöld (`first_course`, `side_sample`, `side_view`
   az új pályához igazítva).
 
 ## Következő
 1. Push + APK (Levi szavára), telefonos próba: kinézet, irányítás, FPS.
-2. Levi észrevételei, a 3D-lista többi modellje.
+2. Chucky első 3 képe → jóváhagyás → beépítés az 1. pályán.
 3. A többi 9 pálya 2D-ben, egyenként jóváhagyva; utána a 3D nézet.
 
 ## Tudni kell

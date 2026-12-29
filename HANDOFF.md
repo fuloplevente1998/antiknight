@@ -12,30 +12,39 @@
 - Astra biome-készletek mainen (PR #12) + beépítés (7ecf97e):
   instancer BIOME_MODELS tábla, 10. pálya vízesés UV-görgetéssel,
   ellenfél-animációk bekötve (idle/walk/attack/hit/death).
-- **Tartalom-szórás kész (2026-12-29, helyben ellenőrizve, pushra vár):**
-  a builder a 60 m-es szerzői ív után fix pályaseedből tölt: rés +
-  mozgó híd ~90–140 m-enként (a befutó utolsó 40 m szilárd),
-  akadálytömbök, ellenfelek a recept archetípusaiból (a kapitány
-  sosem szóródik), hazardok a pálya saját fajtáiból, checkpoint-rács
-  175 m-enként. A szórás run-seedtől és nehézségtől független, a
-  director a szórt poolon is skáláz, a pinned +1/+2 invariáns áll.
-  Az instancer most bindolja a checkpoint spawn-pozícióját (eddig
-  minden checkpoint a z=16 defaulttal élt). Teljes helyi tesztsor
-  zöld (9/9); új runtime-ellenőrzés: minden pálya utolsó harmada is
-  tartalmaz ellenfelet, hazardot és decort. Bizonyíték:
-  preview-jatekbol/stage2-kozepe-tartalommal.png (z≈285).
+- Tartalom-szórás mainen: a builder a 60 m-es szerzői ív után fix
+  pályaseedből tölt (rés + mozgó híd, akadályok, ellenfelek,
+  hazardok, 175 m-es checkpoint-rács); a director a szórt poolon
+  is skáláz, a pinned +1/+2 invariáns áll.
+- **Aláírás-elhelyezés kész (2026-12-29, helyben ellenőrizve,
+  pushra vár):** új scripts/signature_placements.gd réteg a
+  build_long_stage-ból hívva — 2: rotunda + kút, 3: szirt + sas,
+  6: szélmalom + tanya, 9: őrtorony + őrszobor-pár, 10: trebuchet,
+  vízesés, oroszlán-pár, királyszobor-pár, citadella-homlokzat.
+  Horgonyok a hossz 1/3–2/3 pontjain és a végjátékban, rés- és
+  checkpoint-mentesre tolva, a sáv mellett, ütköző nélkül. A
+  vízesés lekerült a gate_crown helyről (z=43, a kapu mögött
+  láthatatlan volt): most a 10. pálya 2/3 pontján áll (z=791, sáv
+  mellett, a játékos felé), a görgetett Water anyag maradt, az
+  instancer crown-ága megszűnt (make_waterfall() statikus API).
+  Teljes tesztsor zöld (9/9); új runtime-ellenőrzés: aláírás-
+  node-ok a jelenetben, vízesés pontosan egyszer, látható helyen.
+  Bizonyíték: preview-jatekbol/stage10-kiralyszobor.png,
+  stage10-vizeses-uj.png, stage6-szelmalom.png.
 
 ## Következő
-1. A tartalom-szórás pushja mainre + CI-próba (Levi szavára).
+1. Az aláírás-elhelyezés pushja mainre + CI-próba (Levi szavára).
 2. Játékbeli preview-képek pályánként, mockup-összevetéssel.
 3. Telefonos próba (FPS, érzet) — Levi.
 4. A 3 segment-teszt CI-lépései: workflow-fájl webes committal
    (GitHub App nem írhat workflow-t).
 
 ## Nyitott / nem bekötött
-- Aláírás-középpontok (rotunda, szélmalom, citadella, királyszobrok,
-  trebuchet stb.) és fal-rátétek/háttérrétegek: nincs decor-helyadatuk,
-  szerzői jelenet-elhelyezés kell (WorldScenery/SideStageOne minta).
+- stage10_grand_bridge kihagyva: −3,17 m-es pillértalpa valódi
+  szurdokátívelést feltételez, a 10. pálya padlója folytonos.
+- További aláírás-darabok (4 jégkapu, 5 kohótorony, 7 boltozat,
+  8 viadukt) és a fal-rátétek/háttérrétegek még elhelyezésre
+  várnak, ugyanebben a rétegben.
 - Régi mockup-pályanevek vs STAGES-nevek egyeztetése; 4 referencia-lap
   fájlként hiányzik.
 

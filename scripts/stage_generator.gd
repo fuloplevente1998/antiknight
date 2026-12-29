@@ -107,6 +107,13 @@ static func build_long_stage(game: Node3D, number: int, difficulty: int, seed_va
     stone.roughness = 0.95
     var trim := Art.material(Color("#dbbd7f"), 0.3)
     _scenery(game, number, recipe, stone, trim)
+    # Authored signature centerpieces (rotunda, windmill, kings,
+    # citadel, waterfall...) sit beside the streamed segments for the
+    # whole run. Loaded at runtime for the same reason as the
+    # streamer below: its preload chain leads back to this script.
+    var signature_script = load("res://scripts/signature_placements.gd")
+    if signature_script:
+        signature_script.build(game, number)
     # Loaded at runtime, not preloaded: the streamer chain preloads
     # this script (through SegmentBuilder), so a preload here would
     # close a cyclic reference.

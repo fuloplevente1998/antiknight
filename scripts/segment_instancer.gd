@@ -40,9 +40,9 @@ const MODELS_ROOT := "res://assets/models/"
 # kit has no fitting piece for a decor slot, the global table and then
 # the placeholder still apply. Only side-dressing sized pieces are in
 # the cadence table: signature centerpieces (rotunda, windmill,
-# citadel, kings, trebuchet) have no segment-decor slot and stay with
-# the authored scenery layer. The stage 10 gate_crown slot is the one
-# exception: it instances the citadel waterfall (see _waterfall_node).
+# citadel, kings, trebuchet, waterfall) have no segment-decor slot;
+# they are placed by the authored SignaturePlacements layer, which
+# reaches the waterfall through make_waterfall() below.
 const BIOME_MODELS := {
     2: {"tower": ["stage2_urn.glb", "stage2_statue.glb", "stage2_hedge.glb"]},
     3: {"tree": ["oak_tree.glb", "pine_tree.glb", "stage3_crag.glb"]},
@@ -239,10 +239,6 @@ func _checkpoint_node(entry: Dictionary) -> Area3D:
 
 func _decor_node(entry: Dictionary) -> Node3D:
     var kind := str(entry["kind"])
-    if _stage_number == 10 and kind == "gate_crown":
-        var fall := _waterfall_node(entry)
-        if fall != null:
-            return fall
     var model := _model_instance(kind, int(entry.get("variant", 0)))
     if model != null:
         model.name = "Decor_%s" % kind
@@ -272,12 +268,12 @@ func _model_instance(kind: String, variant: int) -> Node3D:
     return node
 
 
-# The stage 10 crown slot becomes the citadel waterfall: the model is
-# 6 m tall with its base at Y=0, the crown entry floats at the gate
-# lintel height, so the instance is lowered until its base reaches
-# the ground plane. Its Water surface is rebound to the one shared
-# scrolling material; the StoneTrim foam surface stays untouched.
-func _waterfall_node(entry: Dictionary) -> Node3D:
+# The citadel waterfall, built for the SignaturePlacements layer:
+# the model is 6 m tall with its base at Y=0, so the caller places
+# the returned node with its base on the ground plane. Its Water
+# surface is rebound to the one shared scrolling material; the
+# StoneTrim foam surface stays untouched.
+static func make_waterfall() -> Node3D:
     var path := MODELS_ROOT + WATERFALL_FILE
     if not ResourceLoader.exists(path):
         return null
@@ -287,10 +283,7 @@ func _waterfall_node(entry: Dictionary) -> Node3D:
     var node := scene.instantiate() as Node3D
     if node == null:
         return null
-    node.name = "Decor_gate_crown"
     node.set_meta("model_path", path)
-    var at: Vector3 = entry["position"]
-    node.position = Vector3(at.x, 0.0, at.z)
     for mesh_node in node.find_children("*", "MeshInstance3D", true, false):
         var mesh_instance := mesh_node as MeshInstance3D
         for surface in range(mesh_instance.mesh.get_surface_count()):

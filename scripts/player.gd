@@ -210,6 +210,8 @@ func _build_character_visual() -> void:
     # Side-view reference pass: slightly larger authored model for a stronger mobile silhouette.
     # Collision, movement and attack range stay unchanged.
     model.position.y = -1.0
+    # The GLB faces -Z (ASSET_CONTRACT); movement and attacks use +Z as forward.
+    model.rotation.y = PI
     model.scale = Vector3.ONE
     visual_root.add_child(model)
     model_animation = model.find_child("AnimationPlayer", true, false) as AnimationPlayer

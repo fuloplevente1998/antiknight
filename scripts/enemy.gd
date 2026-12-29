@@ -339,6 +339,8 @@ func _install_sample_guard() -> bool:
     var model := preload("res://assets/models/knight_study.glb").instantiate() as Node3D
     model.name = "EnemyRig"
     model.position.y = -0.96
+    # Same GLB as the hero: authored facing -Z, gameplay forward is +Z.
+    model.rotation.y = PI
     model.scale = Vector3.ONE * 0.96
     visual_root.add_child(model)
     detail_animation = model.find_child("AnimationPlayer", true, false) as AnimationPlayer

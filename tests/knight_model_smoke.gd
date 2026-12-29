@@ -43,8 +43,9 @@ func _verify() -> void:
     await process_frame
     tip = sword.to_global(Vector3(0,1.30,0))
     assert(tip.distance_to(idle_tip) > 0.5, "Attack blade does not sweep")
-    # ASSET_CONTRACT: előre = -Z (Godot-konvenció); a basis.z a hátrafelé mutat.
-    var forward: Vector3 = -player.global_transform.basis.z.normalized()
+    # A játék előre-iránya +Z (mozgás és sebzés a player.gd-ben). A -Z felé
+    # néző GLB-t a betöltő fordítja meg, ezért itt a játék irányát mérjük.
+    var forward: Vector3 = player.global_transform.basis.z.normalized()
     assert((tip-player.global_position).dot(forward) > 0.35, "Blade misses the forward attack space")
     for clip in ["idle", "run", "attack", "block", "jump"]:
         assert(player.model_animation.has_animation(clip), "Missing clip: " + clip)

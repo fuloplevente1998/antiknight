@@ -1,8 +1,8 @@
 {
   "fortress_gate": {
-    "triangles": 24132,
+    "triangles": 24090,
     "meshes": 1,
-    "bytes": 2214612
+    "bytes": 2193176
   },
   "courtyard_environment": {
     "triangles": 212424,
@@ -11,24 +11,24 @@
     "decorative_surfaces": 16
   },
   "stage1_barricade": {
-    "triangles": 4212,
+    "triangles": 4112,
     "meshes": 1,
-    "bytes": 299976
+    "bytes": 430256
   },
   "stage1_barrel": {
-    "triangles": 3300,
+    "triangles": 3612,
     "meshes": 1,
-    "bytes": 231272
+    "bytes": 359068
   },
   "stage1_crate": {
-    "triangles": 2484,
+    "triangles": 2464,
     "meshes": 1,
-    "bytes": 177156
+    "bytes": 293344
   },
   "stage1_banner": {
-    "triangles": 1340,
+    "triangles": 1824,
     "meshes": 1,
-    "bytes": 97464
+    "bytes": 165852
   },
   "timber_house": {
     "triangles": 14156,
@@ -41,9 +41,9 @@
     "bytes": 181712
   },
   "castle_wall": {
-    "triangles": 5184,
+    "triangles": 5446,
     "meshes": 1,
-    "bytes": 366056
+    "bytes": 566680
   },
   "cliff_rock": {
     "triangles": 256,
@@ -64,5 +64,45 @@
     "triangles": 17032,
     "meshes": 1,
     "bytes": 1196176
+  },
+  "castle_tower": {
+    "triangles": 5444,
+    "meshes": 1,
+    "bytes": 543496
+  },
+  "stage1_brazier": {
+    "triangles": 1608,
+    "meshes": 1,
+    "bytes": 215016
+  },
+  "stage1_cypress": {
+    "triangles": 3442,
+    "meshes": 1,
+    "bytes": 376616
+  },
+  "stage1_flowerbed": {
+    "triangles": 3450,
+    "meshes": 1,
+    "bytes": 315964
+  },
+  "stage1_wall_arcade": {
+    "triangles": 4744,
+    "meshes": 1,
+    "bytes": 475352
+  },
+  "stage1_wall_ashlar": {
+    "triangles": 3502,
+    "meshes": 1,
+    "bytes": 385828
+  },
+  "stage1_wall_end": {
+    "triangles": 2182,
+    "meshes": 1,
+    "bytes": 265728
+  },
+  "stage1_wall_stairs": {
+    "triangles": 2766,
+    "meshes": 1,
+    "bytes": 311816
   }
 }

@@ -11,6 +11,7 @@ signal defeated
 
 @export var archetype := "guard"
 const Projectile = preload("res://scripts/projectile.gd")
+const WorldScenery = preload("res://scripts/world_scenery.gd")
 var windup := 0.35
 var base_scale := Vector3.ONE
 var tint := Color("#4e83b5")
@@ -190,7 +191,7 @@ func _build_visual() -> void:
     visual_root = Node3D.new()
     visual_root.name = "DefenderVisual"
     add_child(visual_root)
-    if _install_sample_guard() or _install_blender_visual():
+    if _install_blender_visual():
         visual_root.scale = base_scale
         attack_marker = Art.cylinder(self, 0.18, 0.5, Vector3(0, 2.5, 0), Art.material(Color("#ffb73d")), true)
         attack_marker.visible = false
@@ -253,7 +254,11 @@ func _install_blender_visual() -> bool:
     }
     if not MODEL_NAMES.has(archetype):
         return false
-    var model_path: String = "res://assets/models/%s.glb" % MODEL_NAMES[archetype]
+    # Stage one carries the approved second-pass guard; its origin is at the feet.
+    var on_course: bool = get_parent().get("stage_number") == 1
+    var second_pass: bool = archetype == "guard" and on_course
+    var model_name: String = "enemy_guard_v2" if second_pass else MODEL_NAMES[archetype]
+    var model_path := "res://assets/models/%s.glb" % model_name
     if not ResourceLoader.exists(model_path):
         return false
     var packed := load(model_path) as PackedScene
@@ -262,6 +267,12 @@ func _install_blender_visual() -> bool:
     var model := packed.instantiate() as Node3D
     if model == null:
         return false
+    if second_pass:
+        model.name = "EnemyRig"
+    if on_course:
+        # Every kit GLB has its origin at the feet, not at the body centre.
+        model.position.y = -0.96 if second_pass else -0.93
+        WorldScenery.restore_colors(model)
     # The kit GLBs face -Z while the game moves and strikes along +Z.
     model.rotation.y = PI
     visual_root.add_child(model)
@@ -332,52 +343,3 @@ func _lunge() -> void:
         swing.tween_property(weapon_root, "rotation_degrees:x", -75.0, 0.08)
         swing.tween_property(weapon_root, "rotation_degrees:x", 35.0, 0.12)
         swing.tween_property(weapon_root, "rotation_degrees:x", 0.0, 0.11)
-
-func _install_sample_guard() -> bool:
-    if get_parent().get("stage_number") != 1 or archetype != "guard":
-        return false
-    # Reuse the detailed authored 17-bone armor and its five animation clips.
-    # The original .blend remains the shared editable source, not a mockup.
-    var model := preload("res://assets/models/knight_study.glb").instantiate() as Node3D
-    model.name = "EnemyRig"
-    model.position.y = -0.96
-    # Same GLB as the hero: authored facing -Z, gameplay forward is +Z.
-    model.rotation.y = PI
-    model.scale = Vector3.ONE * 0.96
-    visual_root.add_child(model)
-    detail_animation = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
-    body_mesh = model.find_child("KnightRuntime", true, false) as MeshInstance3D
-    var material := ShaderMaterial.new()
-    material.shader = preload("res://assets/materials/side_guard.gdshader")
-    material.set_shader_parameter("armor_atlas", preload("res://assets/models/knight_study_KnightRuntime_color.png"))
-    material.set_shader_parameter("armor_normal", preload("res://assets/models/knight_study_KnightRuntime_normal.png"))
-    material.set_shader_parameter("armor_orm", preload("res://assets/models/knight_study_KnightRuntime_metallic-KnightRuntime_roughness.png"))
-    body_mesh.material_override = material
-    var skeleton := model.find_child("Skeleton3D", true, false) as Skeleton3D
-    for item in [["hand.R", "res://assets/models/broadsword_study.glb"], ["hand.L", "res://assets/models/kite_shield_study.glb"]]:
-        var socket := BoneAttachment3D.new()
-        socket.bone_name = item[0]
-        skeleton.add_child(socket)
-        var prop := (load(item[1]) as PackedScene).instantiate() as Node3D
-        prop.rotation.z = PI
-        prop.position = Vector3(0,0.3,0.12) if item[0] == "hand.L" else Vector3(0,0.15,0)
-        socket.add_child(prop)
-        if item[0] == "hand.L":
-            _guard_shield_color(prop)
-    for clip in ["idle", "run"]:
-        detail_animation.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
-    detail_animation.play("idle")
-    set_meta("detailed_side_guard", true)
-    return true
-
-func _guard_shield_color(node: Node) -> void:
-    if node is MeshInstance3D:
-        var mesh := node as MeshInstance3D
-        var mat := ShaderMaterial.new()
-        mat.shader = preload("res://assets/materials/side_guard.gdshader")
-        mat.set_shader_parameter("armor_atlas", preload("res://assets/models/kite_shield_study_ShieldRuntime_color.png"))
-        mat.set_shader_parameter("armor_normal", preload("res://assets/models/kite_shield_study_ShieldRuntime_normal.png"))
-        mat.set_shader_parameter("armor_orm", preload("res://assets/models/kite_shield_study_ShieldRuntime_metallic-ShieldRuntime_roughness.png"))
-        mesh.material_override = mat
-    for child in node.get_children():
-        _guard_shield_color(child)

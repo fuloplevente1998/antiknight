@@ -64,7 +64,7 @@ func _verify() -> void:
         assert(camera.camera.projection==Camera3D.PROJECTION_PERSPECTIVE)
         for index in range(enemies.size()):assert(enemies[index].position.x==original_x[index], "3D enemy placement lost")
         if number==1:
-            player.position=Vector3(8,.93,0)
+            player.position=Vector3(8,.93,-3)
             camera.toggle_view()
             assert(player.position.y>1.5, "View switch placed player inside the center barricade")
         stage.queue_free()

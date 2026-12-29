@@ -4,21 +4,22 @@ const Art = preload("res://scripts/art.gd")
 const Enemy = preload("res://scripts/enemy.gd")
 const Hazard = preload("res://scripts/stage_hazard.gd")
 const WorldScenery = preload("res://scripts/world_scenery.gd")
+const Terrace = preload("res://scripts/side_terrace.gd")
 const SampleArt = preload("res://scripts/side_sample_art.gd")
 const END_Z := 225.0
 const HALF_WIDTH := 2.6
 # [start, end, start height, end height]; omitted intervals are real holes.
+# Every length and slope matches the terrace kit: 4 m ramps climb 0.7333 m.
 const TERRAIN := [
-    [-15.0,10.0,0.0,0.0], [10.0,22.0,0.0,2.2],
-    [22.0,34.0,2.2,2.2], [34.0,46.0,2.2,0.0],
-    [49.0,62.0,0.0,-1.6], [62.0,73.0,-1.6,-1.6],
-    [73.0,86.0,-1.6,0.0], [86.0,94.0,0.0,0.0],
-    [100.0,113.0,0.0,0.0], [113.0,124.0,0.0,2.4],
-    [124.0,137.0,2.4,2.4], [140.0,149.0,2.4,2.4],
-    [149.0,163.0,2.4,-1.0], [163.0,174.0,-1.0,-1.0],
-    [179.0,189.0,-1.0,0.0], [189.0,225.0,0.0,0.0]
+    [-15.0,9.0,0.0,0.0], [9.0,13.0,1.1,1.1], [13.0,29.0,2.2,2.2],
+    [29.0,41.0,2.2,0.0], [41.0,49.0,0.0,0.0],
+    [53.0,61.0,0.0,0.0], [61.0,69.0,0.0,-1.4667], [69.0,77.0,-1.4667,-1.4667],
+    [77.0,85.0,-1.4667,0.0], [85.0,94.0,0.0,0.0],
+    [100.0,112.0,0.0,0.0], [112.0,124.0,0.0,2.2], [124.0,137.0,2.2,2.2],
+    [140.0,148.0,2.2,2.2], [148.0,164.0,2.2,-0.7333], [164.0,174.0,-0.7333,-0.7333],
+    [179.0,181.0,-0.7333,-0.7333], [181.0,185.0,-0.7333,0.0], [185.0,225.0,0.0,0.0]
 ]
-const GAPS := [Vector2(46,49), Vector2(94,100), Vector2(137,140), Vector2(174,179)]
+const GAPS := [Vector2(49,53), Vector2(94,100), Vector2(137,140), Vector2(174,179)]
 
 static func height_at(z: float) -> float:
     for segment in TERRAIN:
@@ -38,26 +39,21 @@ static func build(game: Node3D) -> void:
     stone.uv1_triplanar = true
     stone.uv1_scale = Vector3.ONE * 0.5
     stone.roughness = 1.0
-    var cap := Art.material(Color("#e0ca9a"))
-    cap.roughness = 1.0
     for i in range(TERRAIN.size()):
-        _terrain(game, TERRAIN[i], i, stone, cap)
-    _block(game,"CourtyardHurdle0",Vector3(5.2,0.7,1.1),Vector3(0,0.35,0),stone)
-    # A short raised route complements the hills; jumps stay below 2.4 m.
-    for item in [[24.0,0.65,1.6],[29.0,1.2,2.0],[65.0,0.7,1.8],[108.0,1.4,2.8]]:
-        var z: float = item[0]
-        var height: float = item[1]
-        _block(game,"JumpBlock%d" % int(z),Vector3(4.8,height,item[2]),Vector3(0,height_at(z)+height*0.5,z),stone)
+        _terrain(game, TERRAIN[i], i, stone)
+    Terrace.build(game, TERRAIN, height_at)
+    _block(game,"CourtyardHurdle0",0.7,-3.0)
+    for item in [[73.0,0.7],[108.0,1.2]]:
+        _block(game,"JumpBlock%d" % int(item[0]),item[1],item[0])
     for i in range(5):
-        var height: float = [0.6,1.2,1.8,1.2,0.6][i]
-        _block(game,"FinalStair%d" % i,Vector3(5.2,height,1.6),Vector3(0,height*0.5,196+i*1.6),stone)
+        _block(game,"FinalStair%d" % i,[0.6,1.2,1.8,1.2,0.6][i],196.0+i*2.0)
     for z in [44.0,104.0,168.0]:
         _checkpoint(game,z)
     _water(game)
-    _spikes(game,39.0)
+    _spikes(game,25.0)
     if game.difficulty_index == 2:
-        _spikes(game,185.0)
-    var encounters := [["guard",8.0],["scout",31.5],["guard",57.0],["archer",110.5],["brute",132.0],["scout",164.0],["guard",191.0],["guard",215.0]]
+        _spikes(game,187.5)
+    var encounters := [["guard",7.0],["scout",19.0],["guard",70.5],["archer",110.5],["brute",132.0],["scout",166.0],["guard",191.0],["guard",215.0]]
     for item in encounters:
         _enemy(game,item[0],item[1])
     if game.difficulty_index >= 1:
@@ -71,7 +67,7 @@ static func build(game: Node3D) -> void:
     _finish_flag(game)
     SampleArt.build(game)
 
-static func _terrain(game: Node3D, segment: Array, index: int, stone: Material, cap: Material) -> void:
+static func _terrain(game: Node3D, segment: Array, index: int, stone: Material) -> void:
     var z0: float = segment[0]
     var z1: float = segment[1]
     var y0: float = segment[2]
@@ -90,46 +86,37 @@ static func _terrain(game: Node3D, segment: Array, index: int, stone: Material, 
     var collision := CollisionShape3D.new()
     collision.shape = shape
     body.add_child(collision)
+    # Only a plain foundation core: the terrace modules are the visible skin.
+    var core := PackedVector3Array()
+    for i in range(8):
+        var top := 1.0 if i in [2,3,6,7] else 0.0
+        core.append(vertices[i]-Vector3(signf(vertices[i].x)*0.25,top*0.25,-0.02 if i < 4 else 0.02))
     var mesh := SurfaceTool.new()
     mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
     mesh.set_smooth_group(-1)
     # Godot uses clockwise fronts; keep generated normals outward, including slopes.
     for face in [[0,4,6,2],[1,3,7,5],[2,6,7,3],[0,1,5,4],[0,2,3,1],[4,5,7,6]]:
         for k in [0,2,1,0,3,2]:
-            mesh.add_vertex(vertices[face[k]])
+            mesh.add_vertex(core[face[k]])
     mesh.generate_normals()
     var visual := MeshInstance3D.new()
     visual.mesh = mesh.commit()
     visual.material_override = stone
     body.add_child(visual)
-    # Clear pale lip makes the real walkable silhouette stand out from background.
-    var edge := Art.box(body,Vector3(0.13,0.16,Vector2(z1-z0,y1-y0).length()),Vector3(-HALF_WIDTH-0.03,(y0+y1)*0.5-0.07,(z0+z1)*0.5),cap)
-    edge.rotation.x = -atan2(y1-y0,z1-z0)
     game.add_child(body)
 
-static func _block(game: Node3D, node_name: String, dimensions: Vector3, at: Vector3, material: Material) -> void:
+static func _block(game: Node3D, node_name: String, height: float, z: float) -> void:
     var body := StaticBody3D.new()
     body.name = node_name
-    body.position = at
+    body.position = Vector3(0,height_at(z),z)
     var shape := BoxShape3D.new()
-    shape.size = dimensions
+    shape.size = Vector3(5.2,height,2.0)
     var collision := CollisionShape3D.new()
     collision.shape = shape
+    collision.position.y = height*0.5
     body.add_child(collision)
-    var surface := material
-    if node_name == "CourtyardHurdle0":
-        var masonry := Art.material(Color.WHITE)
-        masonry.albedo_texture = preload("res://assets/terrain/sample_limestone.svg")
-        masonry.roughness = 0.9
-        surface = masonry
-    Art.box(body,dimensions,Vector3.ZERO,surface)
-    if node_name == "CourtyardHurdle0":
-        var pale := Art.material(Color("#ead9b4"))
-        # Trim stays within the tested collider; it cannot create an unseen step.
-        Art.box(body,Vector3(dimensions.x,0.10,dimensions.z),Vector3(0,dimensions.y*0.5-0.05,0),pale)
-        for z in [-0.35,0.0,0.35]:
-            Art.box(body,Vector3(0.012,dimensions.y-0.12,0.025),Vector3(-dimensions.x*0.5-0.006,-0.04,z),Art.material(Color("#957957")))
     game.add_child(body)
+    Terrace.block(body,height)
 
 static func _enemy(game: Node3D, kind: String, z: float) -> void:
     var enemy := Enemy.new()
@@ -155,11 +142,9 @@ static func _checkpoint(game: Node3D, z: float) -> void:
     var collision := CollisionShape3D.new()
     collision.shape = shape
     area.add_child(collision)
-    var mat := Art.material(Color("#69ddc0"))
-    Art.box(area,Vector3(5.2,0.08,0.3),Vector3(0,-1.06,0),mat)
-    # Thin flag behind the player, never in front of the route.
-    Art.cylinder(area,0.055,2.6,Vector3(1.9,0.2,0),Art.material(Color("#d9b46c")))
-    Art.box(area,Vector3(0.04,0.55,0.85),Vector3(1.9,1.1,0.4),mat)
+    # Stands behind the player, never in front of the route.
+    var flag := WorldScenery.place(area,"checkpoint_flag",Vector3(1.75,-1.1,0),Vector3.ONE,PI*0.5)
+    WorldScenery.restore_colors(flag)
     game.add_child(area)
     area.body_entered.connect(Callable(game,"_on_checkpoint_entered").bind(spawn))
 
@@ -167,7 +152,7 @@ static func _spikes(game: Node3D, z: float) -> void:
     var trap := Hazard.new()
     trap.name = "SideSpikes%d" % int(z)
     trap.kind = "spikes"
-    trap.position = Vector3(0,height_at(z)+0.45,z)
+    trap.position = Vector3(0,height_at(z)+0.34,z)
     trap.dimensions = Vector3(4.0,0.7,1.5)
     trap.period = [4.5,3.6,2.8][game.difficulty_index]
     trap.damage = game._hazard_damage(20)
@@ -184,15 +169,10 @@ static func _water(game: Node3D) -> void:
     var collision := CollisionShape3D.new()
     collision.shape = shape
     area.add_child(collision)
-    var water := Art.material(Color("#268da3"),0.1)
-    # Render-12 water fake (docs/RENDER-12.md): no planar reflection
-    # pass on Mobile, so the ditch water mirrors the sky through its
-    # PBR specular — near-mirror roughness instead of the old 0.3.
-    water.roughness = 0.1
-    Art.box(area,Vector3(5.2,0.15,6),Vector3(0,0.8,0),water)
-    var foam := Art.material(Color("#bdebe1"))
-    for i in range(6):
-        Art.box(area,Vector3(0.12,0.04,0.5),Vector3(-HALF_WIDTH-0.02,0.91,-2.5+i),foam)
+    var water := ShaderMaterial.new()
+    water.shader = preload("res://assets/materials/ditch_water.gdshader")
+    # Stops short of the rim so the surface stays visible from the side.
+    Art.box(area,Vector3(5.2,3.0,6),Vector3(0,0.1,0),water)
     game.add_child(area)
     area.body_entered.connect(func(body: Node3D):
         if body == game.player and not game.ended:
@@ -225,10 +205,7 @@ static func _background(game: Node3D) -> void:
         root.add_child(panel)
 
 static func _finish_flag(game: Node3D) -> void:
-    var flag := Node3D.new()
+    var flag := WorldScenery.place(game,"checkpoint_flag",Vector3(1.9,0,END_Z-2.6),Vector3.ONE*1.45,PI*0.5)
     flag.name = "SideFinishFlag"
-    flag.position = Vector3(1.5,0,END_Z-5.0)
-    game.add_child(flag)
-    Art.cylinder(flag,0.09,5,Vector3(0,2.5,0),Art.material(Color("#dfb85d")))
-    Art.box(flag,Vector3(0.09,1.2,1.8),Vector3(0,4.1,0.9),Art.material(Color("#941e3f")))
     WorldScenery.set_render_layer(flag,4)
+    WorldScenery.restore_colors(flag)

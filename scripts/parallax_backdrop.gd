@@ -51,6 +51,11 @@ var _rig: Node3D = null
 var _tile_width := 21.333
 var _side_layers: Array = []
 var _horizon: Node3D = null
+# Stage one only: the camera tilts and follows hills, so the layers do too.
+const CameraRig = preload("res://scripts/camera_rig.gd")
+const COURSE_DROPS := [0.0, 0.03, 0.08, 0.16, 0.0]
+const COURSE_LOWEST := -1.4667 + CameraRig.COURSE_FLOOR_CENTER
+var _course := false
 
 static func build(game: Node3D, number: int) -> Node3D:
     var backdrop := ParallaxBackdrop.new()
@@ -61,9 +66,10 @@ static func build(game: Node3D, number: int) -> Node3D:
 
 func _setup(number: int) -> void:
     var stage_dir := "res://assets/backgrounds/parallax/stage%02d" % number
+    _course = number == 1
     _tile_width = 15.644 if number == 1 else 21.333
     var view_height := 8.8 if number == 1 else 12.0
-    var center_y := 2.2 if number == 1 else 3.0
+    var center_y := 0.0 if number == 1 else 3.0
     var textures: Array = []
     for file_name in LAYER_FILES:
         var path := "%s/%s" % [stage_dir, file_name]
@@ -90,9 +96,13 @@ func _build_side_layers(textures: Array, view_height: float, center_y: float) ->
         var group := Node3D.new()
         group.name = "SideLayer%s" % LAYER_NAMES[i]
         root.add_child(group)
+        # The approved stage-one look has no foreground strip over the course.
+        group.visible = not (_course and i == 4)
         var mesh := QuadMesh.new()
         mesh.size = Vector2(_tile_width, view_height)
         var mat := _layer_material(textures[i], i > 0)
+        if _course:
+            mat.texture_repeat = false # No bottom row bleeding into the top edge.
         for k in range(3):
             var tile := MeshInstance3D.new()
             tile.name = "ParallaxSide%s" % LAYER_NAMES[i]
@@ -100,10 +110,14 @@ func _build_side_layers(textures: Array, view_height: float, center_y: float) ->
             tile.material_override = mat
             tile.position = Vector3(SIDE_X[i], center_y, (float(k) + 0.5) * _tile_width)
             tile.rotation.y = -PI * 0.5
+            if _course and i == 0 and k != 1:
+                tile.scale.x = -1.0 # Mirrored neighbours hide the sky seam.
+            if _course and i == 0:
+                tile.scale.y = 1.06 # Always reaches past the top edge.
             tile.layers = SIDE_RENDER_LAYER
             tile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             group.add_child(tile)
-        _side_layers.append({"group": group, "factor": LAYER_FACTORS[i]})
+        _side_layers.append({"group": group, "factor": LAYER_FACTORS[i], "x": SIDE_X[i], "drop": COURSE_DROPS[i]})
 
 func _build_horizon_layers(textures: Array) -> void:
     _horizon = Node3D.new()
@@ -139,5 +153,11 @@ func _process(_delta: float) -> void:
     for entry in _side_layers:
         var group := entry["group"] as Node3D
         group.position.z = cam_z - fposmod(cam_z * float(entry["factor"]), _tile_width) - _tile_width
+        if _course:
+            var centre := _rig.global_position.y
+            var drop := maxf(0.0, centre - COURSE_LOWEST) * float(entry["drop"])
+            group.position.y = centre - float(entry["x"]) * tan(CameraRig.COURSE_TILT) - drop
+            if float(entry["factor"]) == 0.0:
+                group.position.z -= _tile_width * 0.5
     if _horizon != null:
         _horizon.position = Vector3(_rig.global_position.x, 0, cam_z)

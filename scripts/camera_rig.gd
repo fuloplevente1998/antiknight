@@ -5,6 +5,9 @@ var target: CharacterBody3D
 var look_ahead := 3.6
 const SIDE_HEIGHT := 12.0
 const SIDE_FLOOR_CENTER := 3.0
+# Stage one looks slightly down on the walkway and rests the floor at 79%.
+const COURSE_FLOOR_CENTER := 2.55
+const COURSE_TILT := 0.0 # True side view, as in classic platformers.
 @onready var camera: Camera3D = $Camera3D
 
 func _ready() -> void:
@@ -34,7 +37,7 @@ func _focus() -> Vector3:
     if side_view:
         # Keep ordinary jumps inside a stable frame; follow only tall platforms.
         var ground: float = target.get_parent().side_ground_height(target.global_position.z)
-        var floor_center: float = 2.2 if target.get_parent().stage_number == 1 else SIDE_FLOOR_CENTER
+        var floor_center: float = COURSE_FLOOR_CENTER if target.get_parent().stage_number == 1 else SIDE_FLOOR_CENTER
         return Vector3(0, ground + floor_center + maxf(0.0, target.global_position.y - ground - 4.8), target.global_position.z + look_ahead)
     return target.global_position
 
@@ -43,7 +46,8 @@ func _place_camera() -> void:
     camera.keep_aspect = Camera3D.KEEP_HEIGHT
     camera.size = 8.8 if side_view and target.get_parent().stage_number == 1 else SIDE_HEIGHT
     camera.cull_mask = 5 if side_view else 3
-    camera.position = Vector3(-30, 0, 0) if side_view else Vector3(-0.6, 2.45, -5.55)
+    var rise := 30.0*tan(COURSE_TILT) if target.get_parent().stage_number == 1 else 0.0
+    camera.position = Vector3(-30, rise, 0) if side_view else Vector3(-0.6, 2.45, -5.55)
     camera.fov = 58.0 if side_view else 60.0
     camera.look_at(global_position if side_view else global_position + Vector3(0, 0.65, 0))
 

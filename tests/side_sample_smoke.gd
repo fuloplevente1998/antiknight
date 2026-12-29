@@ -8,29 +8,40 @@ func _verify() -> void:
     root.add_child(stage)
     for i in range(3): await physics_frame
     var sample = stage.get_node("SideArtSample")
-    assert(sample.get_meta("sample_end_z")-sample.get_meta("sample_start_z")==25.0)
-    assert(sample.get_meta("reference_pass")=="2026-10-01")
-    assert(stage.get_meta("side_reference_layers")==3)
-    assert(sample.get_node("ReliefMasonry") is MultiMeshInstance3D)
-    assert(sample.get_node("DarkBaseMasonry") is MultiMeshInstance3D)
-    assert(sample.get_node("MortarBacking") is MeshInstance3D)
-    assert(stage.get_node("SideArtSample") is Node3D)
-    assert(stage.get_node("Sample_CastleArchitecture") is Node3D)
-    assert(stage.get_node("Sample_CastleArchitecture/Sample_CastleGate") is Node3D)
-    assert(stage.get_node("Sample_CastleArchitecture/Sample_CastleTower_Left") is Node3D)
-    assert(stage.get_node("Sample_CastleArchitecture/Sample_CastleTower_Right") is Node3D)
-    assert(sample.find_child("SampleCypress_*", true, false) is Node3D)
-    assert(sample.get_node("ReferenceBrazierA/WarmFireLight") is OmniLight3D)
-    assert(sample.get_node("ReferenceBrazierB/WarmFireLight") is OmniLight3D)
+    assert(stage.get_meta("side_art_sample",false))
+    # The whole course is dressed from the modelled kit, not only its start.
+    var counts := {}
+    var last_z := -INF
+    for model in sample.get_children():
+        var id: String = model.scene_file_path.get_file().get_basename()
+        counts[id] = counts.get(id,0)+1
+        last_z = maxf(last_z,model.position.z)
+        for mesh: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+            assert(mesh.layers==4,"Side dressing leaks into the 3D view: "+id)
+    for id in ["stage1_wall_arcade","stage1_wall_ashlar","stage1_wall_end","stage1_brazier","stage1_banner_v2","stage1_crate_v2","stage1_cypress","kit_ivy","kit_roses"]:
+        assert(counts.get(id,0)>=4,"Kit model missing from the course: "+id)
+    assert(last_z>220.0,"Dressing must reach the finish")
+    var lights: Array = sample.find_children("WarmFireLight","OmniLight3D",true,false)
+    assert(lights.size()==counts["stage1_brazier"],"Every fire bowl needs its warm light")
+    # Terrace modules must follow the collision heights they cover.
+    var modules := {}
+    for model in stage.get_node("SideTerrace").get_children():
+        var id: String = model.scene_file_path.get_file().get_basename()
+        modules[id] = modules.get(id,0)+1
+        var on_top := false
+        for mesh: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+            on_top = on_top or mesh.layers==1
+        if on_top and id!="stage1_terrace_ramp":
+            assert(absf(model.position.y+3.12-stage.side_ground_height(model.position.z))<0.02,"Terrace module off the ground at %s" % model.position.z)
+    for kind in ["straight","fill","end","ramp"]:
+        assert(modules.get("stage1_terrace_"+kind,0)>=4,"Terrace module missing: "+kind)
     var terrain = stage.get_node("SideTerrain0").get_child(1)
     var normals: PackedVector3Array = terrain.mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
     assert(normals[0].x < -0.99 and normals[12].y > 0.99,"Terrain normals must point toward camera and sky")
-    assert(sample.get_node("WalkwayPaving").multimesh.instance_count==68)
-    var guard = stage.get_node("Guard_8")
-    assert(guard.get_meta("detailed_side_guard",false))
-    assert(guard.detail_animation.has_animation("run") and guard.detail_animation.has_animation("attack"))
-    assert(guard.body_mesh.material_override is ShaderMaterial)
-    assert(guard.visual_root.find_child("Skeleton3D",true,false).get_bone_count()==17)
+    var guard = stage.get_node("Guard_7")
+    assert(guard.detail_animation.has_animation("walk") and guard.detail_animation.has_animation("attack"))
+    assert(guard.visual_root.get_node("EnemyRig").scene_file_path.ends_with("enemy_guard_v2.glb"))
+    assert(guard.visual_root.find_child("Skeleton3D",true,false).get_bone_count()>=10)
     stage.player._update_side_presentation()
     assert(stage.player.visual_root.scale.is_equal_approx(Vector3.ONE))
     assert(stage.player.visual_root.get_node("KnightModel").scale.x >= 0.99)
@@ -92,7 +103,7 @@ func _verify() -> void:
     stage.player.attack()
     await create_timer(0.5).timeout
     assert(stage.enemies_defeated>0,"Detailed guard defeat path failed")
-    print("SIDE_SAMPLE_SMOKE_OK: warm battlement arcade, masonry depth, authored cypress/braziers, larger hero/guard silhouettes, HUD safe area, multitouch and actual combat defeat")
+    print("SIDE_SAMPLE_SMOKE_OK: full-course kit dressing, terrace modules on the collision line, fire bowls, larger hero/guard silhouettes, HUD safe area, multitouch and actual combat defeat")
     stage.queue_free()
     await process_frame
     quit(0)

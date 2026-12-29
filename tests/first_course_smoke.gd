@@ -27,7 +27,7 @@ func _verify() -> void:
         if not _check(mesh.layers==2,"Near-side 3D scenery leaks into side camera"): return
     var actors: Array[RID] = [player.get_rid()]
     for enemy in get_nodes_in_group("enemies"): actors.append(enemy.get_rid())
-    for z in [-10.0,16.0,27.0,40.0,55.0,68.0,80.0,90.0,103.0,118.0,130.0,144.0,156.0,169.0,184.0,211.0]:
+    for z in [-10.0,11.0,16.0,25.0,27.0,40.0,55.0,68.0,80.0,90.0,103.0,118.0,130.0,144.0,156.0,169.0,184.0,211.0]:
         var query := PhysicsRayQueryParameters3D.create(Vector3(0,8,z),Vector3(0,-9,z))
         query.exclude = actors
         var hit: Dictionary = stage.get_world_3d().direct_space_state.intersect_ray(query)
@@ -46,7 +46,7 @@ func _verify() -> void:
     # Test real movement over every slope and jump with the normal player physics.
     player.position = Vector3(0,1.1,-10)
     player.velocity = Vector3.ZERO
-    var jump_points := [-3.0,22.0,43.5,62.5,91.5,105.0,134.5,171.5,193.0]
+    var jump_points := [-6.0,6.5,10.2,47.5,70.0,91.5,105.0,134.5,171.5,193.0]
     var next_jump := 0
     var farthest := -10.0
     var reached := false

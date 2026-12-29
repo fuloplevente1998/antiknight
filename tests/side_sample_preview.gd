@@ -21,7 +21,7 @@ func _capture() -> void:
     stage.player.position=Vector3(0,0.93,3)
     stage.player.rotation.y=0
     stage.player._update_side_presentation()
-    var guard=stage.get_node("Guard_8")
+    var guard=stage.get_node("Guard_7")
     guard.position=Vector3(0,0.93,8)
     guard.rotation.y=PI
     guard.visual_root.rotation.y=0.55

@@ -50,10 +50,12 @@ func set_side_view(enabled: bool) -> void:
         var env: Environment = $WorldEnvironment.environment
         # Reference pass: stronger warm key and restrained cool fill restore
         # shape to armor/stone instead of flattening the foreground.
-        env.ambient_light_energy = 0.46 if enabled else 0.25
-        $Sun.light_energy = 1.12 if enabled else 0.60
+        env.ambient_light_energy = 0.36 if enabled else 0.25
+        $Sun.light_energy = 0.62 if enabled else 0.60
+        # From the side the sun stands behind the viewer: lit faces, long shadows.
+        $Sun.rotation_degrees = Vector3(-36,-62,0) if enabled else Vector3(-55,-25,0)
         if get_node_or_null("CharacterFill"):
-            $CharacterFill.light_energy = 0.36 if enabled else 0.18
+            $CharacterFill.light_energy = 0.12 if enabled else 0.18
         player._update_side_presentation()
     var actors: Array = [player]
     for group in ["enemies", "hazards", "projectiles", "moving_platforms"]:
@@ -128,6 +130,8 @@ func _install_goal_marker() -> void:
         goal.remove_child(old_mesh)
         old_mesh.free()
     goal.add_child(marker)
+    if stage_number == 1:
+        preload("res://scripts/world_scenery.gd").restore_colors(marker)
 
 func _physics_process(_delta: float) -> void:
     if segment_streamer != null:

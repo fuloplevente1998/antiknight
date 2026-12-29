@@ -41,6 +41,7 @@ Csak célzott olvasáshoz. Sorok = fájlméret a mainen.
 - `scripts/moving_platform.gd` (14) — AnimatableBody3D, travel/period exportok.
 
 ## Kamera, vezérlés, megjelenés
+- `scripts/side_stage_one.gd` — az 1. pálya oldalnézeti útja (TERRAIN, ellenfelek); `side_terrace.gd` a járdamodulok, `side_sample_art.gd` a díszlet (WALLS, PROPS, FACE).
 - `scripts/camera_rig.gd` (29) — két nézet (hátulról / oldal), `toggle_view`, C billentyű.
 - `scripts/virtual_joystick.gd` (82) — touch joystick (changed jelzés, axis).
 - `scripts/art.gd` (141) — procedurális vizuál-segéd: anyagok és primitív-alapú

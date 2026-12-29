@@ -69,6 +69,25 @@ static func place(game: Node3D, id: String, at: Vector3, scale_value: Vector3 = 
     game.add_child(model)
     return model
 
+# The glTF importer leaves vertex colours off on the first surface of the
+# kit models, which turns stone, oak and foliage plain white. This hands the
+# painted colours back; external .tres materials are already complete.
+static var painted_materials: Dictionary = {}
+
+static func restore_colors(model: Node) -> void:
+    for instance: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+        for index in range(instance.mesh.get_surface_count()):
+            var source := instance.mesh.surface_get_material(index) as StandardMaterial3D
+            if source == null or source.vertex_color_use_as_albedo or source.resource_path.ends_with(".tres"):
+                continue
+            if not (instance.mesh.surface_get_format(index) & Mesh.ARRAY_FORMAT_COLOR):
+                continue
+            if not painted_materials.has(source):
+                var painted := source.duplicate() as StandardMaterial3D
+                painted.vertex_color_use_as_albedo = true
+                painted_materials[source] = painted
+            instance.set_surface_override_material(index, painted_materials[source])
+
 static func tint(model: Node, color: Color) -> void:
     if model is MeshInstance3D:
         var instance := model as MeshInstance3D

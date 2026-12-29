@@ -18,25 +18,28 @@
 - **Render-12 mainen (a007b56):** ACES, glow, lágy árnyék, biome-talaj,
   víz-fake; térfogati köd alapból KI. Részletek: `docs/RENDER-12.md`.
 
-## Folyamatban (ág: claude/eloquent-edison-olh2bd)
-- Hátrafelé néző hős, várudvari őr és az 5 régi ellenfél javítva (a GLB −Z,
-  a játék +Z; a betöltő 180°-ot fordít). Őr: `knight_model_smoke`.
-- Beolvasztva: `claude/vibrant-dirac-1lwrva` (átadó, 3D-lista, új stage01
-  parallax = 29. tétel; telefonon még nem próbált).
-- HUD-képek: `art/references/chucky-hud-stage1/`, nincsenek bekötve.
-- 1. pálya terve (`docs/PALYA1-TERV.md`) jóváhagyva.
-- 8 próbaelem (3D-LISTA 1–5., 16., 19., 26.) kész, **Levi jóváhagyására
-  vár**: `tools/blender/generate_stage1_v2.py` (+ `stage1_v2_*.py`,
-  képek: `stage1_v2_preview.py`). GLB még nincs a repóban és a játékban.
+## Folyamatban (ág: claude/eloquent-edison-olh2bd, helyi commitok)
+- Levi döntése: marad a Godot; előbb a teljes 2D, utána a 3D. A 2D nézet
+  **teljesen oldalnézetes** (`COURSE_TILT` 0).
+- Kezdőoldal, pályaválasztó, HUD az elfogadott látványterv szerint kész.
+- 1. pálya 2D-ben kész: `side_terrace.gd` (modulos járda), új szintek a
+  `side_stage_one.gd`-ben, végig díszlet a `side_sample_art.gd`-ben, `_v2`
+  őr, láng- és vízshader. A 8 próbaelem és az atlasz-anyagok bekötve.
+- Mind a 9 smoke-teszt zöld (`first_course`, `side_sample`, `side_view`
+  az új pályához igazítva).
 
-## Következő (jóváhagyás után)
-1. A 8 GLB + közös atlasz-anyagok (`assets/materials/*.tres`) a repóba.
-   A Godot-import alapból eldobja a vertexszínt: a `.glb.import`-ban külső,
-   `vertex_color_use_as_albedo` anyag kell.
-2. A terv szintjei a lista szerint (rámpa 0,733 m); beépítés, talaj, HUD,
-   „• C"; majd a lista többi modellje (Claude készíti).
-3. Telefonos próba — Levi; csak utána a többi pálya.
-4. A 3 segment-teszt CI-lépései: webes commit.
+## Következő
+1. Push + APK (Levi szavára), telefonos próba: kinézet, irányítás, FPS.
+2. Levi észrevételei, a 3D-lista többi modellje.
+3. A többi 9 pálya 2D-ben, egyenként jóváhagyva; utána a 3D nézet.
+
+## Tudni kell
+- Méreteltérés a tervtől: rámpa 0,733 m, magas szint 2,2 m, mély −1,47 m;
+  a z=85 utáni magasságok is a modulokhoz kerekítve.
+- A készletmodellek első felülete elveszti a csúcsszínt importkor (fehér):
+  `WorldScenery.restore_colors`, csak az 1. pálya hívja. A 2–10. pályán is
+  látszik, ott a felderítő/íjász/nehéz őr is kb. 0,9 m-rel lebeg.
+- Nincs hang, ezért hanggomb sincs. Az ikonok ideiglenesek.
 
 ## Nyitott / nem bekötött
 - stage10_grand_bridge kihagyva: pillértalpa valódi szurdokátívelést

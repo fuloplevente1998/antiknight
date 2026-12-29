@@ -277,3 +277,18 @@ A SideStageOne sík pihenőin a 2,6 m-es fél szélességből indulj ki. Dézsa 
 | [stage1_wall_arcade](../assets/models/stage1_wall_arcade.glb) | 4 × 3.12 × 2 | 4744 | [Blend](source/orm/stage1_wall_arcade.blend) | ORM minden felületen |
 | [stage1_bank](../assets/models/stage1_bank.glb) | 4 × 2 × 0.92 | 2860 | [Blend](source/world/stage1_bank.blend) | Partfal |
 | [stage1_laurel](../assets/models/stage1_laurel.glb) | 0.87 × 1.83 × 0.87 | 1422 | [Blend](source/world/stage1_laurel.blend) | Oldaldísz |
+
+### 5.2 Királyi Kertek
+
+[Oldalnézet](renders/complete/stage02_side.png) · [Külső kamera](renders/complete/stage02_third.png)
+
+A rózsaív, rotunda, sövény és a vízililiomos vízlap megvolt. A mockup híd alatti vízéhez önálló, lezárt part hiányzott. A gyékény, a tókeret és az árkádos terasz együtt használható.
+
+A rotunda 33% és a szökőkút 66% között 48%-nál keress 5 × 5 m-es sík teraszt a távolabbi oldalon, középpontja a peremtől 2,55 m-re legyen. A stage2_lily_pond és a stage2_pond_rim XZ középpontja egyezzen. A keret talpa a terasz szintjén, a vízlapé 0,015 m-rel feljebb legyen, mindkettő 1×. Tegyél három gyékényt a peremre 0,7× méretben, a keret közepétől 2,16 m-re, Y = terasz + 0,22 m. Sövény és kit_roses 6 méterenként a túloldalon. A tó maradjon a járósávon kívül.
+
+| Modell | Méret (m) | Háromszög | Blender | Megjegyzés |
+|---|---|---:|---|---|
+| [stage2_rotunda](../assets/models/stage2_rotunda.glb) | 4.6 × 5.93 × 4.6 | 3880 | [Blend](source/orm/stage2_rotunda.blend) | ORM minden felületen |
+| [stage2_bank](../assets/models/stage2_bank.glb) | 4 × 2 × 0.92 | 2926 | [Blend](source/world/stage2_bank.blend) | Partfal |
+| [stage2_urn_reeds](../assets/models/stage2_urn_reeds.glb) | 1.4 × 1 × 0.65 | 950 | [Blend](source/world/stage2_urn_reeds.blend) | Oldaldísz |
+| [stage2_pond_rim](../assets/models/stage2_pond_rim.glb) | 4.7 × 0.58 × 4.7 | 1054 | [Blend](source/world/stage2_pond_rim.blend) | Tókeret |

@@ -4,15 +4,15 @@ Az `art/astra-stage-complete` ág alapja `237d255`. A pályák külön commitokb
 
 ## Kész
 
-Az első 1 pálya auditja, partfala, oldaldísze, kulcsmodelljének ORM-sütése, két kameraképe és [elhelyezési terve](KIT_MATRIX.md#5-pályánkénti-beépítés) elkészült. Legutóbb a 1. pálya készült el (Várudvar).
+Az első 2 pálya auditja, partfala, oldaldísze, kulcsmodelljének ORM-sütése, két kameraképe és [elhelyezési terve](KIT_MATRIX.md#5-pályánkénti-beépítés) elkészült. Legutóbb a 2. pálya készült el (Királyi Kertek).
 
-[Oldalnézet](renders/complete/stage01_side.png) · [Külső kamera](renders/complete/stage01_third.png)
+[Oldalnézet](renders/complete/stage02_side.png) · [Külső kamera](renders/complete/stage02_third.png)
 
 A GLB-ket külön Godot 4.7.2 projektben ellenőriztem, beleértve a betöltött ORM csatornákat. A képek Blender-látványtervek. A kód, a játékjelenetek, az ütközők, a kezelőfelület és a karakterek változatlanok.
 
 ## Következő
 
-A következő grafikai csomag a(z) 2. pálya. A kódszál a szakasz pereme és a tényleges járószint alapján helyezze el a partfalakat. A meglévő fő díszeket ne tegye le kétszer. Az ugrásoknál és a hidaknál ellenőrizze a szabad teret mindkét kamerából.
+A következő grafikai csomag a(z) 3. pálya. A kódszál a szakasz pereme és a tényleges járószint alapján helyezze el a partfalakat. A meglévő fő díszeket ne tegye le kétszer. Az ugrásoknál és a hidaknál ellenőrizze a szabad teret mindkét kamerából.
 
 ## Ellenőrzésre vár
 

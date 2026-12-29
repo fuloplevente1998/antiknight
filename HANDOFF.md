@@ -12,8 +12,7 @@
 - Astra-készletek merge-elve és beépítve: biome (PR #12), parallax
   (PR #13, mindkét nézetben), polish (PR #14: pályánkénti ground
   textúra + normal, rock_v2, barricade_v2, szegély-elemek).
-- **Gameplay-kit beépítve (2026-12-29, helyben 9/9 zöld, pushra
-  vár):** a PR #15 modelljei a játékban — csapdák: tüskemező 1×1 m-es
+- **Gameplay-kit mainen (237d255):** a PR #15 modelljei a játékban — csapdák: tüskemező 1×1 m-es
   modulokból csempézve, fűrész fix talppal és külön forgó lappal
   (mátrix-tengely), tűzcsapda csempézett manifold + fázisszínű
   lángkúpok a mátrix lángpontjain; mozgó platform modell minden
@@ -34,10 +33,11 @@
   `docs/RENDER-12.md`; képek: preview-jatekbol/*render12.png.
 
 ## Következő
-1. A gameplay-kit beépítés pushja mainre + CI-próba (Levi szavára).
-2. Játékbeli preview-kör pályánként, mockup-összevetéssel.
-3. Telefonos próba (FPS, érzet) — Levi. A glow FPS-költsége és a
-   VOLUMETRIC_FOG kísérlet csak itt mérhető.
+1. 1. pálya első 100 m újraépítése mindkét nézetben, egy assetkészlettel
+   (Levi: 3D csak az elején kész, látvány gyenge). Mockupok:
+   `art/references/stage-mockups-2026-10-01/`.
+2. Chucky (Muse) próbaadag: új modellek `_v2` néven (Levi döntése).
+3. Telefonos próba — Levi; csak utána a többi pálya.
 4. A 3 segment-teszt CI-lépései: workflow-fájl webes committal.
 
 ## Nyitott / nem bekötött
@@ -47,8 +47,7 @@
   a fal-rátétek és a stage2_lily_pond elhelyezésre várnak.
 - A side_stage_one saját zászlós checkpoint-dizájnja szándékosan
   maradt (oldalnézeti kurzus, nem a primitív csík volt).
-- Régi mockup-pályanevek vs STAGES-nevek egyeztetése; 4 referencia-lap
-  fájlként hiányzik.
+- Mockup-pályanevek vs STAGES-nevek egyeztetése.
 
 ## Szabály
 Push/merge/Play csak Levi szavára. Jelentés: kész/folyamatban/hibás külön.

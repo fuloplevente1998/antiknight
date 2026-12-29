@@ -4,15 +4,15 @@ Az `art/astra-stage-complete` ág alapja `237d255`. A pályák külön commitokb
 
 ## Kész
 
-Az első 8 pálya auditja, partfala, oldaldísze, kulcsmodelljének ORM-sütése, két kameraképe és [elhelyezési terve](KIT_MATRIX.md#5-pályánkénti-beépítés) elkészült. Legutóbb a 8. pálya készült el (Árnyékszurdok).
+Az első 9 pálya auditja, partfala, oldaldísze, kulcsmodelljének ORM-sütése, két kameraképe és [elhelyezési terve](KIT_MATRIX.md#5-pályánkénti-beépítés) elkészült. Legutóbb a 9. pálya készült el (Feketeerdő erődje).
 
-[Oldalnézet](renders/complete/stage08_side.png) · [Külső kamera](renders/complete/stage08_third.png)
+[Oldalnézet](renders/complete/stage09_side.png) · [Külső kamera](renders/complete/stage09_third.png)
 
 A GLB-ket külön Godot 4.7.2 projektben ellenőriztem, beleértve a betöltött ORM csatornákat. A képek Blender-látványtervek. A kód, a játékjelenetek, az ütközők, a kezelőfelület és a karakterek változatlanok.
 
 ## Következő
 
-A következő grafikai csomag a(z) 9. pálya. A kódszál a szakasz pereme és a tényleges járószint alapján helyezze el a partfalakat. A meglévő fő díszeket ne tegye le kétszer. Az ugrásoknál és a hidaknál ellenőrizze a szabad teret mindkét kamerából.
+A következő grafikai csomag a(z) 10. pálya. A kódszál a szakasz pereme és a tényleges járószint alapján helyezze el a partfalakat. A meglévő fő díszeket ne tegye le kétszer. Az ugrásoknál és a hidaknál ellenőrizze a szabad teret mindkét kamerából.
 
 ## Ellenőrzésre vár
 

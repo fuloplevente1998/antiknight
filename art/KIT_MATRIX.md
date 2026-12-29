@@ -376,3 +376,17 @@ Az 55%-os nagy rés mögött a stage8_viaduct a peremtől 10 m-re álljon, talpa
 | [stage8_viaduct](../assets/models/stage8_viaduct.glb) | 8.657 × 9.365 × 2.247 | 2188 | [Blend](source/orm/stage8_viaduct.blend) | ORM minden felületen |
 | [stage8_bank](../assets/models/stage8_bank.glb) | 4 × 2 × 1.22 | 1580 | [Blend](source/world/stage8_bank.blend) | Partfal |
 | [stage8_winch](../assets/models/stage8_winch.glb) | 1.44 × 1.36 × 1 | 1128 | [Blend](source/world/stage8_winch.blend) | Oldaldísz |
+
+### 5.9 Feketeerdő erődje
+
+[Oldalnézet](renders/complete/stage09_side.png) · [Külső kamera](renders/complete/stage09_third.png)
+
+Az őrtorony, a két őrszobor és a romkapu megvolt. A mockup gyökerekkel benőtt pereméhez mohás támfal és gombás, gyökeres tuskó készült.
+
+Az őrtorony 33%-os, a szoborpár 68%-os helye maradjon. A kettő közötti külső talajsávon 7–11 méterenként 0,65–1× tuskó, a peremtől legalább 1,1 m-re. A túloldalon stage9_snag és kit_ivy váltakozzon 14 méterenként. A stage9_mist_pines csoportok legalább 10 m-rel hátrébb legyenek. A romkapu elé 4 m-en belül ne kerüljön magas elem.
+
+| Modell | Méret (m) | Háromszög | Blender | Megjegyzés |
+|---|---|---:|---|---|
+| [stage9_watchtower](../assets/models/stage9_watchtower.glb) | 3.56 × 8.28 × 3.56 | 1176 | [Blend](source/orm/stage9_watchtower.blend) | ORM minden felületen |
+| [stage9_bank](../assets/models/stage9_bank.glb) | 4 × 2 × 0.92 | 2490 | [Blend](source/world/stage9_bank.blend) | Partfal |
+| [stage9_stump](../assets/models/stage9_stump.glb) | 1.76 × 0.86 × 1.73 | 898 | [Blend](source/world/stage9_stump.blend) | Oldaldísz |

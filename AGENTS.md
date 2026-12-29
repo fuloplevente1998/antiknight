@@ -52,7 +52,7 @@ ha a CODEMAP célzottan odavisz.
 - Claude (ha használatban): Sonnet medium dolgozik, nagy munkát Opus kap delegálva.
 
 ## Render-mérce
-- A 12 pontos render-lista állapota (mi él / fake / kapcsolható / Mobile-ban nincs): `docs/RENDER-12.md`.
+- A 12 pontos render-lista állapota (mi él / fake / kapcsolható / Mobile-ban nincs): `docs/RENDER-12.md`. A második 12-es lista jelöltjei: `docs/RENDER-JELOLTEK.md`.
 
 ## Build és teszt
 - Helyi Godot-futtatás nem feltétel; a mérvadó a GitHub CI

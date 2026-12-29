@@ -19,8 +19,11 @@
   víz-fake; térfogati köd alapból KI. Részletek: `docs/RENDER-12.md`.
 
 ## Folyamatban (ág: claude/eloquent-edison-olh2bd)
-- Hátrafelé néző hős és várudvari őr javítva (a GLB −Z, a játék +Z; a
-  betöltő 180°-ot fordít); a két érintett smoke-teszt Godotban OK.
+- Hátrafelé néző hős, várudvari őr és az 5 régi ellenfél javítva (a GLB −Z,
+  a játék +Z; a betöltő 180°-ot fordít). Őr: `knight_model_smoke`.
+- Beolvasztva: `claude/vibrant-dirac-1lwrva` (átadó, 3D-lista, új stage01
+  parallax = 29. tétel; telefonon még nem próbált).
+- HUD-képek: `art/references/chucky-hud-stage1/`, nincsenek bekötve.
 - 1. pálya terve (`docs/PALYA1-TERV.md`) jóváhagyva.
 - 8 próbaelem (3D-LISTA 1–5., 16., 19., 26.) kész, **Levi jóváhagyására
   vár**: `tools/blender/generate_stage1_v2.py` (+ `stage1_v2_*.py`,
@@ -33,12 +36,7 @@
 2. A terv szintjei a lista szerint (rámpa 0,733 m); beépítés, talaj, HUD,
    „• C"; majd a lista többi modellje (Claude készíti).
 3. Telefonos próba — Levi; csak utána a többi pálya.
-4. Ezen az ágon próbán: új stage01 parallax (Chucky).
-5. A 3 segment-teszt CI-lépései: webes commit.
-
-## Ismert hiba
-- A régi enemy_* GLB-k (mind az 5) −Z felé néznek, az
-  `_install_blender_visual()` nem fordítja őket: háttal mennek. Nincs javítva.
+4. A 3 segment-teszt CI-lépései: webes commit.
 
 ## Nyitott / nem bekötött
 - stage10_grand_bridge kihagyva: pillértalpa valódi szurdokátívelést

@@ -43,7 +43,10 @@ func _verify() -> void:
     var ground_ok: bool = await _verify_ground_texture()
     if not ground_ok:
         return
-    print("PASS: encounter director key elements and density, instancer node counts, streamer window for 10 stages, biome kit decor, populated tail on every stage, finish line at the real stage end, signature centerpieces placed and visible, parallax backdrop layers with kit textures in both views, stage floors carry their own ground texture pair")
+    var kit_ok: bool = await _verify_gameplay_kit()
+    if not kit_ok:
+        return
+    print("PASS: encounter director key elements and density, instancer node counts, streamer window for 10 stages, biome kit decor, populated tail on every stage, finish line at the real stage end, signature centerpieces placed and visible, parallax backdrop layers with kit textures in both views, stage floors carry their own ground texture pair, gameplay-kit trap/platform/checkpoint/goal models in place")
     quit(0)
 
 # Ground textures (KIT_MATRIX polish kit 3B): the long-stage floor
@@ -230,6 +233,60 @@ func _verify_signature_placements() -> bool:
                             water_found = true
             if not _check(water_found, "Signature waterfall Water surface has no scrolling shared material"):
                 return false
+        stage.queue_free()
+        await process_frame
+    return true
+
+# Gameplay kit (KIT_MATRIX): on a streamed stage the hazards carry the
+# trap models (spikes/saw/fire), the bridges the moving-platform model
+# and the checkpoint the flag model; every stage scene's Goal wears
+# the crowned marker instead of the shipped gold cylinder.
+func _verify_gameplay_kit() -> bool:
+    var parent := Node3D.new()
+    parent.name = "GameplayKitTestRoot"
+    root.add_child(parent)
+    var instancer = SegmentInstancerScript.new(null, 2)
+    var directed: Array = EncounterDirectorScript.apply(
+        StageLayoutsScript.build_segments(2), StageLayoutsScript.stage_seed(2))
+    var trap_found := false
+    var bridge_found := false
+    var flag_found := false
+    for i in range(mini(6, directed.size())):
+        instancer.build_segment(parent, directed[i])
+        for desc in parent.find_children("*", "Node3D", true, false):
+            if not desc.has_meta("model_path"):
+                continue
+            var path := str(desc.get_meta("model_path"))
+            if path.ends_with("trap_spikes.glb") or path.ends_with("trap_saw_base.glb") or path.ends_with("trap_fire.glb"):
+                trap_found = true
+            elif path.ends_with("moving_platform.glb"):
+                bridge_found = true
+            elif path.ends_with("checkpoint_flag.glb"):
+                flag_found = true
+        if trap_found and bridge_found and flag_found:
+            break
+    if not _check(trap_found, "Streamed hazards carry no gameplay-kit trap model"):
+        return false
+    if not _check(bridge_found, "Streamed bridges carry no moving-platform model"):
+        return false
+    if not _check(flag_found, "Streamed checkpoint carries no flag model"):
+        return false
+    parent.queue_free()
+    await process_frame
+    for number in [2, 10]:
+        var stage = load("res://scenes/stage%d.tscn" % number).instantiate()
+        root.add_child(stage)
+        await process_frame
+        await process_frame
+        var goal = stage.get_node("Goal")
+        var marker_found := false
+        for desc in goal.find_children("*", "Node3D", true, false):
+            if desc.has_meta("model_path") and str(desc.get_meta("model_path")).ends_with("goal_marker.glb"):
+                marker_found = true
+        if not _check(marker_found, "Stage %d goal has no kit marker" % number):
+            return false
+        if not _check(goal.get_node_or_null("Mesh") == null, "Stage %d goal still has the cylinder mesh" % number):
+            return false
         stage.queue_free()
         await process_frame
     return true

@@ -98,6 +98,7 @@ func _ready() -> void:
         # Long stage: the finish sits at the real stage end (goal 6 m
         # before it, like 39 m on the authored 45 m arc), not at z=39.
         goal.position.z = segment_streamer.stage_end_z() - 6.0
+    _install_goal_marker()
     _build_boundaries()
     _apply_difficulty()
     _style_interface()
@@ -106,6 +107,28 @@ func _ready() -> void:
     _on_hp_changed(player.hp)
     if stage_number == 1:
         $Player/CameraPivot.set_view(true)
+
+# Gameplay-kit goal marker: every stage scene ships the same gold
+# cylinder under Goal; swap it for the crowned standard model from
+# code so all scenes match without editing the .tscn files. The
+# Area3D and its collision stay untouched. The marker is ground-pivot,
+# the Goal origin rides at cylinder-centre height, so the base drops
+# by the goal's own Y to stand on the ground plane.
+func _install_goal_marker() -> void:
+    var scene := load("res://assets/models/goal_marker.glb") as PackedScene
+    if scene == null:
+        return
+    var marker := scene.instantiate() as Node3D
+    if marker == null:
+        return
+    marker.name = "GoalMarker"
+    marker.set_meta("model_path", scene.resource_path)
+    marker.position = Vector3(0, -goal.position.y, 0)
+    var old_mesh = goal.get_node_or_null("Mesh")
+    if old_mesh != null:
+        goal.remove_child(old_mesh)
+        old_mesh.free()
+    goal.add_child(marker)
 
 func _physics_process(_delta: float) -> void:
     if segment_streamer != null:

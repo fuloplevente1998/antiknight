@@ -29,6 +29,28 @@ static func cylinder(parent: Node3D, radius: float, height: float, position: Vec
     mesh.radial_segments = 8
     return piece(parent, mesh, position, mat)
 
+static var _checkpoint_active_material: Material
+
+# Gameplay-kit checkpoint activation (KIT_MATRIX): swap only the flag's
+# Velvet surface to the shared active material, as a per-instance
+# override — clearing it would restore the original burgundy. Shared by
+# the instancer checkpoints and the authored stage_generator one.
+static func set_checkpoint_flag_active(flag: Node3D) -> void:
+    if flag == null:
+        return
+    if _checkpoint_active_material == null:
+        _checkpoint_active_material = load("res://assets/materials/checkpoint_active.tres") as Material
+    if _checkpoint_active_material == null:
+        return
+    for mesh_node in flag.find_children("*", "MeshInstance3D", true, false):
+        var mesh_instance := mesh_node as MeshInstance3D
+        if mesh_instance.mesh == null:
+            continue
+        for surface in range(mesh_instance.mesh.get_surface_count()):
+            var surface_material := mesh_instance.mesh.surface_get_material(surface)
+            if surface_material != null and surface_material.resource_name == "Velvet":
+                mesh_instance.set_surface_override_material(surface, _checkpoint_active_material)
+
 static func armor(root: Node3D, villain: bool) -> Array[Node3D]:
     var steel := material(Color("#394657") if villain else Color("#9aafb8"), 0.65)
     var gold := material(Color("#d8a654"), 0.65)

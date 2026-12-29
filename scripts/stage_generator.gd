@@ -221,7 +221,20 @@ static func _bridge(game: Node3D, z: float, difficulty: int, chain: bool, trim: 
     bridge.travel = [1.0, 2.1, 3.0][difficulty] + (0.2 if chain else 0.0)
     bridge.period = [5.0, 4.2, 3.4][difficulty]
     var dimensions := Vector3([5.0, 4.4, 3.8][difficulty], 0.32, 2.5)
-    Art.box(bridge, dimensions, Vector3.ZERO, trim)
+    # Gameplay-kit platform visual (same fit as the instancer bridges):
+    # scaled to the bridge box, top face on the collision top.
+    var platform_scene := load("res://assets/models/moving_platform.glb") as PackedScene
+    var platform_visual: Node3D = null
+    if platform_scene != null:
+        platform_visual = platform_scene.instantiate() as Node3D
+    if platform_visual != null:
+        platform_visual.name = "MovingPlatformVisual"
+        platform_visual.set_meta("model_path", platform_scene.resource_path)
+        platform_visual.scale = Vector3(dimensions.x / 3.0, dimensions.y / 0.4, dimensions.z / 2.0)
+        platform_visual.position = Vector3(0, -dimensions.y * 0.5, 0)
+        bridge.add_child(platform_visual)
+    else:
+        Art.box(bridge, dimensions, Vector3.ZERO, trim)
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
     shape.size = dimensions
@@ -267,10 +280,25 @@ static func _checkpoint(game: Node3D) -> void:
     shape.size = Vector3(width(game.stage_number) - 1, 3, 2)
     collision.shape = shape
     area.add_child(collision)
-    var material := Art.material(Color("#65ddcb"))
-    material.emission_enabled = true
-    material.emission = Color("#299b87")
-    Art.box(area, Vector3(width(game.stage_number) - 1, 0.05, 0.35), Vector3(0, -0.95, 0), material)
+    # Gameplay-kit flag at the right-hand edge of the zone, base on the
+    # ground (area origin rides 1 m above it); primitive strip fallback.
+    var flag_scene := load("res://assets/models/checkpoint_flag.glb") as PackedScene
+    var flag: Node3D = null
+    if flag_scene != null:
+        flag = flag_scene.instantiate() as Node3D
+    if flag != null:
+        flag.name = "CheckpointFlagVisual"
+        flag.set_meta("model_path", flag_scene.resource_path)
+        flag.position = Vector3((width(game.stage_number) - 1.0) * 0.5 - 0.8, -1.0, 0)
+        area.add_child(flag)
+        area.body_entered.connect(func(body: Node3D) -> void:
+            if body != null and body.is_in_group("player"):
+                Art.set_checkpoint_flag_active(flag))
+    else:
+        var material := Art.material(Color("#65ddcb"))
+        material.emission_enabled = true
+        material.emission = Color("#299b87")
+        Art.box(area, Vector3(width(game.stage_number) - 1, 0.05, 0.35), Vector3(0, -0.95, 0), material)
     game.add_child(area)
     area.body_entered.connect(Callable(game, "_on_checkpoint_entered"))
 

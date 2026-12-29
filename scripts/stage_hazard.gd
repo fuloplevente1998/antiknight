@@ -1,6 +1,11 @@
 extends Area3D
 
 const Art = preload("res://scripts/art.gd")
+# Gameplay-kit trap models (KIT_MATRIX): ground-pivot GLBs, base at Y=0.
+const TRAP_SPIKES = preload("res://assets/models/trap_spikes.glb")
+const TRAP_SAW_BASE = preload("res://assets/models/trap_saw_base.glb")
+const TRAP_SAW_BLADE = preload("res://assets/models/trap_saw_blade.glb")
+const TRAP_FIRE = preload("res://assets/models/trap_fire.glb")
 var kind := "spikes"
 var damage := 18
 var period := 3.5
@@ -13,6 +18,11 @@ var origin := Vector3.ZERO
 var active := false
 var material: StandardMaterial3D
 var visual: Node3D
+# Phase-scaled parts: the spike rack rises out of the pad, the fire
+# flames grow from the manifold top; the saw blade spins instead.
+var rise: Node3D
+var flames: Node3D
+var blade: Node3D
 
 func _ready() -> void:
     add_to_group("hazards")
@@ -27,21 +37,70 @@ func _ready() -> void:
     material = Art.material(Color("#efbd64"))
     material.emission_enabled = true
     visual = Node3D.new()
+    visual.name = "Visual"
     add_child(visual)
+    # Kit models stand on the ground plane; the hazard origin is the
+    # collision-box centre, so the model base sits at the box bottom.
+    var base_y := -dimensions.y * 0.5
     if kind == "saw":
-        Art.cylinder(visual, 0.65, 0.25, Vector3.ZERO, material)
-        for i in range(8):
-            var angle := i * TAU / 8.0
-            Art.box(visual, Vector3(0.28, 0.2, 0.28), Vector3(cos(angle) * 0.65, 0, sin(angle) * 0.65), material)
+        var base := _model(TRAP_SAW_BASE)
+        base.position = Vector3(0, base_y, 0)
+        visual.add_child(base)
+        # Matrix: the blade sits on the pedestal joint (0, 0.43, 0) and
+        # only the blade spins, around its own Y axis.
+        blade = _model(TRAP_SAW_BLADE)
+        blade.name = "SawBlade"
+        blade.position = Vector3(0, base_y + 0.43, 0)
+        visual.add_child(blade)
     elif kind == "fire":
-        for x in [-1.5, 0.0, 1.5]:
-            Art.cylinder(visual, 0.5, 1.6, Vector3(x, 0, 0), material, true)
+        # One manifold module is 1.5 m wide; tile it across the hazard
+        # footprint and squeeze the rack to fit exactly.
+        var rack := Node3D.new()
+        rack.name = "FireRack"
+        visual.add_child(rack)
+        var count := maxi(1, int(round(dimensions.x / 1.5)))
+        rack.scale.x = dimensions.x / (count * 1.5)
+        flames = Node3D.new()
+        flames.name = "Flames"
+        flames.position = Vector3(0, base_y + 0.385, 0)
+        rack.add_child(flames)
+        var flame_height := maxf(0.6, dimensions.y - 0.5)
+        for i in range(count):
+            var cx := (i - (count - 1) * 0.5) * 1.5
+            var base := _model(TRAP_FIRE)
+            base.position = Vector3(cx, base_y, 0)
+            rack.add_child(base)
+            # The kit leaves the flame to the game: cone tongues at the
+            # matrix flame origins (local X -0.44 / 0 / +0.44, manifold
+            # top), coloured by the shared phase material.
+            for off in [-0.44, 0.0, 0.44]:
+                Art.cylinder(flames, 0.17, flame_height, Vector3(cx + off, flame_height * 0.5, 0), material, true)
     else:
-        for i in range(5):
-            Art.cylinder(visual, 0.25, 0.65, Vector3((i - 2) * dimensions.x / 5.0, 0, 0), material, true)
+        # Spike modules are 1x1 m; tile them over the footprint and
+        # squeeze the rack so the field matches the collision box.
+        rise = Node3D.new()
+        rise.name = "SpikeRack"
+        rise.position = Vector3(0, base_y, 0)
+        visual.add_child(rise)
+        var count_x := maxi(1, int(round(dimensions.x)))
+        var count_z := maxi(1, int(round(dimensions.z)))
+        rise.scale.x = dimensions.x / count_x
+        rise.scale.z = dimensions.z / count_z
+        for i in range(count_x):
+            for j in range(count_z):
+                var module := _model(TRAP_SPIKES)
+                module.position = Vector3(i - (count_x - 1) * 0.5, 0, j - (count_z - 1) * 0.5)
+                module.scale.y = dimensions.y / 0.7
+                rise.add_child(module)
     # A permanent pad shows the footprint even during the inactive phase.
     Art.box(self, Vector3(dimensions.x, 0.09, dimensions.z), Vector3(0, -dimensions.y * 0.5, 0), Art.material(Color("#76593d")))
     _update_phase()
+
+func _model(scene: PackedScene) -> Node3D:
+    var node := scene.instantiate() as Node3D
+    if node != null:
+        node.set_meta("model_path", scene.resource_path)
+    return node
 
 func _physics_process(delta: float) -> void:
     elapsed += delta
@@ -49,7 +108,8 @@ func _physics_process(delta: float) -> void:
     _update_phase()
     if kind == "saw":
         position.x = origin.x + sin(elapsed * TAU / period + phase) * travel
-        visual.rotation.y += delta * 7.0
+        if blade != null:
+            blade.rotation.y += delta * 7.0
     if get_parent().get("side_view") == true:
         position.x = 0.0
     if active and hit_delay <= 0.0:
@@ -65,4 +125,8 @@ func _update_phase() -> void:
     var warning := cycle >= 0.34 and cycle < 0.5
     material.albedo_color = Color("#ff632e") if active else (Color("#ffc95e") if warning else Color("#637581"))
     material.emission = material.albedo_color * (0.65 if active else 0.12)
-    visual.scale.y = 1.0 if active else (0.5 if warning else 0.12)
+    var target := 1.0 if active else (0.5 if warning else 0.12)
+    if rise != null:
+        rise.scale.y = target
+    if flames != null:
+        flames.scale.y = target

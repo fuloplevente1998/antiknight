@@ -213,7 +213,7 @@ func _platform_node(entry: Dictionary) -> Node3D:
         bridge.travel = float(entry["travel"])
         bridge.period = float(entry["period"])
         var dimensions: Vector3 = entry["size"]
-        Art.box(bridge, dimensions, Vector3.ZERO, _trim)
+        _add_moving_platform_visual(bridge, dimensions)
         var collision := CollisionShape3D.new()
         var shape := BoxShape3D.new()
         shape.size = dimensions
@@ -227,6 +227,21 @@ func _platform_node(entry: Dictionary) -> Node3D:
     if kind == "solid" and _is_barricade(str(entry["name"])):
         _add_barricade_visual(body, entry["size"])
     return body
+
+
+# Gameplay-kit moving platform visual: the kit model is 3 x 0.40 x 2 m
+# with its walking plane on top (Y = 0.40), so scaled to the bridge
+# dimensions and dropped by half the thickness, its top face lands
+# exactly on the collision box top. Falls back to the trim box.
+func _add_moving_platform_visual(bridge: Node3D, dimensions: Vector3) -> void:
+    var platform_visual := _instance_file("moving_platform.glb")
+    if platform_visual == null:
+        Art.box(bridge, dimensions, Vector3.ZERO, _trim)
+        return
+    platform_visual.name = "MovingPlatformVisual"
+    platform_visual.scale = Vector3(dimensions.x / 3.0, dimensions.y / 0.4, dimensions.z / 2.0)
+    platform_visual.position = Vector3(0, -dimensions.y * 0.5, 0)
+    bridge.add_child(platform_visual)
 
 
 # Barricade-role solids (authored *Barricade/*Hurdle blocks and the
@@ -350,13 +365,32 @@ func _checkpoint_node(entry: Dictionary) -> Area3D:
     shape.size = dimensions
     collision.shape = shape
     area.add_child(collision)
-    var material := Art.material(Color("#65ddcb"))
-    material.emission_enabled = true
-    material.emission = Color("#299b87")
-    Art.box(area, Vector3(dimensions.x, 0.05, 0.35), Vector3(0, -0.95, 0), material)
+    # Gameplay-kit flag instead of the flat glowing strip; it stands at
+    # the right-hand edge of the checkpoint zone, base on the ground
+    # (the area origin rides 1 m above it). The primitive strip stays
+    # as fallback if the model is missing.
+    var flag := _instance_file("checkpoint_flag.glb")
+    if flag != null:
+        flag.name = "CheckpointFlagVisual"
+        flag.position = Vector3(dimensions.x * 0.5 - 0.8, -1.0, 0)
+        area.add_child(flag)
+        area.body_entered.connect(_on_checkpoint_body.bind(flag))
+    else:
+        var material := Art.material(Color("#65ddcb"))
+        material.emission_enabled = true
+        material.emission = Color("#299b87")
+        Art.box(area, Vector3(dimensions.x, 0.05, 0.35), Vector3(0, -0.95, 0), material)
     if _game != null and _game.has_method("_on_checkpoint_entered"):
         area.body_entered.connect(Callable(_game, "_on_checkpoint_entered").bind(Vector3(at.x, 1.1, at.z)))
     return area
+
+
+# Checkpoint activation visual: when the player crosses, the flag's
+# Velvet surface swaps to the shared active material (KIT_MATRIX).
+# The game's own _on_checkpoint_entered connection above is untouched.
+func _on_checkpoint_body(body: Node3D, flag: Node3D) -> void:
+    if body != null and body.is_in_group("player"):
+        Art.set_checkpoint_flag_active(flag)
 
 
 func _decor_node(entry: Dictionary) -> Node3D:

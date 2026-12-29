@@ -166,6 +166,8 @@ static func build_segments(number: int, seed_value: int = 0, difficulty: int = 0
         _place(segments, entry)
     for entry in _decor(recipe, number, seed_value, end_z):
         _place(segments, entry)
+    for entry in _edge_decor(number, stage_width, seed_value, end_z):
+        _place(segments, entry)
 
     for cp_z in plan["checkpoints"]:
         var checkpoint := {
@@ -450,6 +452,51 @@ static func _decor(recipe: Dictionary, number: int, seed_value: int, end_z: floa
             "variant": 0,
         })
     return decor
+
+
+# Floor-edge dressing (polish kit 3B, art/KIT_MATRIX.md): a low
+# piece riding each lane edge at a 4 m cadence — stone curb on the
+# built-up stages, grass tufts on garden/mill/forest, rubble on
+# cliff/forge/gorge. Its seed stream is separate from the decor
+# walk above, so the authored dressing keeps its exact RNG
+# consumption; the run seed still re-dresses the variants.
+static func _edge_decor(number: int, stage_width: float, seed_value: int, end_z: float) -> Array:
+    var kind := _edge_kind(number)
+    var rng := RandomNumberGenerator.new()
+    rng.seed = seed_value * 31 + 7919
+    var entries: Array = []
+    var x := stage_width * 0.5 + 0.3
+    for side in [-1.0, 1.0]:
+        var z := -13.0
+        while z < end_z - 2.0:
+            entries.append({
+                "kind": kind,
+                "position": Vector3(side * x, 0, z),
+                "variant": rng.randi_range(0, 2),
+                "size": _edge_size(kind),
+            })
+            z += 4.0
+    return entries
+
+
+static func _edge_kind(number: int) -> String:
+    if number in [2, 6, 9]:
+        return "edge_grass"
+    if number in [3, 5, 8]:
+        return "edge_rubble"
+    return "edge_border"
+
+
+# Placeholder footprint per edge kind, already turned to run along
+# Z like the instanced models (width across the lane edge, height,
+# length along the lane).
+static func _edge_size(kind: String) -> Vector3:
+    match kind:
+        "edge_grass":
+            return Vector3(0.58, 0.41, 1.0)
+        "edge_rubble":
+            return Vector3(0.65, 0.22, 2.0)
+    return Vector3(0.53, 0.18, 2.0)
 
 
 static func _scenery_kind(number: int) -> String:

@@ -31,8 +31,44 @@ const SegmentBuilderScript = preload("res://scripts/segment_builder.gd")
 const MODEL_FILES := {
     "tree": ["oak_tree.glb", "pine_tree.glb"],
     "tower": ["castle_tower.glb"],
+    "edge_border": ["edge_border.glb"],
+    "edge_grass": ["edge_grass.glb"],
+    "edge_rubble": ["edge_rubble.glb"],
 }
 const MODELS_ROOT := "res://assets/models/"
+
+# Ground textures (art/KIT_MATRIX.md, polish kit 3B): stage number ->
+# [texture base name under assets/materials/, one full repeat in
+# metres]. The floor material samples them with world triplanar UVs
+# at 1/repeat scale, so neighbouring floor slabs share one phase
+# (common origin at the world origin), exactly as the matrix
+# prescribes. Stage 1 never reaches this table: it stays on the
+# authored build() path with its pavestone floor.
+const GROUND_TEXTURES := {
+    2: ["ground_garden", 3.0],
+    3: ["ground_cliff", 4.0],
+    4: ["ground_ice", 5.0],
+    5: ["ground_slag", 3.0],
+    6: ["ground_mill", 4.0],
+    7: ["ground_catacomb", 4.0],
+    8: ["ground_gorge", 5.0],
+    9: ["ground_forest", 2.5],
+    10: ["ground_marble", 4.0],
+}
+const MATERIALS_ROOT := "res://assets/materials/"
+
+# Rock v2 kit (KIT_MATRIX polish): the rocks are the dressing of the
+# cliff and the gorge; on stages 3, 8 and 9 every third side-dressing
+# slot instances a rock_v2 variant instead of the biome piece, mixed
+# in deterministically from the slot's z and variant.
+const ROCK_V2_FILES := ["rock_v2_cluster.glb", "rock_v2_ridge.glb", "rock_v2_slab.glb", "rock_v2_spire.glb"]
+const ROCK_DECOR_STAGES := [3, 8, 9]
+
+# Barricade v2 (KIT_MATRIX polish): 10.2 x 1.0 x 1.2 m native size.
+# Solids that play the barricade/hurdle role instance it as their
+# visual shell, scaled onto the unchanged tested collider.
+const BARRICADE_V2_FILE := "barricade_v2.glb"
+const BARRICADE_V2_SIZE := Vector3(10.2, 1.0, 1.2)
 
 # Biome kits (art/KIT_MATRIX.md): stage number -> decor kind ->
 # candidate model files from that stage's own kit. Where a stage/kind
@@ -67,6 +103,7 @@ var _game: Node3D
 var _stage_number := 1
 var _stone: Material
 var _trim: Material
+var _ground: Material
 
 
 func _init(game: Node3D = null, stage_number: int = 1) -> void:
@@ -76,6 +113,34 @@ func _init(game: Node3D = null, stage_number: int = 1) -> void:
     _stone = Art.material(recipe["color"])
     _stone.roughness = 0.95
     _trim = Art.material(Color("#dbbd7f"), 0.3)
+    _ground = _make_ground_material(stage_number, recipe)
+
+
+# The long-stage floor material: the stage's own ground texture pair
+# (diffuse + normal) from the polish kit, tinted toward the recipe
+# colour the same way StageGenerator.build() tints its pavestone
+# floor, so the biome palette survives under the texture. World
+# triplanar UVs at 1/repeat keep one shared phase across slabs.
+# Falls back to the plain recipe stone when a texture is missing.
+func _make_ground_material(stage_number: int, recipe: Dictionary) -> Material:
+    if not GROUND_TEXTURES.has(stage_number):
+        return _stone
+    var spec: Array = GROUND_TEXTURES[stage_number]
+    var diffuse_path := MATERIALS_ROOT + str(spec[0]) + ".png"
+    if not ResourceLoader.exists(diffuse_path):
+        return _stone
+    var material := StandardMaterial3D.new()
+    material.albedo_texture = load(diffuse_path) as Texture2D
+    material.albedo_color = Color.WHITE.lerp(recipe["color"], 0.2)
+    var normal_path := MATERIALS_ROOT + str(spec[0]) + "_normal.png"
+    if ResourceLoader.exists(normal_path):
+        material.normal_enabled = true
+        material.normal_texture = load(normal_path) as Texture2D
+    material.roughness = 0.95
+    material.uv1_triplanar = true
+    material.uv1_world_triplanar = true
+    material.uv1_scale = Vector3.ONE / float(spec[1])
+    return material
 
 
 func build_segment(parent: Node3D, segment: Dictionary) -> Array:
@@ -138,8 +203,48 @@ func _platform_node(entry: Dictionary) -> Node3D:
         collision.shape = shape
         bridge.add_child(collision)
         return bridge
+    if kind == "floor":
+        return _solid_node(str(entry["name"]), entry["size"], entry["position"], _ground)
     var material: Material = _trim if kind == "solid" else _stone
-    return _solid_node(str(entry["name"]), entry["size"], entry["position"], material)
+    var body := _solid_node(str(entry["name"]), entry["size"], entry["position"], material)
+    if kind == "solid" and _is_barricade(str(entry["name"])):
+        _add_barricade_visual(body, entry["size"])
+    return body
+
+
+# Barricade-role solids (authored *Barricade/*Hurdle blocks and the
+# scatter hurdles) wear the barricade_v2 model as a visual shell.
+# The collision box and the body stay exactly as built; only the
+# plain box mesh is swapped for the model, scaled onto the collider.
+func _is_barricade(node_name: String) -> bool:
+    return node_name.contains("Barricade") or node_name.contains("Hurdle") \
+        or node_name.begins_with("ScatterSolid")
+
+
+func _add_barricade_visual(body: StaticBody3D, dimensions: Vector3) -> void:
+    var path := MODELS_ROOT + BARRICADE_V2_FILE
+    if not ResourceLoader.exists(path):
+        return
+    var scene := load(path) as PackedScene
+    if scene == null:
+        return
+    var model := scene.instantiate() as Node3D
+    if model == null:
+        return
+    for child in body.get_children():
+        if child is MeshInstance3D:
+            child.queue_free()
+    model.name = "BarricadeV2Visual"
+    model.set_meta("model_path", path)
+    model.scale = Vector3(
+        dimensions.x / BARRICADE_V2_SIZE.x,
+        dimensions.y / BARRICADE_V2_SIZE.y,
+        dimensions.z / BARRICADE_V2_SIZE.z)
+    # The kit model's base sits at Y=0 (ASSET_CONTRACT pivot); the
+    # body origin is the collider centre, so drop the shell by half
+    # the collider height to stand it on the floor.
+    model.position = Vector3(0, -dimensions.y * 0.5, 0)
+    body.add_child(model)
 
 
 func _solid_node(node_name: String, dimensions: Vector3, at: Vector3, material: Material) -> StaticBody3D:
@@ -239,15 +344,33 @@ func _checkpoint_node(entry: Dictionary) -> Area3D:
 
 func _decor_node(entry: Dictionary) -> Node3D:
     var kind := str(entry["kind"])
-    var model := _model_instance(kind, int(entry.get("variant", 0)))
+    var model := _model_instance(kind, int(entry.get("variant", 0)), entry["position"])
     if model != null:
         model.name = "Decor_%s" % kind
         model.position = entry["position"]
+        if kind.begins_with("edge"):
+            # Edge pieces are authored long in X; turned a quarter
+            # they run along the lane edge in Z. Grass and rubble
+            # also take a small per-variant yaw, as the matrix
+            # allows them rotated.
+            model.rotation.y = PI * 0.5
+            if kind != "edge_border":
+                model.rotation.y += (int(entry.get("variant", 0)) - 1) * 0.18
         return model
     return _decor_placeholder(entry)
 
 
-func _model_instance(kind: String, variant: int) -> Node3D:
+func _model_instance(kind: String, variant: int, at: Vector3) -> Node3D:
+    # Rock v2 substitution (see ROCK_DECOR_STAGES): every third
+    # side-dressing slot on the cliff/gorge/forest stages instances a
+    # rock instead of the biome piece.
+    if _stage_number in ROCK_DECOR_STAGES and not kind.begins_with("edge") \
+            and not kind.begins_with("gate"):
+        var slot := int(round(at.z / 8.0)) + variant
+        if posmod(slot, 3) == 0:
+            var rock := _instance_file(ROCK_V2_FILES[posmod(slot, ROCK_V2_FILES.size())])
+            if rock != null:
+                return rock
     var candidates: Array = []
     var biome: Dictionary = BIOME_MODELS.get(_stage_number, {})
     if biome.has(kind):
@@ -256,7 +379,11 @@ func _model_instance(kind: String, variant: int) -> Node3D:
         candidates = MODEL_FILES.get(kind, [])
     if candidates.is_empty():
         return null
-    var path := MODELS_ROOT + str(candidates[variant % candidates.size()])
+    return _instance_file(str(candidates[variant % candidates.size()]))
+
+
+func _instance_file(file_name: String) -> Node3D:
+    var path := MODELS_ROOT + file_name
     if not ResourceLoader.exists(path):
         return null
     var scene := load(path) as PackedScene

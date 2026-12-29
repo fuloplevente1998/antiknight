@@ -40,8 +40,43 @@ func _verify() -> void:
     var parallax_ok: bool = await _verify_parallax()
     if not parallax_ok:
         return
-    print("PASS: encounter director key elements and density, instancer node counts, streamer window for 10 stages, biome kit decor, populated tail on every stage, finish line at the real stage end, signature centerpieces placed and visible, parallax backdrop layers with kit textures in both views")
+    var ground_ok: bool = await _verify_ground_texture()
+    if not ground_ok:
+        return
+    print("PASS: encounter director key elements and density, instancer node counts, streamer window for 10 stages, biome kit decor, populated tail on every stage, finish line at the real stage end, signature centerpieces placed and visible, parallax backdrop layers with kit textures in both views, stage floors carry their own ground texture pair")
     quit(0)
+
+# Ground textures (KIT_MATRIX polish kit 3B): the long-stage floor
+# slabs of stages 2 and 10 must carry the stage's own ground texture
+# pair (diffuse + normal) on a world-triplanar material, so the
+# biome ground reads as textured surface, not flat recipe colour.
+func _verify_ground_texture() -> bool:
+    var expected := {2: "ground_garden.png", 10: "ground_marble.png"}
+    for number in expected.keys():
+        var stage = load("res://scenes/stage%d.tscn" % number).instantiate()
+        root.add_child(stage)
+        await process_frame
+        await process_frame
+        if not _check(stage.segment_streamer != null, "Stage %d did not take the long path" % number):
+            return false
+        var floor_body = stage.find_child("GeneratedFloor*", true, false)
+        if not _check(floor_body != null, "Stage %d has no generated floor slab" % number):
+            return false
+        var material: StandardMaterial3D = null
+        for child in floor_body.get_children():
+            if child is MeshInstance3D:
+                material = (child as MeshInstance3D).material_override as StandardMaterial3D
+        if not _check(material != null, "Stage %d floor slab has no override material" % number):
+            return false
+        if not _check(material.albedo_texture != null and material.albedo_texture.resource_path.ends_with(expected[number]), "Stage %d floor does not carry its ground texture %s" % [number, expected[number]]):
+            return false
+        if not _check(material.normal_enabled and material.normal_texture != null and material.normal_texture.resource_path.ends_with(expected[number].replace(".png", "_normal.png")), "Stage %d floor ground normal map missing" % number):
+            return false
+        if not _check(material.uv1_triplanar and material.uv1_world_triplanar, "Stage %d floor ground material is not world-triplanar" % number):
+            return false
+        stage.queue_free()
+        await process_frame
+    return true
 
 # Parallax backdrops (KIT_MATRIX): every long stage builds a
 # ParallaxBackdrop whose five side layers carry the stage's own kit

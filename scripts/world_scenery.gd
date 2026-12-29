@@ -78,17 +78,30 @@ static func tint(model: Node, color: Color) -> void:
     for child in model.get_children():
         tint(child, color)
 
+# Rock rotation for the cliff/gorge/forest dressing (polish kit
+# 3B): the authored cliff_rock alternates with the four rock_v2
+# variants, so old and new rocks stand mixed along the arc.
+static func _rock_id(index: int) -> String:
+    var ids := ["cliff_rock", "rock_v2_cluster", "rock_v2_ridge", "rock_v2_slab", "rock_v2_spire"]
+    return ids[posmod(index, ids.size())]
+
 static func build(game: Node3D, number: int, lane_width: float) -> void:
     var outer := lane_width * 0.5 + 2.6
+    var rock_i := 0
     for side in [-1.0, 1.0]:
         for z in range(-9, 44, 8):
             var at := Vector3(side * outer, 0, z)
             match number:
                 2, 8:
-                    place(game, "cliff_rock", at + Vector3(0, -1.4, 0), Vector3(1.7, 2.0, 1.7))
+                    var rock_name := "cliff_rock"
+                    if number == 8:
+                        rock_name = _rock_id(rock_i)
+                        rock_i += 1
+                    place(game, rock_name, at + Vector3(0, -1.4, 0), Vector3(1.7, 2.0, 1.7))
                 3:
                     place(game, "oak_tree", at, Vector3(1.1, 1.2, 1.1))
-                    place(game, "cliff_rock", at + Vector3(side * 1.1, -0.2, 2.2), Vector3(0.8, 0.8, 0.8))
+                    place(game, _rock_id(rock_i), at + Vector3(side * 1.1, -0.2, 2.2), Vector3(0.8, 0.8, 0.8))
+                    rock_i += 1
                 4:
                     var tree := place(game, "pine_tree", at, Vector3(1.0, 1.25, 1.0))
                     if tree:
@@ -108,7 +121,8 @@ static func build(game: Node3D, number: int, lane_width: float) -> void:
                     place(game, "stage1_banner", at + Vector3(-side, 0, 2))
                 9:
                     place(game, "pine_tree", at, Vector3(1.0, 1.25, 1.0))
-                    place(game, "cliff_rock", at + Vector3(side, 0, 3))
+                    place(game, _rock_id(rock_i), at + Vector3(side, 0, 3))
+                    rock_i += 1
         var house_id := "forge_house" if number == 5 else ("mill_house" if number == 6 else "timber_house")
         for z in [3.0, 29.0]:
             place(game, house_id, Vector3(side * (outer + 4.0), 0, z), Vector3.ONE, -side * PI * 0.5)

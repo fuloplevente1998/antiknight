@@ -132,7 +132,7 @@ static func _layout(game: Node3D, number: int, stone: Material, trim: Material) 
         1:
             # A jump lesson, a staggered wall, and a guarded final approach.
             for i in range(3):
-                _solid(game, "CourtyardHurdle%d" % i, Vector3(10, 0.65 + i * 0.25, 1.0), Vector3(-2 if i % 2 == 0 else 2, (0.65 + i * 0.25) * 0.5, 0 + i * 12), trim, "res://assets/models/stage1_barricade.glb")
+                _solid(game, "CourtyardHurdle%d" % i, Vector3(10, 0.65 + i * 0.25, 1.0), Vector3(-2 if i % 2 == 0 else 2, (0.65 + i * 0.25) * 0.5, 0 + i * 12), trim, "res://assets/models/barricade_v2.glb")
             _hazard(game, "spikes", 0, 32, 0)
         2:
             _solid(game, "BridgeBarricade", Vector3(8, 1.1, 1.2), Vector3(-2, 0.55, 2), trim)

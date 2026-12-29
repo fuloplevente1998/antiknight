@@ -48,19 +48,28 @@ func _verify() -> void:
                 return
         if not _check(is_equal_approx(float(segments[segments.size() - 1]["z_end"]), end_z), "Long stage does not end at its target length at stage %d" % number):
             return
-        # Nothing authored is lost over the long span, every placement
-        # stays in bounds, and there is exactly one checkpoint.
+        # Nothing authored is lost over the long span and every
+        # placement stays in bounds. Counts follow the scatter rule
+        # (2026-12-29): past the authored arc the builder fills the
+        # tail procedurally, so totals exceed the authored counts;
+        # the invariants are authored presence, floors == bridges + 1
+        # and the checkpoint lattice count.
         var enemies: int = 0
+        var foe_keys := {}
+        var bridge_zs := {}
         var floors: int = 0
         var bridges: int = 0
         var checkpoints: int = 0
         for segment in segments:
             enemies += segment["enemies"].size()
+            for entry in segment["enemies"]:
+                foe_keys["%s@%s" % [entry["kind"], entry["position"]]] = true
             for platform in segment["platforms"]:
                 if platform["kind"] == "floor":
                     floors += 1
                 elif platform["kind"] == "bridge":
                     bridges += 1
+                    bridge_zs[float(platform["position"].z)] = true
             for bucket in ["platforms", "hazards", "enemies"]:
                 for entry in segment[bucket]:
                     var at: Vector3 = entry["position"]
@@ -78,11 +87,25 @@ func _verify() -> void:
                 var at: Vector3 = checkpoint["position"]
                 if not _check(at.z >= float(segment["z_start"]) and at.z < float(segment["z_end"]), "Checkpoint in wrong segment at stage %d" % number):
                     return
-        if not _check(enemies == recipe["enemies"].size(), "Authored enemies lost at stage %d" % number):
+        for entry in recipe["enemies"]:
+            var key := "%s@%s" % [str(entry[0]), Vector3(float(entry[1]), 1.1, float(entry[2]))]
+            if not _check(foe_keys.has(key), "Authored enemy lost at stage %d" % number):
+                return
+        if not _check(enemies >= recipe["enemies"].size(), "Enemy total shrank at stage %d" % number):
             return
-        if not _check(floors == gaps.size() + 1 and bridges == gaps.size(), "Floor or bridge count wrong at stage %d" % number):
+        for gap in gaps:
+            if not _check(bridge_zs.has(float(gap)), "Authored gap lost its bridge at stage %d" % number):
+                return
+        if not _check(floors == bridges + 1 and bridges >= gaps.size(), "Floor or bridge count wrong at stage %d" % number):
             return
-        if not _check(checkpoints == 1, "Checkpoint count wrong at stage %d" % number):
+        # Checkpoint lattice: CHECKPOINT_Z, then every
+        # CHECKPOINT_SPACING metres, none inside the last 30 m.
+        var expected_checkpoints := 1
+        var cp_z: float = SegmentBuilderScript.CHECKPOINT_Z + SegmentBuilderScript.CHECKPOINT_SPACING
+        while cp_z < end_z - 30.0:
+            expected_checkpoints += 1
+            cp_z += SegmentBuilderScript.CHECKPOINT_SPACING
+        if not _check(checkpoints == expected_checkpoints, "Checkpoint count wrong at stage %d" % number):
             return
     # Seed strategy: shipped layouts are stable, stage seeds never
     # collide, and a run seed re-dresses without touching gameplay.

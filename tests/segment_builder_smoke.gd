@@ -88,6 +88,43 @@ func _verify() -> void:
         return
     if not _check(is_equal_approx(float(long_segments[29]["z_end"]), start_z + 750.0), "Long stage does not end at its length"):
         return
+    # Scatter rule (2026-12-29): on a long build the tail past the
+    # authored arc is filled procedurally — extra bridged gaps (so
+    # floors == bridges + 1 with more bridges than the recipe lists),
+    # a checkpoint lattice, and scattered enemies beyond z = 60,
+    # while every authored enemy survives at its authored position.
+    var long_floors := 0
+    var long_bridges := 0
+    var long_checkpoints := 0
+    var long_foe_keys := {}
+    var scattered_foes := 0
+    for segment in long_segments:
+        for platform in segment["platforms"]:
+            if platform["kind"] == "floor":
+                long_floors += 1
+            elif platform["kind"] == "bridge":
+                long_bridges += 1
+        if not segment["checkpoint"].is_empty():
+            long_checkpoints += 1
+        for entry in segment["enemies"]:
+            long_foe_keys["%s@%s" % [entry["kind"], entry["position"]]] = true
+            if float(entry["position"].z) > 60.0:
+                scattered_foes += 1
+    if not _check(long_bridges > 0 and long_floors == long_bridges + 1, "Long stage gap/bridge rule broken"):
+        return
+    if not _check(long_checkpoints == 4, "Long stage checkpoint lattice wrong: %d" % long_checkpoints):
+        return
+    if not _check(scattered_foes > 0, "Long stage tail has no scattered enemies"):
+        return
+    for entry in StageGenerator.STAGES[0]["enemies"]:
+        var key := "%s@%s" % [str(entry[0]), Vector3(float(entry[1]), 1.1, float(entry[2]))]
+        if not _check(long_foe_keys.has(key), "Long stage lost an authored enemy"):
+            return
+    # The scatter is gameplay, not dressing: a different run seed
+    # must leave every gameplay placement untouched.
+    var redressed: Array = SegmentBuilderScript.build_segments(1, 999, 0, 750.0)
+    if not _check(_gameplay_fingerprint(long_segments) == _gameplay_fingerprint(redressed), "Run seed moved gameplay on a long stage"):
+        return
     # Seeded determinism: same seed, same layout; different seed, different dressing.
     var first := _fingerprint(SegmentBuilderScript.build_segments(3, 777, 1))
     var again := _fingerprint(SegmentBuilderScript.build_segments(3, 777, 1))
@@ -104,6 +141,19 @@ func _fingerprint(segments: Array) -> String:
     for segment in segments:
         text += "%d:%s-%s|" % [segment["index"], segment["z_start"], segment["z_end"]]
         for bucket in ["platforms", "hazards", "enemies", "decor"]:
+            for entry in segment[bucket]:
+                text += "%s@%s#%s;" % [entry["kind"], entry["position"], entry.get("size", Vector3.ZERO)]
+        var checkpoint: Dictionary = segment["checkpoint"]
+        if not checkpoint.is_empty():
+            text += "checkpoint@%s;" % checkpoint["position"]
+    return text
+
+# Gameplay-only fingerprint (no decor): the run seed may re-dress a
+# stage but must never move a platform, hazard, enemy or checkpoint.
+func _gameplay_fingerprint(segments: Array) -> String:
+    var text := ""
+    for segment in segments:
+        for bucket in ["platforms", "hazards", "enemies"]:
             for entry in segment[bucket]:
                 text += "%s@%s#%s;" % [entry["kind"], entry["position"], entry.get("size", Vector3.ZERO)]
         var checkpoint: Dictionary = segment["checkpoint"]

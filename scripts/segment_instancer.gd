@@ -214,8 +214,14 @@ func _enemy_node(entry: Dictionary) -> Node3D:
 
 func _checkpoint_node(entry: Dictionary) -> Area3D:
     var area := Area3D.new()
-    area.name = "Checkpoint"
-    area.position = entry["position"]
+    var at: Vector3 = entry["position"]
+    # Long stages carry a checkpoint lattice, so streamed checkpoints
+    # follow the side_stage_one naming: the authored one keeps the
+    # plain name, the rest are z-suffixed. Each binds its own spawn
+    # position, like side_stage_one does; without the bind the game
+    # would fall back to the z=16 default for every checkpoint.
+    area.name = "Checkpoint" if is_equal_approx(at.z, SegmentBuilderScript.CHECKPOINT_Z) else "Checkpoint%d" % int(at.z)
+    area.position = at
     var dimensions: Vector3 = entry["size"]
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
@@ -227,7 +233,7 @@ func _checkpoint_node(entry: Dictionary) -> Area3D:
     material.emission = Color("#299b87")
     Art.box(area, Vector3(dimensions.x, 0.05, 0.35), Vector3(0, -0.95, 0), material)
     if _game != null and _game.has_method("_on_checkpoint_entered"):
-        area.body_entered.connect(Callable(_game, "_on_checkpoint_entered"))
+        area.body_entered.connect(Callable(_game, "_on_checkpoint_entered").bind(Vector3(at.x, 1.1, at.z)))
     return area
 
 

@@ -9,11 +9,18 @@ extends RefCounted
 # existing build() behaviour; game.gd keeps using StageGenerator.build()
 # until the streaming integration lands.
 #
-# Gameplay placements (floors, bridges, layout solids/hazards, authored
-# and difficulty enemies, checkpoint, goal gate) mirror stage_generator.gd
-# exactly and do not depend on the seed. The seed only varies scenery:
-# lateral/forward jitter and a variant index per scenery item, so the
-# same seed always reproduces the same stage dressing.
+# Gameplay placements in the authored arc (floors, bridges, layout
+# solids/hazards, authored and difficulty enemies, checkpoint, goal
+# gate) mirror stage_generator.gd exactly and do not depend on the
+# seed. Beyond the authored arc (z >= SCATTER_START_Z) a procedural
+# scatter fills the long tail: extra floor gaps with moving bridges,
+# hurdle solids, enemies and hazards drawn from the stage's own
+# recipe/layout kinds, and a checkpoint lattice. The scatter plan is
+# derived from a fixed per-stage seed (never the run seed, never the
+# difficulty), so the gameplay layout of a stage is identical on every
+# run and difficulty; the run seed only varies scenery: lateral/forward
+# jitter and a variant index per scenery item, so the same seed always
+# reproduces the same stage dressing.
 
 const StageGenerator = preload("res://scripts/stage_generator.gd")
 
@@ -23,6 +30,17 @@ const STAGE_START_Z := -15.0
 const STAGE_END_Z := 45.0
 const CHECKPOINT_Z := 16.0
 const GOAL_Z := 40.0
+
+# Procedural tail scatter (see header). SCATTER_START_Z sits one
+# segment past the goal gate so the authored arc, gate included,
+# stays byte-identical to the short build.
+const SCATTER_START_Z := 60.0
+const SCATTER_SEED := 20299
+const SCATTER_SEED_STRIDE := 331
+# One checkpoint every ~175 m of stage, none inside the last 30 m.
+const CHECKPOINT_SPACING := 175.0
+# No procedural gap inside the last 40 m: the finish approach is solid.
+const FINISH_CLEARANCE := 40.0
 
 const HAZARD_PERIODS := [4.5, 3.6, 2.8]
 const BRIDGE_TRAVELS := [1.0, 2.1, 3.0]
@@ -133,21 +151,29 @@ static func build_segments(number: int, seed_value: int = 0, difficulty: int = 0
             "checkpoint": {},
         })
 
-    for entry in _platforms(recipe, number, level, end_z):
+    var plan := _scatter_plan(number, recipe, level, end_z, count)
+    for entry in _platforms(recipe, number, level, end_z, plan["gaps"]):
         _place(segments, entry)
     for entry in _hazards(number, level, stage_width):
         _place(segments, entry)
+    for entry in plan["hazards"]:
+        _place(segments, entry)
     for entry in _enemies(recipe, number, level):
         _place(segments, entry)
-    for entry in _decor(recipe, number, seed_value):
+    for entry in plan["enemies"]:
+        _place(segments, entry)
+    for entry in plan["solids"]:
+        _place(segments, entry)
+    for entry in _decor(recipe, number, seed_value, end_z):
         _place(segments, entry)
 
-    var checkpoint := {
-        "kind": "checkpoint",
-        "position": Vector3(0, 1.0, CHECKPOINT_Z),
-        "size": Vector3(stage_width - 1.0, 3, 2),
-    }
-    segments[_segment_index(CHECKPOINT_Z, count)]["checkpoint"] = checkpoint
+    for cp_z in plan["checkpoints"]:
+        var checkpoint := {
+            "kind": "checkpoint",
+            "position": Vector3(0, 1.0, float(cp_z)),
+            "size": Vector3(stage_width - 1.0, 3, 2),
+        }
+        segments[_segment_index(float(cp_z), count)]["checkpoint"] = checkpoint
     return segments
 
 
@@ -168,10 +194,9 @@ static func _place(segments: Array, entry: Dictionary) -> void:
     segments[_segment_index(position.z, segments.size())][bucket].append(entry)
 
 
-static func _platforms(recipe: Dictionary, number: int, difficulty: int, end_z: float) -> Array:
+static func _platforms(recipe: Dictionary, number: int, difficulty: int, end_z: float, gaps: Array) -> Array:
     var stage_width: float = float(recipe["width"])
     var platforms: Array = []
-    var gaps: Array = recipe["gaps"]
     var start: float = STAGE_START_Z
     var index: int = 0
     for gap in gaps:
@@ -208,6 +233,113 @@ static func _floor(platforms: Array, index: int, stage_width: float, from_z: flo
         "size": Vector3(stage_width, 1, size_z),
         "position": Vector3(0, -0.5, (from_z + to_z) * 0.5),
     })
+
+
+# Checkpoint lattice: the authored checkpoint at CHECKPOINT_Z, then
+# one every CHECKPOINT_SPACING metres, stopping before the finish.
+static func _checkpoint_positions(end_z: float) -> Array:
+    var positions: Array = [CHECKPOINT_Z]
+    var z := CHECKPOINT_Z + CHECKPOINT_SPACING
+    while z < end_z - 30.0:
+        positions.append(z)
+        z += CHECKPOINT_SPACING
+    return positions
+
+
+static func _scatter_clear(z: float, gaps: Array, checkpoints: Array, gap_margin: float, cp_margin: float) -> bool:
+    for gap in gaps:
+        if absf(z - float(gap)) < gap_margin:
+            return false
+    for cp in checkpoints:
+        if absf(z - float(cp)) < cp_margin:
+            return false
+    return true
+
+
+# The procedural tail plan: merged gap list (authored gaps first,
+# then seeded procedural ones), hurdle solids, hazards and enemies
+# for every segment past the authored arc. One fixed-seed RNG walks
+# the whole plan in a fixed order (gaps, then segment by segment:
+# solid, hazard, enemies), so the plan depends only on the stage
+# number and its length. Difficulty is used solely for entry fields
+# that never move anything (bridge size/period, hazard period),
+# exactly like the authored entries. Scattered enemies/hazards are
+# unpinned pool entries: the EncounterDirector scales them per third.
+static func _scatter_plan(number: int, recipe: Dictionary, difficulty: int, end_z: float, count: int) -> Dictionary:
+    var stage_width: float = float(recipe["width"])
+    var half := stage_width * 0.5
+    var rng := RandomNumberGenerator.new()
+    rng.seed = SCATTER_SEED + number * SCATTER_SEED_STRIDE
+    var checkpoints := _checkpoint_positions(end_z)
+    # Gap walk: one floor gap every ~90-140 m, each crossed by a
+    # moving bridge in _platforms, mirroring the authored gaps. A gap
+    # never lands on a checkpoint line; the finish stays solid.
+    var gaps: Array = []
+    for gap in recipe["gaps"]:
+        gaps.append(float(gap))
+    var gap_z := SCATTER_START_Z + rng.randf_range(20.0, 50.0)
+    while gap_z < end_z - FINISH_CLEARANCE:
+        var placed := gap_z
+        for cp in checkpoints:
+            if absf(placed - float(cp)) < 8.0:
+                placed += 12.0
+        gaps.append(placed)
+        gap_z = placed + rng.randf_range(90.0, 140.0)
+    # Kind pools come from the stage itself: the recipe's enemy
+    # archetypes and the stage's authored hazard kinds. The captain
+    # is excluded: it is a unique pinned encounter, never scattered.
+    var foe_kinds: Array = []
+    for entry in recipe["enemies"]:
+        if str(entry[0]) != "captain" and not foe_kinds.has(str(entry[0])):
+            foe_kinds.append(str(entry[0]))
+    var hazard_kinds: Array = []
+    for row in LAYOUT_HAZARDS.get(number, []):
+        if not hazard_kinds.has(str(row[0])):
+            hazard_kinds.append(str(row[0]))
+    var solids: Array = []
+    var hazards: Array = []
+    var enemies: Array = []
+    for i in range(count):
+        var z0 := STAGE_START_Z + i * SEGMENT_LENGTH
+        if z0 < SCATTER_START_Z:
+            continue
+        if i == count - 1:
+            # Finish guard: one foe from the stage's own roster
+            # in front of the goal, nothing else in the last segment.
+            enemies.append({
+                "kind": str(foe_kinds[0]),
+                "position": Vector3(0, 1.1, end_z - 12.0),
+            })
+            continue
+        if rng.randf() < 0.55:
+            var sz := z0 + rng.randf_range(8.0, 17.0)
+            if _scatter_clear(sz, gaps, checkpoints, 5.0, 3.5):
+                var height := rng.randf_range(0.65, 1.15)
+                var side := 1.0 if rng.randf() < 0.5 else -1.0
+                solids.append({
+                    "kind": "solid",
+                    "name": "ScatterSolid%d" % int(sz),
+                    "size": Vector3(minf(stage_width * 0.55, 11.0), height, 1.0),
+                    "position": Vector3(side * stage_width * rng.randf_range(0.05, 0.15), height * 0.5, sz),
+                })
+        if not hazard_kinds.is_empty() and rng.randf() < 0.65:
+            var hz := z0 + rng.randf_range(4.0, 21.0)
+            if _scatter_clear(hz, gaps, checkpoints, 4.5, 3.5):
+                var kind := str(hazard_kinds[rng.randi_range(0, hazard_kinds.size() - 1)])
+                var hx := 0.0
+                if kind != "saw" and kind != "ice":
+                    hx = rng.randf_range(-(half - 3.0), half - 3.0)
+                hazards.append(_hazard(kind, hx, hz, rng.randf_range(0.0, 2.5), difficulty, stage_width))
+        var foe_count := 1 + (1 if rng.randf() < 0.45 else 0)
+        for f in range(foe_count):
+            var ez := z0 + rng.randf_range(3.0, 22.0)
+            if not _scatter_clear(ez, gaps, checkpoints, 4.5, 3.5):
+                continue
+            enemies.append({
+                "kind": str(foe_kinds[rng.randi_range(0, foe_kinds.size() - 1)]),
+                "position": Vector3(rng.randf_range(-(half - 2.0), half - 2.0), 1.1, ez),
+            })
+    return {"gaps": gaps, "solids": solids, "hazards": hazards, "enemies": enemies, "checkpoints": checkpoints}
 
 
 static func _hazards(number: int, difficulty: int, stage_width: float) -> Array:
@@ -275,7 +407,7 @@ static func _enemies(recipe: Dictionary, number: int, difficulty: int) -> Array:
     return enemies
 
 
-static func _decor(recipe: Dictionary, number: int, seed_value: int) -> Array:
+static func _decor(recipe: Dictionary, number: int, seed_value: int, end_z: float) -> Array:
     var stage_width: float = float(recipe["width"])
     var rng := RandomNumberGenerator.new()
     rng.seed = seed_value
@@ -283,14 +415,19 @@ static func _decor(recipe: Dictionary, number: int, seed_value: int) -> Array:
     var kind: String = _scenery_kind(number)
     var outer: float = stage_width * 0.5 + 2.5
     # Same side/z walk as StageGenerator._scenery; the seed jitters each
-    # item and picks its variant, always in this fixed order.
+    # item and picks its variant, always in this fixed order. The
+    # cadence runs the full stage length: the first steps reproduce the
+    # authored arc's items (and RNG consumption) exactly, the tail
+    # continues the same 8 m rhythm to the stage end.
     for side in [-1.0, 1.0]:
-        for z in range(-9, 40, 8):
+        var z := -9.0
+        while z < end_z - 2.0:
             decor.append({
                 "kind": kind,
-                "position": Vector3(side * outer + rng.randf_range(-0.6, 0.6), 0, float(z) + rng.randf_range(-1.5, 1.5)),
+                "position": Vector3(side * outer + rng.randf_range(-0.6, 0.6), 0, z + rng.randf_range(-1.5, 1.5)),
                 "variant": rng.randi_range(0, 2),
             })
+            z += 8.0
     # The destination gate from _scenery: posts, lintel, stage 10 crown.
     for x in [-2.3, 2.3]:
         decor.append({

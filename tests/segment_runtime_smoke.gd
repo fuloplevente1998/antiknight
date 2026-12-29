@@ -28,11 +28,42 @@ func _verify() -> void:
     var biome_ok: bool = await _verify_biome_decor()
     if not biome_ok:
         return
+    var tail_ok: bool = await _verify_tail_content()
+    if not tail_ok:
+        return
     var finish_ok: bool = await _verify_finish_line()
     if not finish_ok:
         return
-    print("PASS: encounter director key elements and density, instancer node counts, streamer window for 10 stages, biome kit decor, finish line at the real stage end")
+    print("PASS: encounter director key elements and density, instancer node counts, streamer window for 10 stages, biome kit decor, populated tail on every stage, finish line at the real stage end")
     quit(0)
+
+# Tail content (2026-12-29): the procedural scatter must keep the
+# director's final third of every long stage populated — at least one
+# enemy, one hazard and one decor item after the director pass — and
+# the raw scatter itself must reach beyond the authored arc.
+func _verify_tail_content() -> bool:
+    for number in range(1, 11):
+        var raw: Array = StageLayoutsScript.build_segments(number)
+        var directed: Array = EncounterDirectorScript.apply(raw, StageLayoutsScript.stage_seed(number))
+        var foes := 0
+        var hazards := 0
+        var decor := 0
+        for i in range(directed.size()):
+            if EncounterDirectorScript.third_for(i, directed.size()) != 2:
+                continue
+            foes += directed[i]["enemies"].size()
+            hazards += directed[i]["hazards"].size()
+            decor += directed[i]["decor"].size()
+        if not _check(foes > 0 and hazards > 0 and decor > 0, "Stage %d final third is empty after directing (foes %d, hazards %d, decor %d)" % [number, foes, hazards, decor]):
+            return false
+        var beyond := 0
+        for segment in raw:
+            for entry in segment["enemies"]:
+                if float(entry["position"].z) > 60.0:
+                    beyond += 1
+        if not _check(beyond > 0, "Stage %d has no scattered enemies beyond the authored arc" % number):
+            return false
+    return true
 
 # Biome kits (KIT_MATRIX): stage 2 decor must instance at least one
 # model from the stage's own kit, and the stage 10 gate_crown slot
@@ -164,9 +195,19 @@ func _verify_director() -> bool:
             for entry in after["enemies"]:
                 if str(entry["kind"]) == "captain":
                     captains += 1
-        if not _check(floors == gaps.size() + 1 and bridges == gaps.size(), "Director lost floors or bridges at stage %d" % number):
+        # Scatter rule (2026-12-29): the tail adds bridged gaps and a
+        # checkpoint lattice, so the counts are floors == bridges + 1
+        # (with at least the authored bridges) and the lattice count,
+        # not the authored-only numbers.
+        if not _check(floors == bridges + 1 and bridges >= gaps.size(), "Director lost floors or bridges at stage %d" % number):
             return false
-        if not _check(checkpoints == 1, "Director lost the checkpoint at stage %d" % number):
+        var expected_checkpoints := 1
+        var cp_z: float = SegmentBuilderScript.CHECKPOINT_Z + SegmentBuilderScript.CHECKPOINT_SPACING
+        var end_z: float = SegmentBuilderScript.STAGE_START_Z + StageLayoutsScript.target_length(number)
+        while cp_z < end_z - 30.0:
+            expected_checkpoints += 1
+            cp_z += SegmentBuilderScript.CHECKPOINT_SPACING
+        if not _check(checkpoints == expected_checkpoints, "Director lost checkpoints at stage %d" % number):
             return false
         if not _check(gate_decor == (4 if number == 10 else 3), "Director lost goal gate decor at stage %d" % number):
             return false
@@ -251,10 +292,18 @@ func _verify_streamer() -> bool:
     streamer.setup(1, 0, 1, host)
     if not _check(streamer.segment_count() == StageLayoutsScript.segment_count(1), "Streamer segment count wrong"):
         return false
-    if not _check(streamer.persistent_node_count() == 1, "Streamer floor is not persistent at stage 1"):
-        return false
     var directed: Array = EncounterDirectorScript.apply(
         StageLayoutsScript.build_segments(1, 0, 1), StageLayoutsScript.stage_seed(1, 0))
+    # Scatter rule (2026-12-29): procedural gaps split the stage 1
+    # floor into one persistent slab per gap span, so the persistent
+    # count is the directed floor count, not a hardcoded 1.
+    var expected_floors := 0
+    for segment in directed:
+        for entry in segment["platforms"]:
+            if str(entry["kind"]) == "floor":
+                expected_floors += 1
+    if not _check(streamer.persistent_node_count() == expected_floors, "Streamer floors are not persistent at stage 1"):
+        return false
     streamer.update(-10.0)
     if not _check(streamer.live_segment_indices() == [0, 1, 2], "Streamer opening window wrong: %s" % str(streamer.live_segment_indices())):
         return false

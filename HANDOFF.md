@@ -33,7 +33,8 @@
 2. A terv szintjei a lista szerint (rámpa 0,733 m); beépítés, talaj, HUD,
    „• C"; majd a lista többi modellje (Claude készíti).
 3. Telefonos próba — Levi; csak utána a többi pálya.
-4. A 3 segment-teszt CI-lépései: workflow-fájl webes committal.
+4. Ezen az ágon próbán: új stage01 parallax (Chucky).
+5. A 3 segment-teszt CI-lépései: webes commit.
 
 ## Ismert hiba
 - A régi enemy_* GLB-k (mind az 5) −Z felé néznek, az

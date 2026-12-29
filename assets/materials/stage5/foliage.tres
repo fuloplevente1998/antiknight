@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "Foliage"
+albedo_color = Color(0.4313725, 0.3294118, 0.2117647, 1)
+metallic = 0.0
+roughness = 0.74

@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "Stone"
+albedo_color = Color(0.7960784, 0.6549020, 0.4745098, 1)
+metallic = 0.0
+roughness = 0.74

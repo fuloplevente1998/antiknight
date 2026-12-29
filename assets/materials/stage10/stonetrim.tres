@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "StoneTrim"
+albedo_color = Color(1.0000000, 0.9215686, 0.7568627, 1)
+metallic = 0.0
+roughness = 0.74

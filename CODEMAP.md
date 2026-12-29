@@ -1,0 +1,54 @@
+# CODEMAP — Reverse Platformer (main, ab0b509 alapján, 2026-12-29)
+
+Csak célzott olvasáshoz. Sorok = fájlméret a mainen.
+
+## Belépés
+- `project.godot` — fő jelenet: `scenes/title.tscn`; renderer: mobile;
+  inputok: move_forward/back/left/right (WASD), jump (Space), attack (J), block (K).
+- `scenes/title.tscn` (12) + `scripts/title.gd` (117) — címképernyő, Continue/Start,
+  pályaválasztó panel, nehézségváltás; mentés: `user://reverse_platformer_progress.cfg`.
+- `scenes/main.tscn` (243) — Stage 1 jelenetváza (Ground/Player/Enemy placeholder node-ok,
+  UI, Goal, Checkpoint). `scenes/stage2..10.tscn` (egyenként 244) — ugyanez a váz
+  stage-számmal; a tényleges pályát a StageGenerator építi rá futás közben.
+
+## Játéklogika
+- `scripts/game.gd` (481) — központi Node3D: pályabetöltés/váltás (`_stage_path`,
+  `_is_stage_unlocked`, `_unlock_stage`), nehézség (`_load_difficulty`, `_apply_difficulty`),
+  HUD/státusz, checkpoint/goal/trap események, játékos- és ellenfél-jelzések bekötése.
+- `scripts/stage_generator.gd` (245) — a pályaépítő. `STAGES` konstans: 10 authored recept
+  (név, szélesség, gap-ek, színek, ellenfél-elhelyezés [típus, x, z]).
+  `build(game, number)`: padló/gap/híd építés, `_layout` (pályánkénti egyedi akadályok),
+  `_checkpoint`, `_scenery`, `_enemy`, nehézségtől függő plusz ellenfél/csapda.
+  A pálya hossza jelenleg fix ~45 m (z: −15…45) — a #9 szerinti 700–1300 m itt NINCS kész.
+- `scripts/stage_two.gd` (72) — Stage 2 speciális építőelemei (a game.gd preloadolja).
+- `scripts/player.gd` (298) — CharacterBody3D: mozgás (speed 7.2, jump 8.0), attack
+  (dmg 30, range 2.8, cd 0.38), block, HP 100, jelzések: hp_changed, died,
+  attack_performed, damage_taken; touch API: `set_touch_action`, `set_touch_axis`;
+  vizuál: `_build_character_visual` (Art-primitívekből).
+- `scripts/enemy.gd` (238) — CharacterBody3D AI: aggro 22, attack_range 1.7, cd 0.9;
+  archetípusok a `_configure_archetype`-ban: guard, scout, brute, archer, captain
+  (eltérő HP/sebesség/sebzés/páncél-logika); `take_damage`, `defeated` jelzés;
+  archer a `projectile.gd`-t (38) használja.
+- `scripts/stage_hazard.gd` (66) — Area3D csapdák fázisidőzítéssel (spikes, saw, fire).
+- `scripts/moving_platform.gd` (14) — AnimatableBody3D, travel/period exportok.
+
+## Kamera, vezérlés, megjelenés
+- `scripts/camera_rig.gd` (29) — két nézet (hátulról / oldal), `toggle_view`, C billentyű.
+- `scripts/virtual_joystick.gd` (82) — touch joystick (changed jelzés, axis).
+- `scripts/art.gd` (141) — procedurális vizuál-segéd: anyagok és primitív-alapú
+  karakter/környezet építőelemek. A végleges assetek (.glb) ide illeszkednek majd,
+  az ASSET_CONTRACT.md rögzíti a neveket/méreteket.
+
+## Tesztek és CI
+- `tests/stage_smoke.gd` (154) — 10 pálya × 3 nehézség: HP-értékek, checkpoint,
+  külső ütközők, ellenfélszám-változás nehézség szerint, joystick, pit-recovery,
+  pályaválasztó-szünet. Új mechanika → ide bővíts.
+- `tests/preview_capture.gd` (23) — CI képernyőképekhez.
+- `.github/workflows/android-build.yml` (123) — Android Debug APK (firebelley/godot-export,
+  Godot 4.7.2), aláírókulcs cache-ből; smoke + progression tesztek.
+
+## Nyitott #9-feladatok (nincs kész)
+Runtime segment builder hosszú pályákhoz, Stage 1 700–800 m blockout,
+encounter director, segment streaming, Stage 1 végleges asset-kit,
+Android telefonos teljesítménypróba. (A `godot/generator-rebuild` ágon terv és
+stage-definíciók vannak; az Unreal-ág (#7) elvetett irány.)

@@ -1,50 +1,51 @@
 # HANDOFF — Reverse Platformer állás (2026-12-29)
 
 ## Döntött
-- Név: **Reverse Platformer** (a „Reverse Mario" védjegy-kockázat miatt elvetve).
-- Motor: Godot 4.7.2 marad. Irány: issue #9 generator rebuild.
-- Irány/stílus: az EREDETI — szarvas sisakos sötét lovag a gonosz hős, meleg
-  mészkő, piros-arany zászlók, kék-arany „jók", magyar HUD. Részletek:
-  docs/archive/HANDOFF-RESZLETEK-2026-12-29.md.
-- Munkavégzés: itt Chuckynál (koordinátor + tervező + kód); grafika: Astra 6.3
-  (Levi indítja az ASTRA-PROMPT alapján). Codex Sol / Claude: tartalék.
+- Név: **Reverse Platformer**. Motor: Godot 4.7.2. Irány: issue #9.
+- Stílus: az EREDETI (sötét lovag antihős, meleg mészkő, piros-arany,
+  kék-arany „jók", magyar HUD). Előre-irány: −Z (contract); a tesztek ehhez
+  igazodnak, nem a modellek fordulnak.
 
 ## Kész
-- AGENTS.md (token-optimalizálással), CODEMAP.md (indexszel), HANDOFF rend fent
-  a mainen (5941a37), most frissítve.
-- Mockupok az eredeti irányban: mockupok/uj/ (Stage 1 side + third-person, főmenü).
-- ASSET_CONTRACT.md kész: 22 leltározott modell; fő leletek: lovag 2,3 m →
-  1,8 m-re skálázandó; ellenfelek statikusak, rig/animáció nincs; a
-  courtyard_environment 212k háromszöges monolit, darabolandó; hiányzó
-  modellek: csapdák, mozgó platform, checkpoint/cél, nyílvessző.
+- #9 kódlánc mainen: segment builder/layouts (750–1300 m), encounter
+  director, instancer, streamer; hosszú út a 2–10. pályán, Stage 1 a
+  SideStageOne úton marad. CI zöld volt (8f2a155).
+- Cél/zárófal-javítás (Codex-lelet): cél és falak a hosszú pályák valódi
+  végére (streamer stage_end_z), regressziós teszttel (7dca525).
+- Astra biome-készletek mainen (PR #12, 823799a): 10 pálya modelljei,
+  KIT_MATRIX.md.
+- **Biome-beépítés kész (2026-12-29, helyben ellenőrizve, pushra vár):**
+  - segment_instancer: BIOME_MODELS tábla (pálya + decor-típus → saját
+    készletmodell); ahol nincs készletdarab, marad a globális modell
+    vagy a placeholder. Fizika és Stage 1 változatlan.
+  - Vízesés (10. pálya): a gate_crown helyére a stage10_waterfall
+    példányosul, Water felülete közös anyagon UV-görgetést kap
+    (0→−1, 2,4 s, a streamer hajtja).
+  - enemy.gd: a riggelt ellenfél-GLB-k klipjei bekötve (idle/walk
+    mozgás, attack, hit találatra, death halálra — a szabadon engedési
+    idő a death klip hossza). A playerhez nem nyúltunk.
+  - Helyi tesztsor (Godot 4.7.2, CI-feltételekkel): mind a 9 smoke
+    zöld; a segment_runtime_smoke új biome-ellenőrzést kapott
+    (2. pálya készlet-decor + 10. pálya vízesés-anyag).
 
 ## Következő
-1. ✅ Astra Stage 1 side pass kész az `art/astra-stage1-side-pass` ágon (20 modell,
-   riggelt+animált ellenfelek is); Astra limite elfogyott (Levi, 2026-12-29),
-   folytatás nála szünetel. Merge csak Levi szavára.
-2. ✅ KÓDOLDAL KÉSZ (2026-12-29, helyben, push még nincs): a teljes #9 lánc —
-   segment_builder + stage_layouts (750–1300 m) + encounter_director
-   (a kapitány és a nehézségi extrák „pinned") + segment_instancer (a decor az
-   ASSET_CONTRACT modelljét tölti, ha van, különben placeholder) +
-   segment_streamer (±2 szegmens él, a padlók tartósak). A bekötés a PR #11
-   utáni MERGE-ELT main-verziókra újraalkalmazva: game.gd USE_LONG_STAGES
-   kapcsoló + streamer-hajtás, stage_generator.gd build_long_stage(),
-   a három smoke-teszt CI-lépései — a diff csak a bekötés, az art-ág
-   fejlesztései (SideStageOne, WorldScenery, side view) érintetlenek.
-   Stage 1 a meglévő SideStageOne úton marad (terepmagasság/szélesség
-   ütközne a szegmensadatokkal); a hosszú út a 2–10. pályán éles.
-3. Hátravan CSAK: CI-próba a push után, grafika (biome-készletek Astrától —
-   a modellek kódváltozás nélkül a helyükre esnek), Levi telefonos próbája.
+1. A biome-beépítés pushja mainre + CI-próba (Levi szavára).
+2. Játékbeli preview-képek pályánként, mockup-összevetéssel.
+3. Telefonos próba (FPS, érzet) — Levi.
+4. A 3 segment-teszt CI-lépései: workflow-fájl webes committal
+   (GitHub App nem írhat workflow-t).
 
-## Döntés — előre-irány (2026-12-29)
-A contract −Z előre iránya az irányadó (Godot-konvenció). Az art-ág régi
-knight_model_smoke tesztje +Z-t vár — az a kiugró, beépítéskor a teszet kell
-a −Z konvencióhoz igazítani, nem a modelleket forgatni.
-
-## Nyitott
-- Régi mockup-pályanevek vs main STAGES-nevek egyeztetése.
-- A 4 eredeti referencia-lap fájlként hiányzik a repóból (csak leírás van meg).
-- Guest Pass teszt eredménye (tartalék úthoz).
+## Nyitott / nem bekötött
+- Aláírás-középpontok (rotunda, szélmalom, farmház, citadella,
+  királyszobrok, trebuchet, sasfészek stb.): a szegmens-decorban nincs
+  helyadatuk — szerzői jelenet-elhelyezés kell (WorldScenery/SideStageOne
+  mintára), nem instancer-feladat.
+- Fal-rátétek (borostyán, rózsa, korlát, lánc, ketrec) és a háttér-
+  rétegek (hegyvonulat, ködös fenyves): nincs decor-pozíciójuk.
+- Hosszú pályákon a builder szerzői tartalma az első ~60 m; a farok
+  padlószinten kész, tartalommal a biome-elhelyezés tölti fel.
+- Régi mockup-pályanevek vs STAGES-nevek egyeztetése; 4 referencia-lap
+  fájlként hiányzik.
 
 ## Szabály
 Push/merge/Play csak Levi szavára. Jelentés: kész/folyamatban/hibás külön.

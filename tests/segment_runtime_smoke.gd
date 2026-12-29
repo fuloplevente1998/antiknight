@@ -25,11 +25,59 @@ func _verify() -> void:
     var streamer_ok: bool = await _verify_streamer()
     if not streamer_ok:
         return
+    var biome_ok: bool = await _verify_biome_decor()
+    if not biome_ok:
+        return
     var finish_ok: bool = await _verify_finish_line()
     if not finish_ok:
         return
-    print("PASS: encounter director key elements and density, instancer node counts, streamer window for 10 stages, finish line at the real stage end")
+    print("PASS: encounter director key elements and density, instancer node counts, streamer window for 10 stages, biome kit decor, finish line at the real stage end")
     quit(0)
+
+# Biome kits (KIT_MATRIX): stage 2 decor must instance at least one
+# model from the stage's own kit, and the stage 10 gate_crown slot
+# must instance the citadel waterfall with the shared scrolling
+# Water material bound.
+func _verify_biome_decor() -> bool:
+    var parent := Node3D.new()
+    parent.name = "BiomeDecorTestRoot"
+    root.add_child(parent)
+    var instancer2 = SegmentInstancerScript.new(null, 2)
+    var raw2: Array = StageLayoutsScript.build_segments(2)
+    var directed2: Array = EncounterDirectorScript.apply(raw2, StageLayoutsScript.stage_seed(2))
+    var kit_nodes := 0
+    for i in range(3):
+        for node in instancer2.build_segment(parent, directed2[i]):
+            if str(node.get_meta("model_path", "")).find("stage2_") >= 0:
+                kit_nodes += 1
+    if not _check(kit_nodes > 0, "Stage 2 decor uses no kit model"):
+        return false
+    var instancer10 = SegmentInstancerScript.new(null, 10)
+    var raw10: Array = StageLayoutsScript.build_segments(10)
+    var directed10: Array = EncounterDirectorScript.apply(raw10, StageLayoutsScript.stage_seed(10))
+    var crown: Dictionary = {}
+    for segment in directed10:
+        for entry in segment["decor"]:
+            if str(entry["kind"]) == "gate_crown":
+                crown = entry
+    if not _check(not crown.is_empty(), "Stage 10 has no gate_crown decor entry"):
+        return false
+    var fall = instancer10.build_entry(parent, "decor", crown, 0)
+    if not _check(fall != null and str(fall.get_meta("model_path", "")).ends_with("stage10_waterfall.glb"), "Stage 10 crown is not the waterfall model"):
+        return false
+    var water_found := false
+    for mesh_node in fall.find_children("*", "MeshInstance3D", true, false):
+        var mesh_instance := mesh_node as MeshInstance3D
+        for surface in range(mesh_instance.mesh.get_surface_count()):
+            var material := mesh_instance.get_surface_override_material(surface) as StandardMaterial3D
+            if material != null and material.resource_name == "Water":
+                SegmentInstancerScript.update_waterfall()
+                if material.uv1_offset.y <= 0.0:
+                    water_found = true
+    if not _check(water_found, "Waterfall Water surface has no scrolling shared material"):
+        return false
+    parent.queue_free()
+    return true
 
 # Regression for the finish-line bug found on 2026-12-29: on long stages
 # the goal and the invisible front wall must sit at the streamed stage

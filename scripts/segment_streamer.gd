@@ -51,6 +51,10 @@ func setup(stage_number: int, seed_value: int, difficulty: int, game: Node3D = n
 func update(player_z: float) -> void:
     if _segments.is_empty() or _instancer == null:
         return
+    if _stage_number == 10:
+        # Citadel waterfall UV scroll (KIT_MATRIX); no-op until a
+        # waterfall instance has registered the shared material.
+        SegmentInstancerScript.update_waterfall()
     var count := _segments.size()
     var center := clampi(
         int(floor((player_z - SegmentBuilderScript.STAGE_START_Z) / SegmentBuilderScript.SEGMENT_LENGTH)),

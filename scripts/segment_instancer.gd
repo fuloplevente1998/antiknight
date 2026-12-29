@@ -34,6 +34,35 @@ const MODEL_FILES := {
 }
 const MODELS_ROOT := "res://assets/models/"
 
+# Biome kits (art/KIT_MATRIX.md): stage number -> decor kind ->
+# candidate model files from that stage's own kit. Where a stage/kind
+# pair is listed here it wins over the global MODEL_FILES; where the
+# kit has no fitting piece for a decor slot, the global table and then
+# the placeholder still apply. Only side-dressing sized pieces are in
+# the cadence table: signature centerpieces (rotunda, windmill,
+# citadel, kings, trebuchet) have no segment-decor slot and stay with
+# the authored scenery layer. The stage 10 gate_crown slot is the one
+# exception: it instances the citadel waterfall (see _waterfall_node).
+const BIOME_MODELS := {
+    2: {"tower": ["stage2_urn.glb", "stage2_statue.glb", "stage2_hedge.glb"]},
+    3: {"tree": ["oak_tree.glb", "pine_tree.glb", "stage3_crag.glb"]},
+    4: {"ice_crystal": ["stage4_ice_block.glb", "kit_snow.glb", "stage4_ice_block.glb"]},
+    5: {"furnace_column": ["stage5_crucible.glb", "stage5_furnace.glb", "kit_fissures.glb"]},
+    6: {"mill_block": ["stage6_wheat.glb", "stage6_sunflowers.glb", "stage6_cart.glb"]},
+    7: {"tower": ["stage7_ossuary.glb", "stage7_candles.glb", "stage7_reliquary.glb"]},
+    8: {"tower": ["stage8_ravine.glb", "stage8_ledge.glb", "stage8_broken_span.glb"]},
+    9: {"tower": ["stage9_ruin.glb", "stage9_palisade.glb", "stage9_snag.glb"]},
+    10: {"tower": ["stage10_lion.glb", "stage10_royal_standard.glb", "castle_tower.glb"]},
+}
+
+# Citadel waterfall (KIT_MATRIX, stage 10): the Water surface texture
+# repeats vertically; scrolling UV1 offset Y from 0 to -1 over 2.4 s
+# gives the specified ~2.5 m/s fall. One shared material instance
+# keeps every waterfall in phase, as the matrix prescribes.
+const WATERFALL_FILE := "stage10_waterfall.glb"
+const WATERFALL_PERIOD := 2.4
+static var _water_material: StandardMaterial3D = null
+
 var _game: Node3D
 var _stage_number := 1
 var _stone: Material
@@ -203,16 +232,26 @@ func _checkpoint_node(entry: Dictionary) -> Area3D:
 
 
 func _decor_node(entry: Dictionary) -> Node3D:
-    var model := _model_instance(str(entry["kind"]), int(entry.get("variant", 0)))
+    var kind := str(entry["kind"])
+    if _stage_number == 10 and kind == "gate_crown":
+        var fall := _waterfall_node(entry)
+        if fall != null:
+            return fall
+    var model := _model_instance(kind, int(entry.get("variant", 0)))
     if model != null:
-        model.name = "Decor_%s" % str(entry["kind"])
+        model.name = "Decor_%s" % kind
         model.position = entry["position"]
         return model
     return _decor_placeholder(entry)
 
 
 func _model_instance(kind: String, variant: int) -> Node3D:
-    var candidates: Array = MODEL_FILES.get(kind, [])
+    var candidates: Array = []
+    var biome: Dictionary = BIOME_MODELS.get(_stage_number, {})
+    if biome.has(kind):
+        candidates = biome[kind]
+    else:
+        candidates = MODEL_FILES.get(kind, [])
     if candidates.is_empty():
         return null
     var path := MODELS_ROOT + str(candidates[variant % candidates.size()])
@@ -221,7 +260,49 @@ func _model_instance(kind: String, variant: int) -> Node3D:
     var scene := load(path) as PackedScene
     if scene == null:
         return null
-    return scene.instantiate() as Node3D
+    var node := scene.instantiate() as Node3D
+    if node != null:
+        node.set_meta("model_path", path)
+    return node
+
+
+# The stage 10 crown slot becomes the citadel waterfall: the model is
+# 6 m tall with its base at Y=0, the crown entry floats at the gate
+# lintel height, so the instance is lowered until its base reaches
+# the ground plane. Its Water surface is rebound to the one shared
+# scrolling material; the StoneTrim foam surface stays untouched.
+func _waterfall_node(entry: Dictionary) -> Node3D:
+    var path := MODELS_ROOT + WATERFALL_FILE
+    if not ResourceLoader.exists(path):
+        return null
+    var scene := load(path) as PackedScene
+    if scene == null:
+        return null
+    var node := scene.instantiate() as Node3D
+    if node == null:
+        return null
+    node.name = "Decor_gate_crown"
+    node.set_meta("model_path", path)
+    var at: Vector3 = entry["position"]
+    node.position = Vector3(at.x, 0.0, at.z)
+    for mesh_node in node.find_children("*", "MeshInstance3D", true, false):
+        var mesh_instance := mesh_node as MeshInstance3D
+        for surface in range(mesh_instance.mesh.get_surface_count()):
+            var material := mesh_instance.mesh.surface_get_material(surface) as StandardMaterial3D
+            if material != null and material.resource_name == "Water":
+                if _water_material == null:
+                    _water_material = material.duplicate() as StandardMaterial3D
+                mesh_instance.set_surface_override_material(surface, _water_material)
+    return node
+
+
+# Advances the shared waterfall scroll from absolute time, so the
+# streamer can call it every physics frame at no bookkeeping cost.
+static func update_waterfall() -> void:
+    if _water_material == null:
+        return
+    var seconds := Time.get_ticks_msec() / 1000.0
+    _water_material.uv1_offset.y = -fmod(seconds / WATERFALL_PERIOD, 1.0)
 
 
 func _decor_placeholder(entry: Dictionary) -> Node3D:

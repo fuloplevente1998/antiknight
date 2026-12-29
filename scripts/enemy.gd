@@ -26,6 +26,7 @@ var body_mesh: MeshInstance3D
 var weapon_root: Node3D
 var detail_animation: AnimationPlayer
 var detail_attack_time := 0.0
+var detail_move_clip := "run"
 
 func _ready() -> void:
     _configure_archetype()
@@ -86,7 +87,7 @@ func _physics_process(delta: float) -> void:
     if detail_animation:
         detail_attack_time = maxf(0.0, detail_attack_time - delta)
         if detail_attack_time <= 0.0:
-            var clip := "run" if Vector2(velocity.x, velocity.z).length() > 0.2 else "idle"
+            var clip := detail_move_clip if Vector2(velocity.x, velocity.z).length() > 0.2 else "idle"
             if detail_animation.current_animation != clip:
                 detail_animation.play(clip, 0.08)
         visual_root.rotation.y = -0.55 * (1.0 if cos(rotation.y) >= 0.0 else -1.0) if on_center_line else 0.0
@@ -174,7 +175,11 @@ func take_damage(amount: int, source_position := Vector3.ZERO) -> void:
         remove_from_group("enemies")
         set_physics_process(false)
         defeated.emit()
-        await get_tree().create_timer(0.16).timeout
+        var wait := 0.16
+        if detail_animation and detail_animation.has_animation("death"):
+            detail_animation.play("death", 0.05)
+            wait = detail_animation.get_animation("death").length
+        await get_tree().create_timer(wait).timeout
         queue_free()
 
 func _build_visual() -> void:
@@ -274,10 +279,26 @@ func _install_blender_visual() -> bool:
         body_mesh.material_override = base_material.duplicate() as StandardMaterial3D
     legs = [left_leg, right_leg]
     weapon_root = weapon
+    # The kit GLBs are rigged (idle/walk/attack/hit/death): drive them
+    # through the same detail_animation path as the sample guard. The
+    # skeleton owns the legs then, so the procedural leg swing stops.
+    var animation := model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+    if animation != null:
+        detail_animation = animation
+        if animation.has_animation("walk") and not animation.has_animation("run"):
+            detail_move_clip = "walk"
+        for clip in ["idle", detail_move_clip]:
+            if animation.has_animation(clip):
+                animation.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+        legs = []
+        animation.play("idle")
     return true
 
 
 func _hit_reaction(source_position: Vector3) -> void:
+    if detail_animation and detail_animation.has_animation("hit"):
+        detail_animation.play("hit", 0.04)
+        detail_attack_time = detail_animation.get_animation("hit").length
     if body_mesh:
         var mat := body_mesh.material_override as StandardMaterial3D
         if mat:

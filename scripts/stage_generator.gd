@@ -82,6 +82,43 @@ static func build(game: Node3D, number: int) -> void:
     game.set_meta("layout_id", number)
     game.set_meta("difficulty", difficulty)
 
+# Long-stage path (#9): builds stages 2-10 through the segment streamer
+# (StageLayouts -> SegmentBuilder -> EncounterDirector -> instancer)
+# instead of the fixed 60 m arc. Returns the streamer node, or null
+# when the long path does not apply, so the caller can fall back to
+# build(). Stage 1 deliberately stays on build(): its SideStageOne
+# terrain (width() == 6.0, ground_height()/end_z() taken from
+# SideStageOne) does not match the flat, recipe-width segment data,
+# so the long path would break the art-directed side stage.
+static func build_long_stage(game: Node3D, number: int, difficulty: int, seed_value: int) -> Node3D:
+    if number <= 1 or number > STAGES.size():
+        return null
+    var recipe: Dictionary = STAGES[number - 1]
+    # Delete the placeholder geometry and actors, exactly like build().
+    for node_name in ["Ground", "Platform1", "Platform2", "Enemy1", "Enemy2", "Enemy3"]:
+        var old := game.get_node_or_null(node_name)
+        if old:
+            game.remove_child(old)
+            old.queue_free()
+    # Sky/fog treatment matches the number != 1 branch of _scenery.
+    var env: Environment = game.get_node("WorldEnvironment").environment
+    var sky: ProceduralSkyMaterial = env.sky.sky_material
+    sky.sky_top_color = recipe["sky"]
+    sky.sky_horizon_color = Color(recipe["sky"]).lightened(0.2)
+    env.fog_light_color = recipe["sky"]
+    # Loaded at runtime, not preloaded: the streamer chain preloads
+    # this script (through SegmentBuilder), so a preload here would
+    # close a cyclic reference.
+    var streamer = load("res://scripts/segment_streamer.gd").new()
+    streamer.name = "SegmentStreamer"
+    game.add_child(streamer)
+    streamer.setup(number, seed_value, difficulty, game)
+    var player := game.get_node_or_null("Player")
+    streamer.update(player.global_position.z if player else -10.0)
+    game.set_meta("layout_id", number)
+    game.set_meta("difficulty", difficulty)
+    return streamer
+
 static func _layout(game: Node3D, number: int, stone: Material, trim: Material) -> void:
     match number:
         1:

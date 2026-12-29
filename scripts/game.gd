@@ -5,6 +5,14 @@ const StageTwo = preload("res://scripts/stage_two.gd")
 const StageGenerator = preload("res://scripts/stage_generator.gd")
 const SAVE_PATH := "user://reverse_platformer_progress.cfg"
 
+# #9 long-stage switch: when true, stages 2-10 are built by the segment
+# streamer (StageGenerator.build_long_stage) and only the segments
+# around the player stay instantiated. Stage 1 always keeps its
+# SideStageOne build, and any stage whose long build returns null
+# falls back to the original StageGenerator.build() unchanged.
+const USE_LONG_STAGES := true
+var segment_streamer = null
+
 @onready var player = $Player
 @onready var hp_label: Label = $UI/TopBar/HP
 @onready var status_label: Label = $UI/Status
@@ -76,7 +84,10 @@ func _ready() -> void:
     $UI.process_mode = Node.PROCESS_MODE_ALWAYS
     _load_difficulty()
     _setup_environment()
-    StageGenerator.build(self, stage_number)
+    if USE_LONG_STAGES:
+        segment_streamer = StageGenerator.build_long_stage(self, stage_number, difficulty_index, 0)
+    if segment_streamer == null:
+        StageGenerator.build(self, stage_number)
     _build_boundaries()
     _apply_difficulty()
     _style_interface()
@@ -87,6 +98,8 @@ func _ready() -> void:
         $Player/CameraPivot.set_view(true)
 
 func _physics_process(_delta: float) -> void:
+    if segment_streamer != null:
+        segment_streamer.update(player.global_position.z)
     if not ended and player.global_position.y < -6.0:
         player.global_position = checkpoint_position
         player.velocity = Vector3.ZERO

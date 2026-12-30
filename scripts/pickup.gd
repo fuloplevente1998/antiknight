@@ -1,22 +1,27 @@
 extends Area3D
 
 # Helpers lying on the course: a healing flask, a warding shield, a burning
-# blade and winged boots. One painted card serves both cameras.
+# blade and winged boots; and what is kept for good: golden lilies and journal
+# pages (keepsakes.gd lays those). One painted card serves both cameras.
 
 const ART := {
     "heal": preload("res://assets/pickups/heal.webp"),
     "shield": preload("res://assets/pickups/shield.webp"),
     "power": preload("res://assets/pickups/power.webp"),
     "haste": preload("res://assets/pickups/haste.webp"),
+    "lily": preload("res://assets/pickups/lily.webp"),
+    "page": preload("res://assets/pickups/page.webp"),
 }
 const GLOW := preload("res://assets/pickups/glow.webp")
-const TINT := {"heal": Color("#ff8a7a"), "shield": Color("#7fc4ff"), "power": Color("#ffb347"), "haste": Color("#8dffb0")}
+const TINT := {"heal": Color("#ff8a7a"), "shield": Color("#7fc4ff"), "power": Color("#ffb347"), "haste": Color("#8dffb0"), "lily": Color("#c9a2ff"), "page": Color("#ffe2a0")}
 const SIZE := 1.15
 const FLOAT := 1.25 # Chest height: walking through is enough.
 const FIRST := 24.0
 const STEP := Vector2(34.0, 46.0)
 
 var kind := "heal"
+var slot := 0 # Which lily of the stage.
+var had := false # Collected on an earlier run: only its shade is left.
 var upper := false # Lies on the upper way, taken only from up there.
 var _age := 0.0
 var _icon: Sprite3D
@@ -58,7 +63,7 @@ static func _clear_spot(course: Dictionary, z: float) -> float:
     return z
 
 func _ready() -> void:
-    add_to_group("upper_pickups" if upper else "pickups")
+    add_to_group("keepsakes" if kind in ["lily", "page"] else "upper_pickups" if upper else "pickups")
     var shape := CollisionShape3D.new()
     var ball := SphereShape3D.new()
     ball.radius = 0.8
@@ -67,6 +72,10 @@ func _ready() -> void:
     _halo = _card(GLOW, SIZE*1.9, TINT[kind], -1)
     _icon = _card(ART[kind], SIZE, Color.WHITE, 1)
     _age = fposmod(position.z, TAU)
+    if had:
+        _icon.modulate.a = 0.35
+        _halo.visible = false
+        return
     body_entered.connect(_on_body_entered)
 
 func _card(art: Texture2D, size: float, tint: Color, order: int) -> Sprite3D:
@@ -95,7 +104,7 @@ func _on_body_entered(body: Node3D) -> void:
         return # A leap from below does not reach it.
     set_deferred("monitoring", false)
     set_process(false)
-    body.grant(kind)
+    body.grant(kind, slot)
     var burst := create_tween().set_parallel()
     burst.tween_property(_icon, "position:y", 1.1, 0.4).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
     burst.tween_property(_icon, "modulate:a", 0.0, 0.25).set_delay(0.2)

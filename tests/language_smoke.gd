@@ -114,7 +114,7 @@ func _screens(tag: String) -> void:
         _read(menu, "menu %d" % level + tag)
         var slot := _box(menu.sound_button)
         _check(menu.get_viewport_rect().encloses(slot), "The sound button is off screen" + tag)
-        for other: Control in [menu._star_total, menu._play, menu._stages, menu.difficulty_button, menu.language_button, menu._title.front]:
+        for other: Control in [menu._star_total, menu._play, menu._stages, menu.journal_button, menu.difficulty_button, menu.language_button, menu._title.front]:
             _check(not slot.intersects(_box(other)), "The sound button is covered by %s" % other.name + tag)
         menu.stage_panel.visible = true
         await _frames()

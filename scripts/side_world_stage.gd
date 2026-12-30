@@ -9,6 +9,7 @@ const Pit = preload("res://scripts/side_paint.gd")
 const Paint = preload("res://scripts/side_world_paint.gd")
 const Worlds = preload("res://scripts/side_worlds.gd")
 const UpperWay = preload("res://scripts/upper_way.gd")
+const Keepsakes = preload("res://scripts/keepsakes.gd")
 const Course = preload("res://scripts/side_world_course.gd")
 const Dressing = preload("res://scripts/side_world_dressing.gd")
 const Pickup = preload("res://scripts/pickup.gd")
@@ -63,8 +64,10 @@ static func build(game: Node3D, number: int) -> void:
     for side: float in [-1.0, 1.0]:
         Scene3D.face(Paint.card(scene, "finish", Vector3(side*3.4, scene.land_at(end-2.6)-0.04, end-2.6), 4.4, side < 0.0))
     Dressing.build(game, number, course)
-    Pickup.scatter(game, course, func(z: float) -> float: return Course.height_at(course, z), end)
+    var land := func(z: float) -> float: return Course.height_at(course, z)
+    Pickup.scatter(game, course, land, end)
     UpperWay.build(game, course)
+    Keepsakes.scatter(game, course, land, end)
 
 static func _terrain(game: Node3D, segment: Array, index: int) -> void:
     var points := PackedVector3Array()

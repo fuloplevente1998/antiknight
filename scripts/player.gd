@@ -5,6 +5,7 @@ signal died
 signal attack_performed
 signal damage_taken(amount: int, blocked: bool)
 signal boon_gained(kind: String)
+signal keepsake_found(kind: String, slot: int) # A lily or a journal page.
 
 @export var move_speed: float = 7.2
 @export var acceleration: float = 24.0
@@ -66,6 +67,7 @@ var model_attack_time: float = 0.0
 var jump_buffer := 0.0
 var coyote_time := 0.0
 const Art = preload("res://scripts/art.gd")
+const Progress = preload("res://scripts/progress.gd")
 const Stride = preload("res://scripts/stride.gd")
 const Slash = preload("res://scripts/slash_arc.gd")
 const KNIGHT_MODEL = preload("res://assets/models/hero_knight.glb")
@@ -227,8 +229,11 @@ func take_damage(amount: int) -> void:
         died.emit()
 
 # A pickup touched on the course.
-func grant(kind: String) -> void:
+func grant(kind: String, slot := 0) -> void:
     if dead:
+        return
+    if kind not in BOONS:
+        keepsake_found.emit(kind, slot)
         return
     match kind:
         "heal":
@@ -310,6 +315,10 @@ func _build_character_visual() -> void:
     body_mesh = model.find_child("KnightRuntime", true, false) as MeshInstance3D
     if body_mesh and body_mesh.mesh.get_surface_count() > 0:
         body_mesh.material_override = body_mesh.mesh.surface_get_material(0).duplicate()
+        # The golden lilies earn him new capes: the same picture, dyed (tools/build_capes.gd).
+        var cape := Progress.cape()
+        if cape > 0:
+            body_mesh.material_override.albedo_texture = load("res://assets/models/hero_cape_%d.png" % cape)
     var skeleton := model.find_child("Skeleton3D", true, false) as Skeleton3D
     if skeleton:
         _attach_model_item(skeleton, "hand.R", KNIGHT_SWORD, false)

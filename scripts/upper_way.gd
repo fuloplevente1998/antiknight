@@ -159,9 +159,14 @@ func _loot(seed_value: int) -> void:
         item.kind = kinds.pop_at(rng.randi_range(0, kinds.size()-1))
         item.upper = true
         item.name = "UpperPickup%d" % roundi(z)
-        item.position = Vector3(0.0 if side else TERRACE_X, part[2]+Pickup.FLOAT, z)
-        add_child(item)
-        loot.append(item)
+        item.position = Vector3(0, part[2]+Pickup.FLOAT, z)
+        add_item(item)
+
+# Everything lying up here moves with the platforms when the view changes.
+func add_item(item: Area3D) -> void:
+    item.position.x = 0.0 if side else TERRACE_X
+    add_child(item)
+    loot.append(item)
 
 # Side view only: everything stands behind the route, so the hero below stays
 # in front of it.

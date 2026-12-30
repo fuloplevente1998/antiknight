@@ -20,6 +20,9 @@ const GUARD_SHARE := [70, 80, 90] # Percent of a stage's foes, for the second st
 const HEALTH_SHARE := [50, 70, 90] # Percent of health left at the goal.
 const PAR_SPEED := [1.44, 2.0, 2.55] # Par is the course length at this speed, m/s.
 
+const LILIES := 5 # On a stage, on hard; the easier levels have the first 3 or 4.
+const CAPE_AT := [10, 20] # Lilies for the black cape and for the one hemmed in gold.
+
 # Set while the self test plays: these keys replace the saved ones and nothing
 # is written, so a test round never touches the player's own progress.
 static var visit := {}
@@ -55,6 +58,49 @@ static func total_stars() -> int:
     for mask: int in read()["stars"]:
         total += star_count(mask)
     return total
+
+static func lily_count(level: int) -> int:
+    return LILIES - 2 + level
+
+static func total_lilies() -> int:
+    var total := 0
+    for mask: int in read()["lilies"]:
+        total += _ones(mask)
+    return total
+
+# 0 is the cape he set out in; it follows from the lilies, so it is not saved.
+static func cape() -> int:
+    var lilies := total_lilies()
+    return CAPE_AT.filter(func(needed): return lilies >= needed).size()
+
+static func pages() -> Array:
+    return read()["pages"]
+
+# Saved the moment it is picked up: a fall later on does not take it back.
+static func keep(number: int, kind: String, slot: int) -> bool:
+    var file := _open()
+    var state := _parse(file)
+    if kind == "page":
+        if number not in state["pages"]:
+            state["pages"].append(number)
+            state["pages"].sort()
+        file.set_value(SECTION, "pages", state["pages"])
+    else:
+        state["lilies"][number - 1] |= 1 << slot
+        file.set_value(SECTION, "lilies", state["lilies"])
+    return _store(file)
+
+# What a stage's summary says about them.
+static func keepsakes(number: int, level: int) -> Dictionary:
+    var state := read()
+    var there := lily_count(level)
+    return {"lilies": _ones(state["lilies"][number - 1] & ((1 << there) - 1)), "lily_total": there, "page": number in state["pages"]}
+
+static func _ones(mask: int) -> int:
+    var count := 0
+    for bit in range(LILIES):
+        count += (mask >> bit) & 1
+    return count
 
 # Opens a stage on the chosen difficulty and on every easier one.
 static func unlock(number: int) -> bool:
@@ -174,13 +220,20 @@ static func _parse(file: ConfigFile) -> Dictionary:
         "side_view": not (file.get_value(SECTION, "side_view", true) is bool) or file.get_value(SECTION, "side_view", true),
         "sound": not (file.get_value(SECTION, "sound", true) is bool) or file.get_value(SECTION, "sound", true),
         "stars": [], "star3_time": [], "star3_flawless": [], "best_times": [],
+        "lilies": [], "pages": [],
     }
     var furthest := clampi(int(_number(file.get_value(SECTION, "unlocked_stage", 1), 1)), 1, STAGES)
     var masks = file.get_value(SECTION, "stars", [])
     var quick = file.get_value(SECTION, "star3_time", [])
     var unhurt = file.get_value(SECTION, "star3_flawless", [])
     var times = file.get_value(SECTION, "best_times", [])
+    var lilies = file.get_value(SECTION, "lilies", [])
+    var found = file.get_value(SECTION, "pages", [])
     for index in range(STAGES):
+        var flowers = _item(lilies, index)
+        state["lilies"].append(flowers & ((1 << LILIES) - 1) if flowers is int else 0)
+        if found is Array and found.any(func(page): return page is int and page == index + 1):
+            state["pages"].append(index + 1)
         var mask = _item(masks, index)
         mask = mask & 7 if mask is int else 0
         # Saves from before the stars: an unlocked stage proves the one before it.

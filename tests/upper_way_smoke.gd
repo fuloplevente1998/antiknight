@@ -5,6 +5,7 @@ extends SceneTree
 const Course = preload("res://scripts/side_course.gd")
 const Ground = preload("res://scripts/side_world_course.gd")
 const SideStageOne = preload("res://scripts/side_stage_one.gd")
+const FLAG_TO_STEPS := 30.0
 
 var stage: Node3D
 var player: CharacterBody3D
@@ -37,17 +38,26 @@ func _verify() -> void:
     print("UPPER_WAY_SMOKE_OK: 1000 courses on each difficulty, a way up within %.0f m of every flag, three upper routes walked, one-way, harmless falls, both views, archers and helpers" % far)
     quit(0)
 
+# Blocks and traps of stages 2-10 are written down in the way of stage one.
+func _compose(number: int, seed_value: int, level: int) -> Dictionary:
+    if number == 1:
+        return Course.compose(seed_value, level)
+    var course: Dictionary = Ground.compose(number, seed_value, level)
+    course["blocks"] = course["blocks"].map(func(block): return ["block", block[1], block[0]])
+    course["spikes"] = course["traps"].map(func(trap): return trap[1])
+    return course
+
 # Returns the longest way from a flag to the next steps up, or -1 on failure.
-func _rules(level: int) -> float:
+func _rules(level: int, number := 1, seeds := 1000) -> float:
     var width: float = [3.0,2.4,1.8][level]
     var hole_most: float = [1.5,2.2,3.0][level]
     var holes := 0
     var metres := 0.0
     var farthest := 0.0
-    for seed_value in range(1000):
-        var course: Dictionary = Course.compose(seed_value, level)
-        var tag := " (seed %d, level %d)" % [seed_value, level]
-        if seed_value % 20 == 0 and not _check(str(course["upper"]) == str(Course.compose(seed_value, level)["upper"]), "Same seed, different upper way"+tag): return -1.0
+    for seed_value in range(seeds):
+        var course: Dictionary = _compose(number, seed_value, level)
+        var tag := " (stage %d, seed %d, level %d)" % [number, seed_value, level]
+        if seed_value % 20 == 0 and not _check(str(course["upper"]) == str(_compose(number, seed_value, level)["upper"]), "Same seed, different upper way"+tag): return -1.0
         var upper: Array = course["upper"]
         var flags: Array = course["checkpoints"]
         var starts := []
@@ -105,8 +115,8 @@ func _rules(level: int) -> float:
         if not _check(archers.size() == [0,1,2][level], "Wrong number of upper archers: %d" % archers.size()+tag): return -1.0
         for z: float in archers:
             if not _check(upper.any(func(part): return part[3] == "tower" and z > part[0]+0.5 and z < part[1]-0.5), "Archer without a tower"+tag): return -1.0
-    print("level %d: %.1f holes per course, %.0f m of platforms, steps within %.0f m of a flag" % [level, holes/1000.0, metres/1000.0, farthest])
-    if not _check(farthest <= 30.0, "A way up is too far from its flag"): return -1.0
+    print("stage %d, level %d: %.1f holes per course, %.0f m of platforms, steps within %.0f m of a flag" % [number, level, float(holes)/seeds, metres/seeds, farthest])
+    if not _check(farthest <= FLAG_TO_STEPS, "A way up is too far from its flag"): return -1.0
     return farthest
 
 func _open(seed_value: int, level: int) -> void:

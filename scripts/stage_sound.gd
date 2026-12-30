@@ -38,6 +38,7 @@ func _ready() -> void:
     _airborne = not player.is_on_floor()
     player.attack_performed.connect(func(): Sound.play("swing", -3.0))
     player.damage_taken.connect(_on_player_damage)
+    player.keepsake_found.connect(func(_kind: String, _slot: int): Sound.play("star", -3.0))
     player.boon_gained.connect(func(kind: String): Sound.play(kind if kind in Sound.EFFECTS else "star", -3.0))
     var lava := bool(game.on_side_course()) and StageGenerator.SideWorldStage.is_lava(game.stage_number)
     for area: Area3D in get_tree().get_nodes_in_group("side_liquid"):

@@ -88,6 +88,9 @@ Mint a klasszikus Mario-pályákon: **felül vagy alul** lehet végigmenni.
   (kilátás, liliom, távoli kapcsoló), de a továbbhaladás az alsó útra
   visszavezetve történik (Levi döntése, 2026-12-30).
 
+- **Kamera** (Levi döntése): az a szint van középen, amelyiken a hős jár, a
+  másik kicsúszik; csak minimális eltérés jelzi, hogy nem a fő úton vagyunk.
+
 ### 3.2 Nehézségi skálázás
 
 | Paraméter | KÖNNYŰ | NORMÁL | NEHÉZ |
@@ -278,6 +281,7 @@ Pályánkénti tartalomlista (minden pályára egyformán):
 | 4 | Nézetváltás-titkok + gimmickek pályánként | nagy |
 | 5 | Képességek (dupla ugrás, dash, pajzstörés) + kapitány-fázisok és -taktikák | közepes |
 | 6 | Kombó/pontszám + napi kihívás | kicsi–közepes |
+| Később | Mentés a telefon tárhelyére, a mentésben dátum és idő (Levi kérése, 2026-12-30; felhő egyelőre nem). Az állás már most is magától mentődik (`progress.gd`), időbélyeg még nincs benne | kicsi |
 
 Minden fázis végén: QA/debug APK telefonos próbára, csak utána jön
 a következő fázis. Push/merge/Play a szokásos rend szerint, Levi szavára.

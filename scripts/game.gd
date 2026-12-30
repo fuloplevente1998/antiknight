@@ -7,6 +7,7 @@ const Daylight = preload("res://scripts/side_world_light.gd")
 const SUN_COLOR := Color(1.0, 0.88, 0.73)
 const AMBIENT_COLOR := Color(0.85, 0.88, 0.93)
 const Progress = preload("res://scripts/progress.gd")
+const Journal = preload("res://scripts/journal.gd")
 const PictureQuality = preload("res://scripts/picture_quality.gd")
 const WarmUp = preload("res://scripts/warm_up.gd")
 const FrameMeter = preload("res://scripts/frame_meter.gd")
@@ -57,6 +58,7 @@ var difficulty_index := 1
 var checkpoint_position := Vector3(0, 1.1, -10)
 var side_view := false
 var warmed := {} # Views already prepared by warm_up.gd.
+var new_cape := 0 # Earned on this run, for the summary.
 var upper_way: Node3D # Second route (upper_way.gd).
 
 func set_side_view(enabled: bool) -> void:
@@ -217,6 +219,7 @@ func _connect_gameplay() -> void:
     player.attack_performed.connect(_on_player_attack)
     player.damage_taken.connect(_on_player_damage)
     player.boon_gained.connect(_on_boon_gained)
+    player.keepsake_found.connect(_on_keepsake_found)
     goal.body_entered.connect(_on_goal_body_entered)
     restart_button.pressed.connect(_restart)
     restart_button.gui_input.connect(_on_restart_gui_input)
@@ -490,6 +493,20 @@ func _on_boon_gained(kind: String) -> void:
         "haste": tr("SZÁRNYAS CSIZMA: GYORSABB JÁRÁS"),
     }[kind], 1.1)
 
+func _on_keepsake_found(kind: String, slot: int) -> void:
+    var cape := Progress.cape()
+    if not Progress.keep(stage_number, kind, slot):
+        push_error("Unable to save a keepsake")
+    if kind == "page":
+        _pulse_status(tr("NAPLÓOLDAL: %s") % Journal.title(stage_number), 1.6)
+        return
+    var found := Progress.keepsakes(stage_number, difficulty_index)
+    if Progress.cape() > cape:
+        new_cape = Progress.cape()
+        _pulse_status(tr("ÚJ KÖPENY A KÖVETKEZŐ PÁLYÁTÓL!"), 1.6)
+    else:
+        _pulse_status(tr("ARANY LILIOM: %d / %d") % [found["lilies"], found["lily_total"]], 1.1)
+
 func _on_player_damage(amount: int, blocked: bool) -> void:
     if vignette:
         vignette.color = Color(0.1, 0.35, 0.8, 0.22) if blocked else Color(0.6, 0.0, 0.0, 0.28)
@@ -534,6 +551,8 @@ func _on_goal_body_entered(body: Node) -> void:
     else:
         message = tr("A KAPITÁNY LEGYŐZVE — A HERCEGNŐ VÁRA A TIÉD!")
         _finish_game(message)
+    run.merge(Progress.keepsakes(stage_number, difficulty_index))
+    run["new_cape"] = new_cape
     _show_result(message, run)
 
 func _stage_path(number: int) -> String:

@@ -6,6 +6,8 @@ const Progress = preload("res://scripts/progress.gd")
 const Sound = preload("res://scripts/sound.gd")
 const STAR := preload("res://assets/ui/hud/icon_star.png")
 const STAR_EMPTY := preload("res://assets/ui/hud/icon_star_empty.png")
+const CLOCK := preload("res://assets/ui/hud/icon_clock.png")
+const UNHURT := preload("res://assets/ui/hud/icon_unhurt.png")
 const WIDE := 880.0
 const NARROW := 640.0
 const STAR_SIZE := 112.0
@@ -43,6 +45,9 @@ func setup(heading: String, stage_name: String, run: Dictionary) -> void:
     if result.get("opened", -1) > 0:
         _name.text = [tr("ÚJ NEHÉZSÉG NYÍLT: NORMÁL"), tr("ÚJ NEHÉZSÉG NYÍLT: NEHÉZ")][result["opened"] - 1]
         UiKit.style_label(_name, 24, MET)
+    elif result.get("new_cape", 0) > 0:
+        _name.text = [tr("ÚJ KÖPENY: FEKETE"), tr("ÚJ KÖPENY: ARANY SZEGÉLYŰ")][result["new_cape"] - 1]
+        UiKit.style_label(_name, 24, MET)
     var goals := [tr("PÁLYA TELJESÍTVE"), tr("AZ ŐRÖK %d%%-A") % Progress.GUARD_SHARE[result["level"]], tr("IDŐ ÉS ÉLETERŐ")]
     for index in range(3):
         var earned: bool = result["stars"] & (1 << index) != 0
@@ -58,8 +63,11 @@ func setup(heading: String, stage_name: String, run: Dictionary) -> void:
     _row("Par", tr("IDŐCÉL"), clock(result["par"]))
     _row("Best", tr("LEGJOBB IDŐ"), clock(result["best"]))
     _row("Guards", tr("ŐRÖK"), "%d / %d" % [result["defeated"], result["total"]])
-    _chip("TimeGoal", tr("IDŐCÉL"), result["time_done"])
-    _chip("FlawlessGoal", tr("LEGALÁBB %d%% ÉLET") % Progress.HEALTH_SHARE[result["level"]], result["flawless_done"])
+    if result.has("lilies"):
+        var count := "%d / %d" % [result["lilies"], result["lily_total"]]
+        _row("Lilies", tr("ARANY LILIOM"), tr("NAPLÓOLDAL   •   %s") % count if result["page"] else count)
+    _chip("TimeGoal", CLOCK, tr("IDŐCÉL"), result["time_done"])
+    _chip("FlawlessGoal", UNHURT, tr("LEGALÁBB %d%% ÉLET") % Progress.HEALTH_SHARE[result["level"]], result["flawless_done"])
 
 # The newly won stars pop in; nothing here takes a touch from the buttons.
 func _ready() -> void:
@@ -122,7 +130,7 @@ func _row(node_name: String, caption: String, value: String) -> void:
     right.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     _rows.append([left, right])
 
-func _chip(node_name: String, caption: String, met: bool) -> void:
+func _chip(node_name: String, icon: Texture2D, caption: String, met: bool) -> void:
     var chip := Panel.new()
     chip.name = node_name
     chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -130,4 +138,9 @@ func _chip(node_name: String, caption: String, met: bool) -> void:
     panel.add_child(chip)
     var label := _label("Text", (tr("%s: MEGVAN") if met else tr("%s: HIÁNYZIK")) % caption, 19, MET if met else MISSING, UiKit.STRONG, chip)
     label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    label.offset_left = 44
+    var picture := UiKit.image_rect(icon)
+    picture.position = Vector2(12, 6)
+    picture.size = Vector2(36, 36)
+    chip.add_child(picture)
     _chips.append(chip)

@@ -1,6 +1,7 @@
 extends Control
 
 const Progress = preload("res://scripts/progress.gd")
+const Journal = preload("res://scripts/journal.gd")
 const Sound = preload("res://scripts/sound.gd")
 const FrameMeter = preload("res://scripts/frame_meter.gd")
 const SelfTest = preload("res://scripts/self_test.gd")
@@ -17,6 +18,8 @@ var _heading: Label
 var _title: UiKit.GoldTitle
 var _play: Button
 var _stages: Button
+var journal_button: Button
+var journal: Journal # Only while it is open.
 var _studio: Label
 var _star_total: PanelContainer
 var _peek := false # The locked difficulty is being shown on its button.
@@ -67,6 +70,10 @@ func _build_menu() -> void:
     _stages = _button(_open_stages)
     UiKit.style_button(_stages)
     UiKit.set_content(_stages, preload("res://assets/ui/hud/hud_terkep.png"), tr("PÁLYÁK"), 30, 20)
+    journal_button = _button(_open_journal)
+    journal_button.name = "Journal"
+    UiKit.style_button(journal_button)
+    UiKit.set_content(journal_button, preload("res://assets/ui/hud/icon_page.png"), tr("NAPLÓ"), 34, 20)
     difficulty_button = _button(_cycle_difficulty)
     UiKit.style_button(difficulty_button, 17)
     difficulty_button.text = _difficulty_text()
@@ -165,11 +172,14 @@ func _arrange() -> void:
     _heading.size = Vector2(600, 30)
     _title.arrange(Rect2(title_center - title_width * 0.5, safe.position.y + 32, title_width, title_size * 1.25), title_size)
     var bottom := safe.end.y - 44.0
-    _stages.position = Vector2(right - column, bottom - 62)
+    var row := bottom - 62 - 14 - 62
+    _stages.position = Vector2(right - column, row)
     _stages.size = Vector2(column * 0.5 - 10, 62)
-    difficulty_button.position = Vector2(right - column * 0.5 + 10, bottom - 62)
-    difficulty_button.size = Vector2(column * 0.5 - 10, 62)
-    _play.position = Vector2(right - column, bottom - 62 - 18 - 80)
+    journal_button.position = Vector2(right - column * 0.5 + 10, row)
+    journal_button.size = _stages.size
+    difficulty_button.position = Vector2(right - column, bottom - 62)
+    difficulty_button.size = Vector2(column, 62)
+    _play.position = Vector2(right - column, row - 16 - 80)
     _play.size = Vector2(column, 80)
     _studio.position = Vector2(safe.position.x + 36, safe.end.y - 44)
 
@@ -192,11 +202,14 @@ func _arrange_upright(safe: Rect2) -> void:
     _heading.size = Vector2(600, 30)
     _title.arrange(Rect2(safe.position.x, safe.position.y+80, safe.size.x, title_size*1.25), title_size)
     var bottom := safe.end.y-96.0
-    _stages.position = Vector2(center-column*0.5, bottom-70)
+    var row := bottom-70-16-70
+    _stages.position = Vector2(center-column*0.5, row)
     _stages.size = Vector2(column*0.5-10, 70)
-    difficulty_button.position = Vector2(center+10, bottom-70)
-    difficulty_button.size = Vector2(column*0.5-10, 70)
-    _play.position = Vector2(center-column*0.5, bottom-70-20-92)
+    journal_button.position = Vector2(center+10, row)
+    journal_button.size = _stages.size
+    difficulty_button.position = Vector2(center-column*0.5, bottom-70)
+    difficulty_button.size = Vector2(column, 70)
+    _play.position = Vector2(center-column*0.5, row-20-92)
     _play.size = Vector2(column, 92)
     _studio.position = Vector2(center-_studio.get_minimum_size().x*0.5, safe.end.y-56)
 
@@ -260,6 +273,17 @@ func _switch_language() -> void:
 
 func _open_stages() -> void:
     stage_panel.visible = true
+
+func _open_journal() -> void:
+    journal = Journal.new()
+    journal.name = "JournalPanel"
+    add_child(journal)
+    journal.setup()
+    journal.back_pressed.connect(_close_journal)
+
+func _close_journal() -> void:
+    journal.queue_free()
+    journal = null
 
 func _start() -> void:
     _open_stage(unlocked_stage)

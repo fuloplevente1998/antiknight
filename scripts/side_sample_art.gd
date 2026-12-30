@@ -4,6 +4,7 @@ extends RefCounted
 # nothing adds collision.
 const Paint = preload("res://scripts/side_paint.gd")
 const Course = preload("res://scripts/side_course.gd")
+const WorldCourse = preload("res://scripts/side_world_course.gd")
 const END := Course.END_Z
 # Every standing picture: height and width in metres. Trees grow further back;
 # all others need level ground of their own width.
@@ -47,6 +48,18 @@ static func build(game: Node3D, course: Dictionary) -> void:
 # Lettered, armed or lit-from-one-side pictures keep their painted direction.
 static func _mirror(id: String, rng: RandomNumberGenerator) -> bool:
     return id in MIRRORED and rng.randf() < 0.5
+
+# The same mix of pictures for the 3D view, as [picture, z]; `sizes` holds
+# height, width and kind like the data of the other worlds.
+static func standing(course: Dictionary, rng: RandomNumberGenerator) -> Array:
+    var ground := func(z: float) -> float: return WorldCourse.height_at(course, z)
+    return _props(course, ground, rng).map(func(item): return [item[0], item[1]])
+
+static func sizes() -> Dictionary:
+    var props := {}
+    for id: String in PICTURES:
+        props[id] = [PICTURES[id].x, PICTURES[id].y, "tall" if id in TREES else "low"]
+    return props
 
 static func _props(course: Dictionary, ground: Callable, rng: RandomNumberGenerator) -> Array:
     var props := []
@@ -127,7 +140,7 @@ static func _fits(id: String, z: float, course: Dictionary, ground: Callable, pr
         for block: Array in course["blocks"]:
             if absf(z-block[2]) < 1.3+maxf(0.9, PICTURES[id].y*0.5):
                 return false
-        for flag: float in course["checkpoints"]+[END-2.6, END-5.0]:
+        for flag: float in course["checkpoints"]+[END-2.6]:
             if absf(z-flag) < 1.1+maxf(0.8, PICTURES[id].y*0.5):
                 return false
     # Never crowded, and never the same picture twice in a row.

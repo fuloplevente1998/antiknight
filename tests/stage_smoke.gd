@@ -1,5 +1,7 @@
 extends SceneTree
 
+const NAMES := ["VÁRUDVAR","A KIRÁLYI KERTEK","SAS-SZIRT","DERMEDT BÁSTYA","VASKOHÓ","SZÉLMALOM-VÖLGY","AZ ELFELEDETT KATAKOMBÁK","ÁRNYÉKSZURDOK","FEKETEERDŐ ERŐDJE","A KORONA CITADELLÁJA"]
+
 func _initialize() -> void:
     call_deferred("_verify")
 
@@ -64,7 +66,9 @@ func _verify() -> void:
                 if not _check(paused and not stage.player.can_process(), "Level selector does not pause gameplay"):
                     return
                 stage._close_stage_panel()
-            if not _check(stage.player.hp == [120,100,80][difficulty], "Difficulty health is wrong"):
+            if not _check(stage.player.hp == [170,140,100][difficulty], "Difficulty health is wrong"):
+                return
+            if not _check(stage.objective_label.text.begins_with("%d. PÁLYA: %s – " % [number,NAMES[number-1]]) and stage.StageGenerator.title(number)==NAMES[number-1], "Stage name is not the one on the mockup: "+stage.objective_label.text):
                 return
             if not _check(stage.get_node_or_null("Checkpoint") != null, "Checkpoint missing"):
                 return
@@ -91,7 +95,7 @@ func _verify() -> void:
             if number == 2 and difficulty == 1:
                 stage.player.global_position = Vector3(0,-8,15)
                 stage._physics_process(0.016)
-                if not _check(stage.player.hp == 75 and stage.player.global_position.y > 0, "Pit recovery failed"):
+                if not _check(stage.player.hp == 115 and stage.player.global_position.y > 0, "Pit recovery failed"):
                     return
             if number == 10:
                 stage._on_goal_body_entered(stage.player)
@@ -122,6 +126,7 @@ func _verify_combat() -> bool:
     var shooter: Node = get_nodes_in_group("enemies")[0]
     for blocked in [false, true]:
         stage.player.blocking = blocked
+        stage.player.grace = 0.0
         var before: int = stage.player.hp
         var shot = load("res://scripts/projectile.gd").new()
         shot.owner_rid = shooter.get_rid()
@@ -140,6 +145,7 @@ func _verify_combat() -> bool:
     trap.period = 100.0
     trap.position = stage.player.position - Vector3(0,0.6,0)
     stage.add_child(trap)
+    stage.player.grace = 0.0
     var before_trap: int = stage.player.hp
     for frame in range(3):
         await physics_frame

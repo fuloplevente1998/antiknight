@@ -4,21 +4,43 @@ signal hp_changed(value: int)
 signal died
 signal attack_performed
 signal damage_taken(amount: int, blocked: bool)
+signal boon_gained(kind: String)
 
 @export var move_speed: float = 7.2
 @export var acceleration: float = 24.0
 @export var jump_velocity: float = 8.0
 @export var max_hp: int = 100
 @export var attack_damage: int = 30
-@export var attack_range: float = 2.8
+@export var attack_range: float = 3.7
 @export var attack_cooldown: float = 0.38
 
 # The side view shows a narrow slice of the course, so the same hero runs
-# slower there and jumps shorter and snappier: 2.1 m high, 6 m far.
-const SIDE_SPEED := 5.4
+# slower there and jumps shorter and snappier: 2.1 m high, 4.7 m far
+# (the widest gap without a ferry is 4 m).
+# The 3D view of these courses shares the jump and runs a touch faster.
+const SIDE_SPEED := 4.2
+const COURSE_SPEED := 4.5
+const LEAP_CARRY := 1.2 # A leap carries further than the calm walk, for the 4 m gaps.
 const SIDE_JUMP := 7.55
 const SIDE_GRAVITY := 13.5
+# After a hit the hero cannot be hurt for a moment, so a crowd never
+# finishes him in one breath.
+const GRACE := 0.75
+const STRIKE_SPREAD := 0.35 # Everybody inside this frontal cone is struck.
+# What the pickups give: seconds they last (hits for the shield).
+const AURA := preload("res://assets/pickups/glow.webp")
+const BOONS := {"heal": 40, "shield": 3, "power": 12.0, "haste": 10.0}
+const POWER_FACTOR := 2.0
+const HASTE_FACTOR := 1.25
 var surface_acceleration := 1.0
+var grace := 0.0
+var shield_hits := 0
+var power_time := 0.0
+var haste_time := 0.0
+var aura: Sprite3D
+var stride: SkeletonModifier3D
+var sword: Node3D
+var dust: CPUParticles3D
 var hp: int = 100
 var blocking: bool = false
 var attack_ready: bool = true
@@ -44,6 +66,8 @@ var model_attack_time: float = 0.0
 var jump_buffer := 0.0
 var coyote_time := 0.0
 const Art = preload("res://scripts/art.gd")
+const Stride = preload("res://scripts/stride.gd")
+const Slash = preload("res://scripts/slash_arc.gd")
 const KNIGHT_MODEL = preload("res://assets/models/knight_study.glb")
 const KNIGHT_SWORD = preload("res://assets/models/broadsword_study.glb")
 const KNIGHT_SHIELD = preload("res://assets/models/kite_shield_study.glb")
@@ -58,17 +82,22 @@ func _physics_process(delta: float) -> void:
     if dead:
         return
 
+    grace = maxf(0.0, grace-delta)
+    power_time = maxf(0.0, power_time-delta)
+    haste_time = maxf(0.0, haste_time-delta)
+    _show_aura()
     var on_center_line: bool = bool(camera_pivot.get("side_view"))
+    var on_course: bool = on_center_line or _on_course()
     if not is_on_floor():
-        velocity += (Vector3.DOWN * SIDE_GRAVITY if on_center_line else get_gravity()) * delta
+        velocity += (Vector3.DOWN * SIDE_GRAVITY if on_course else get_gravity()) * delta
 
     var wants_jump: bool = Input.is_action_just_pressed("jump") or touch_jump
-    var platformer := on_center_line
+    var platformer := on_course
     if platformer:
         coyote_time = 0.10 if is_on_floor() else maxf(0.0,coyote_time-delta)
         jump_buffer = 0.12 if wants_jump else maxf(0.0,jump_buffer-delta)
     if (platformer and jump_buffer>0.0 and coyote_time>0.0) or (not platformer and wants_jump and is_on_floor()):
-        velocity.y = SIDE_JUMP if on_center_line else jump_velocity
+        velocity.y = SIDE_JUMP if on_course else jump_velocity
         jump_buffer = 0.0
         coyote_time = 0.0
         _jump_squash()
@@ -95,8 +124,12 @@ func _physics_process(delta: float) -> void:
         var direction := (basis_y * Vector3(-input_vec.x, 0.0, input_vec.y)).normalized()
         if camera_pivot.get("side_view"):
             direction = Vector3(0.0, 0.0, input_vec.x).normalized()
-        var speed := SIDE_SPEED if on_center_line else move_speed
+        var speed := SIDE_SPEED if on_center_line else (COURSE_SPEED if on_course else move_speed)
         speed *= input_vec.length()
+        if on_course and not is_on_floor():
+            speed *= LEAP_CARRY # Winged boots do not add to it: the landing spots are short.
+        elif haste_time > 0.0:
+            speed *= HASTE_FACTOR
         if blocking:
             speed *= 0.48
         velocity.x = move_toward(velocity.x, direction.x * speed, acceleration * surface_acceleration * delta)
@@ -137,6 +170,7 @@ func attack() -> void:
     var forward := global_transform.basis.z.normalized()
     var best_enemy: Node3D = null
     var best_score: float = -2.0
+    var struck: Array[Node3D] = []
     for enemy_node in get_tree().get_nodes_in_group("enemies"):
         var enemy := enemy_node as Node3D
         if enemy == null or not is_instance_valid(enemy):
@@ -148,25 +182,40 @@ func attack() -> void:
             if score > -0.15 and score > best_score:
                 best_score = score
                 best_enemy = enemy
-
-    if best_enemy and best_enemy.has_method("take_damage"):
-        best_enemy.call("take_damage", attack_damage, global_position)
+            if score > STRIKE_SPREAD and absf(offset.y) < 2.4:
+                struck.append(enemy)
+    if best_enemy and not best_enemy in struck:
+        struck.append(best_enemy)
+    if best_enemy:
         var target_dir := best_enemy.global_position - global_position
         target_dir.y = 0.0
         if target_dir.length() > 0.01:
             rotation.y = atan2(target_dir.x, target_dir.z)
+            # Step into the blow, but never past the opponent.
+            if is_on_floor() and target_dir.length() > 1.8:
+                velocity += target_dir.normalized()*3.5
+    for enemy in struck:
+        if enemy.has_method("take_damage"):
+            enemy.call("take_damage", roundi(attack_damage*(POWER_FACTOR if power_time > 0.0 else 1.0)), global_position)
 
     await get_tree().create_timer(attack_cooldown).timeout
     attack_ready = true
 
 func take_damage(amount: int) -> void:
-    if dead:
+    if dead or grace > 0.0:
+        return
+    if shield_hits > 0 and not blocking:
+        shield_hits -= 1
+        grace = GRACE
+        damage_taken.emit(0, true)
+        _damage_flash(true)
         return
     var actual := amount
     var was_blocked := blocking
     if blocking:
         actual = maxi(1, int(ceil(float(amount) * 0.28)))
     hp = maxi(0, hp - actual)
+    grace = GRACE
     hp_changed.emit(hp)
     damage_taken.emit(actual, was_blocked)
     _damage_flash(was_blocked)
@@ -174,6 +223,42 @@ func take_damage(amount: int) -> void:
         dead = true
         velocity = Vector3.ZERO
         died.emit()
+
+# A pickup touched on the course.
+func grant(kind: String) -> void:
+    if dead:
+        return
+    match kind:
+        "heal":
+            hp = mini(max_hp, hp+int(BOONS["heal"]))
+            hp_changed.emit(hp)
+        "shield":
+            shield_hits = int(BOONS["shield"])
+        "power":
+            power_time = BOONS["power"]
+        "haste":
+            haste_time = BOONS["haste"]
+    boon_gained.emit(kind)
+
+# A soft ring around the hero while a helper lasts: blue ward or hot blade.
+func _show_aura() -> void:
+    if aura == null:
+        aura = Sprite3D.new()
+        aura.texture = AURA
+        aura.pixel_size = 2.7/AURA.get_height()
+        aura.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+        aura.position.y = 0.1
+        aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        add_child(aura)
+    var left := 1.0 if shield_hits > 0 else maxf(power_time, haste_time)
+    aura.visible = left > 0.0
+    if aura.visible:
+        aura.modulate = Color("#7fc4ff") if shield_hits > 0 else (Color("#ffb347") if power_time > 0.0 else Color("#8dffb0"))
+        # Blinks through its last two seconds.
+        aura.modulate.a = 0.5 if left > 2.0 or shield_hits > 0 else 0.5*absf(sin(left*7.0))
+
+func _on_course() -> bool:
+    return get_parent().has_method("on_side_course") and get_parent().on_side_course()
 
 func set_touch_action(action: StringName, pressed: bool) -> void:
     match action:
@@ -232,6 +317,8 @@ func _build_character_visual() -> void:
             if model_animation.has_animation(clip_name):
                 model_animation.get_animation(clip_name).loop_mode = Animation.LOOP_LINEAR
         _play_model_animation("idle")
+    stride = Stride.attach(model, model_animation, "run")
+    dust = Slash.dust(self)
 
 func _attach_model_item(skeleton: Skeleton3D, bone_name: String, item_scene: PackedScene, shield: bool) -> void:
     if skeleton.find_bone(bone_name) < 0:
@@ -249,6 +336,7 @@ func _attach_model_item(skeleton: Skeleton3D, bone_name: String, item_scene: Pac
         # blade and place its grip center, rather than its pommel, in the fist.
         item.rotation.z = PI
         item.position.y = 0.15
+        sword = item
 
 func _play_model_animation(clip_name: String) -> void:
     if model_animation and model_animation.has_animation(clip_name) and model_animation.current_animation != clip_name:
@@ -258,17 +346,28 @@ func _update_model_animation(delta: float) -> void:
     if model_animation == null:
         return
     model_attack_time = maxf(0.0, model_attack_time - delta)
+    var pace := Vector2(velocity.x, velocity.z).length()
+    var grounded := is_on_floor()
+    if stride:
+        stride.drive(velocity, visual_root, grounded, get_floor_normal() if grounded else Vector3.UP, delta)
+    if dust:
+        dust.emitting = grounded and pace > 3.0
     if model_attack_time > 0.0:
         return
     if blocking:
         model_animation.speed_scale = 1.0
         _play_model_animation("block")
-    elif not is_on_floor():
+    elif not grounded:
         model_animation.speed_scale = 1.0
         _play_model_animation("jump")
-    elif Vector2(velocity.x, velocity.z).length() > 0.2:
-        _play_model_animation("run")
-        model_animation.speed_scale = clampf(Vector2(velocity.x, velocity.z).length() / move_speed, 0.45, 1.2)
+    elif pace > 0.2:
+        # Arms and cape keep time with the placed feet.
+        var length := model_animation.get_animation("run").length
+        if model_animation.current_animation != "run":
+            _play_model_animation("run")
+            if stride:
+                model_animation.seek(stride.clip_time(length))
+        model_animation.speed_scale = stride.cadence()*length if stride else 1.0
     else:
         model_animation.speed_scale = 1.0
         _play_model_animation("idle")
@@ -278,6 +377,10 @@ func _attack_animation() -> void:
         model_animation.speed_scale = 1.0
         model_animation.play("attack", 0.035)
         model_attack_time = attack_cooldown
+        var upright := bool(camera_pivot.get("side_view"))
+        if stride:
+            stride.strike(upright, sword)
+        Slash.swing(self, attack_range, upright, power_time > 0.0)
         return
     if weapon_root == null:
         return

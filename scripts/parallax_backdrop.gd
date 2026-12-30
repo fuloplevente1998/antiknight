@@ -99,7 +99,8 @@ func _setup(number: int) -> void:
     var host := get_parent()
     if number == 1 or not host.has_method("on_side_course") or not host.on_side_course():
         _build_side_layers(textures, view_height, center_y)
-    _build_horizon_layers(textures)
+    if not _course: # Its 3D view has a backdrop of its own.
+        _build_horizon_layers(textures)
 
 func _layer_material(texture: Texture2D, transparent: bool) -> StandardMaterial3D:
     var mat := StandardMaterial3D.new()

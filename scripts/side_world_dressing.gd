@@ -81,7 +81,7 @@ static func _fits(course: Dictionary, z: float, half: float, tall: bool) -> bool
         if absf(z-banner) < 1.5+half:
             return false
     var end: float = course["terrain"][-1][1]
-    return absf(z-(end-2.6)) > 2.4+half and absf(z-(end-5.0)) > 1.4+half
+    return absf(z-(end-2.6)) > 2.4+half
 
 static func hanging(course: Dictionary, props: Dictionary, rng: RandomNumberGenerator) -> Array:
     var ids := props.keys().filter(func(id): return props[id][2] == "hang")

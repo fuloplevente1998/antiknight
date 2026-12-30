@@ -29,6 +29,7 @@ var painted_blade: Node3D
 var painted_fire: Node3D
 var painted_rail: Node3D
 var flames: Node3D
+var pad: MeshInstance3D
 var blade: Node3D
 
 func _ready() -> void:
@@ -100,13 +101,29 @@ func _ready() -> void:
                 module.scale.y = dimensions.y / 0.7
                 rise.add_child(module)
     # A permanent pad shows the footprint even during the inactive phase.
-    Art.box(self, Vector3(dimensions.x, 0.09, dimensions.z), Vector3(0, -dimensions.y * 0.5, 0), Art.material(Color("#76593d")))
+    pad = Art.box(self, Vector3(dimensions.x, 0.09, dimensions.z), Vector3(0, -dimensions.y * 0.5, 0), Art.material(Color("#76593d")))
     _update_phase()
 
 # The side view swaps the models for a painted rack: blades behind an iron pad.
 func paint_side_view() -> void:
     for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
         mesh.layers = 2
+    # Its bed is laid of the same stones as the walkway around it.
+    var bed := StandardMaterial3D.new()
+    bed.albedo_texture = WorldPaint.texture("wall")
+    bed.albedo_color = Color(0.62,0.6,0.62)
+    bed.uv1_triplanar = true
+    bed.uv1_scale = Vector3.ONE*0.25
+    bed.roughness = 1.0
+    pad.material_override = bed
+    if flames != null:
+        # The 3D view burns with the same painted flames as the side view.
+        for cone: Node3D in flames.get_children():
+            cone.visible = false
+        for i in range(4):
+            var tongue := WorldPaint.fire(flames, Vector3((i-1.5)*dimensions.x*0.25, -0.1, 0.05*(i % 2)), 2.3, i*0.27)
+            tongue.rotation.y = -PI*0.5
+            tongue.layers = 2
     var ground := -dimensions.y*0.5
     if kind == "saw":
         # The blade turns behind its rail; the rail itself never moves.

@@ -4,7 +4,7 @@ signal defeated
 
 @export var move_speed := 3.4
 # Keeps the chase fair in the side view, where the hero runs slower too.
-const SIDE_PACE := 0.75
+const SIDE_PACE := 0.55
 @export var max_hp := 60
 @export var damage := 12
 @export var attack_range := 1.7
@@ -13,6 +13,7 @@ const SIDE_PACE := 0.75
 
 @export var archetype := "guard"
 const Projectile = preload("res://scripts/projectile.gd")
+const Stride = preload("res://scripts/stride.gd")
 const WorldScenery = preload("res://scripts/world_scenery.gd")
 var windup := 0.35
 var base_scale := Vector3.ONE
@@ -30,6 +31,7 @@ var weapon_root: Node3D
 var detail_animation: AnimationPlayer
 var detail_attack_time := 0.0
 var detail_move_clip := "run"
+var stride: SkeletonModifier3D
 
 func _ready() -> void:
     _configure_archetype()
@@ -83,6 +85,9 @@ func _physics_process(delta: float) -> void:
     if on_center_line:
         velocity.x = 0.0
         desired.z *= SIDE_PACE
+    elif get_parent().has_method("on_side_course") and get_parent().on_side_course():
+        velocity.x *= SIDE_PACE
+        desired.z *= SIDE_PACE
     velocity.z = desired.z
     move_and_slide()
     if on_center_line:
@@ -90,10 +95,18 @@ func _physics_process(delta: float) -> void:
         velocity.x = 0.0
     if detail_animation:
         detail_attack_time = maxf(0.0, detail_attack_time - delta)
+        var moving := Vector2(velocity.x, velocity.z).length() > 0.2
+        if stride:
+            stride.active = distance < 40.0
+            stride.drive(velocity, visual_root, is_on_floor(), get_floor_normal() if is_on_floor() else Vector3.UP, delta)
         if detail_attack_time <= 0.0:
-            var clip := detail_move_clip if Vector2(velocity.x, velocity.z).length() > 0.2 else "idle"
+            var clip := detail_move_clip if moving else "idle"
+            var length := detail_animation.get_animation(clip).length
             if detail_animation.current_animation != clip:
                 detail_animation.play(clip, 0.08)
+                if stride and moving:
+                    detail_animation.seek(stride.clip_time(length))
+            detail_animation.speed_scale = stride.cadence()*length if stride and moving else 1.0
         visual_root.rotation.y = -0.55 * (1.0 if cos(rotation.y) >= 0.0 else -1.0) if on_center_line else 0.0
     for i in range(legs.size()):
         var moving := Vector2(velocity.x, velocity.z).length() > 0.2
@@ -181,6 +194,9 @@ func take_damage(amount: int, source_position := Vector3.ZERO) -> void:
         defeated.emit()
         var wait := 0.16
         if detail_animation and detail_animation.has_animation("death"):
+            detail_animation.speed_scale = 1.0
+            if stride:
+                stride.active = false
             detail_animation.play("death", 0.05)
             wait = detail_animation.get_animation("death").length
         await get_tree().create_timer(wait).timeout
@@ -308,11 +324,13 @@ func _install_blender_visual() -> bool:
                 animation.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
         legs = []
         animation.play("idle")
+        stride = Stride.attach(model, animation, detail_move_clip)
     return true
 
 
 func _hit_reaction(source_position: Vector3) -> void:
     if detail_animation and detail_animation.has_animation("hit"):
+        detail_animation.speed_scale = 1.0
         detail_animation.play("hit", 0.04)
         detail_attack_time = detail_animation.get_animation("hit").length
     if body_mesh:
@@ -335,6 +353,7 @@ func _lunge() -> void:
     if visual_root == null:
         return
     if detail_animation:
+        detail_animation.speed_scale = 1.0
         detail_animation.play("attack", 0.04)
         detail_attack_time = 0.4
         return

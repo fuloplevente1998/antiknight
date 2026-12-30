@@ -201,6 +201,8 @@ func _walk(number: int, seed_value: int) -> bool:
     stage.ended = false
     player.touch_axis = Vector2.ZERO
     player.velocity = Vector3.ZERO
+    player.grace = 0.0
+    player.shield_hits = 0 # One may have been picked up on the way.
     var health: int = player.hp
     var hole: Vector2 = gaps[0]
     # The hero stands still after the gate, so start at the depth that counts.

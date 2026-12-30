@@ -11,7 +11,7 @@ func _verify() -> void:
         await _dressing(seed_value)
     assert(traps_seen>0,"No course had spikes to look at")
     await _play()
-    print("SIDE_SAMPLE_SMOKE_OK: painted dressing, painted walkway and terrace modules on the collision line of eight shuffled courses, shaded gaps, larger hero/guard silhouettes, HUD safe area, multitouch and actual combat defeat")
+    print("SIDE_SAMPLE_SMOKE_OK: painted dressing, painted walkway of both views on the collision line of eight shuffled courses, shaded gaps, larger hero/guard silhouettes, HUD safe area, multitouch and actual combat defeat")
     quit(0)
 
 func _dressing(seed_value: int) -> void:
@@ -84,23 +84,28 @@ func _dressing(seed_value: int) -> void:
             for top: float in covered.call(caps,z):
                 near = near or absf(top-0.05-stage.side_ground_height(z))<0.08
             assert(near,"No painted walkway at the collision height at %s" % z)
-    # The modelled terrace belongs to the 3D view alone and follows the collision.
-    var modules := {}
-    for model in stage.get_node("SideTerrace").get_children():
-        if model.scene_file_path.is_empty():
-            continue
-        var id: String = model.scene_file_path.get_file().get_basename()
-        modules[id] = modules.get(id,0)+1
-        for mesh: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
-            assert(mesh.layers==2,"Modelled terrace shows in the 2D view: "+id)
-        if id!="stage1_terrace_ramp":
-            assert(absf(model.position.y+3.12-stage.side_ground_height(model.position.z))<0.02,"Terrace module off the ground at %s" % model.position.z)
-    for kind in ["straight","fill","end","ramp"]:
-        assert(modules.get("stage1_terrace_"+kind,0)>=4,"Terrace module missing: "+kind)
+    # The painted walkway of the 3D view follows the same collision line.
+    var scene: Node3D = stage.get_node("SideScene3D")
+    for mesh: MeshInstance3D in scene.find_children("*","MeshInstance3D",true,false):
+        assert(mesh.layers==2,"3D scene shows in the 2D view: "+mesh.name)
+    var stones: Array = scene.find_children("SceneStone*","MeshInstance3D",true,false)
+    for step in range(0,445):
+        var z := step*0.5+0.25
+        var open := gaps.any(func(gap: Vector2): return z>gap.x and z<gap.y)
+        var under := false
+        for mesh: MeshInstance3D in stones:
+            var points: PackedVector3Array = mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+            # The first four corners are one strip of the walkway from end to end.
+            var from := points[0]
+            var to := points[1]
+            if z>minf(from.z,to.z) and z<maxf(from.z,to.z):
+                under = true
+                assert(absf(lerpf(from.y,to.y,(z-from.z)/(to.z-from.z))-stage.side_ground_height(z))<0.05,"3D walkway off the collision at %s" % z)
+        assert(under!=open,"3D walkway and jump gaps disagree at %s" % z)
     stage.queue_free()
     await process_frame
 
-# Banners, traps and water of the 2D view are pictures; their models stay 3D.
+# Banners, traps and water have a face for each view.
 func _painted_objects(stage: Node) -> void:
     var layers := func(node: Node) -> Dictionary:
         var found := {}
@@ -132,15 +137,16 @@ func _painted_objects(stage: Node) -> void:
             heights[trap.active] = trap.painted_spikes.position.y
         assert(heights[true]-heights[false]>0.4,"Painted blades must rise only while they hurt")
     assert(stage.get_node("SideFinishFlag").layers==4)
+    assert(stage.get_node_or_null("CourtyardEnvironmentVisual")==null,"The old modelled yard is back under the painted one")
 
 func _play() -> void:
     root.size = Vector2i(1280,720)
     var stage = load("res://scenes/main.tscn").instantiate()
     root.add_child(stage)
     for i in range(3): await physics_frame
-    var terrain = stage.get_node("SideTerrain0").get_child(1)
-    var normals: PackedVector3Array = terrain.mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
-    assert(normals[0].x < -0.99 and normals[12].y > 0.99,"Terrain normals must point toward camera and sky")
+    var floor_mesh: MeshInstance3D = stage.get_node("SideScene3D").find_children("SceneStone*","MeshInstance3D",true,false)[1]
+    var normals: PackedVector3Array = floor_mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
+    assert(normals[0].y > 0.99,"The walkway must face the sky to catch the shadows")
     var guard = stage.get_node("Guard_7")
     assert(guard.detail_animation.has_animation("walk") and guard.detail_animation.has_animation("attack"))
     assert(guard.visual_root.get_node("EnemyRig").scene_file_path.ends_with("enemy_guard_v2.glb"))

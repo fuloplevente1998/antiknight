@@ -14,6 +14,9 @@ const CORNER_TAIL := 4.0
 const SLAB_WIDTH := 2.06
 const BRIDGE_WIDTH := 2.5
 const FIRE_CELL := 116.0/256.0 # Width to height of one painted flame.
+# Stage 1 keeps its own side view (side_paint.gd); its 3D view shares this skin.
+const STAGE_ONE := {"span": 16.0, "cap": 0.8, "rise": 0.05, "slab": 0.64, "wall_span": 7.0783, "wall_repeat": 4.424, "water": "viz", "places": 3, "mixed": true, "air": [0.80,0.78,0.66],
+    "files": {"caps": "side_stage01/kerb", "sky": "parallax/stage01/01_sky", "far": "parallax/stage01/02_far"}}
 static var stage := 2
 static var world := {}
 static var materials := {}
@@ -22,9 +25,12 @@ static func use(number: int) -> void:
     if stage != number or world.is_empty():
         materials.clear() # Only one world's pictures stay in memory.
     stage = number
-    world = Data.WORLDS[str(number)]
+    world = STAGE_ONE if number == 1 else Data.WORLDS[str(number)]
 
 static func texture(id: String) -> Texture2D:
+    var files: Dictionary = world.get("files", {})
+    if files.has(id):
+        return load("res://assets/backgrounds/%s.webp" % files[id]) as Texture2D
     return load(COMMON_ART % id.trim_prefix("common/") if id.begins_with("common/") else WORLD_ART % [stage, id]) as Texture2D
 
 static func material(id: String, repeat := false) -> StandardMaterial3D:

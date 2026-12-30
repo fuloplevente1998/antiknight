@@ -29,8 +29,8 @@ Csak célzott olvasáshoz. Sorok = fájlméret a mainen.
   `_checkpoint`, `_scenery`, `_enemy`, nehézségtől függő plusz ellenfél/csapda.
   A pálya hossza jelenleg fix ~45 m (z: −15…45) — a #9 szerinti 700–1300 m itt NINCS kész.
 - `scripts/stage_two.gd` (72) — Stage 2 speciális építőelemei (a game.gd preloadolja).
-- `scripts/player.gd` (298) — CharacterBody3D: mozgás (speed 7.2, jump 8.0), attack
-  (dmg 30, range 2.8, cd 0.38), block, HP 100, jelzések: hp_changed, died,
+- `scripts/player.gd` (298) — CharacterBody3D: mozgás (pályán 4,2 m/s: `SIDE_SPEED`, ugrás `SIDE_JUMP`, `LEAP_CARRY`), attack
+  (`attack_range` 3,7), block, HP 170/140/100 nehézség szerint, jelzések: hp_changed, died,
   attack_performed, damage_taken; touch API: `set_touch_action`, `set_touch_axis`;
   vizuál: `_build_character_visual` (Art-primitívekből).
 - `scripts/enemy.gd` (238) — CharacterBody3D AI: aggro 22, attack_range 1.7, cd 0.9;
@@ -43,6 +43,9 @@ Csak célzott olvasáshoz. Sorok = fájlméret a mainen.
 ## Kamera, vezérlés, megjelenés
 - `scripts/side_stage_one.gd` — az 1. pálya oldalnézeti útja (`course_seed`, `keep_course`: vereség után ugyanaz a pálya); `side_course.gd` magból rakja össze (PIECES, `compose`); a hátteret `parallax_backdrop.gd` keveri (COURSE_TURNS: hol tükrözhető a kép); `side_terrace.gd` a járda (3D modulok + festett homlokzat), `side_sample_art.gd` a festett díszlet (PROPS, FACE), `side_paint.gd` a festett lapok (`run`, `pit`, `card`, `block`, `water`, `flame`; képek: `assets/backgrounds/side_stage01/`, készíti `tools/build_side_paint.py` ebből: `art/references/chucky-2d/1-palya/`).
 - `scripts/side_world_stage.gd` — a 2–10. pálya oldalnézeti útja (ütközők, csapdák, kompok, zászlók); `side_worlds.gd` pályánkénti hossz/keverés/ellenfelek; `side_world_course.gd` magból rakja össze (PIECES, `compose`); `side_world_paint.gd` festett képek, `side_world_dressing.gd` díszlet, `side_world_backdrop.gd` háttérrétegek; `side_world_data.gd` generált (`tools/build_side_worlds.py`). Teszt: `tests/side_worlds_smoke.gd` (`-- 2 3` = csak ezek a pályák).
+- `scripts/side_world_scene3d.gd` — a 3D nézet díszlete mind a 10 pályán (`_ground`, `_kerb`, `_wings`, `_growth`, `liquid`, `block`); a 2D képeit süti egyszerű felületekre; csak a `layers` 2-n látszik. Árnyalók: `assets/materials/painted_*.gdshader`. Az 1. pálya képeit `tools/cut_stage1_scene.py`, a talajt `paint_ground_tiles.py`, az aljnövényzetet `cut_undergrowth.py` készíti.
+- `scripts/pickup.gd` — felvehető tárgyak (4 fajta, `player.grant`), kijelzés: `boon_bar.gd`; képek: `tools/paint_pickups.py`. Teszt: `tests/pickup_smoke.gd`.
+- `scripts/stride.gd` lépésciklus, `scripts/slash_arc.gd` az ütés íve.
 - `scripts/camera_rig.gd` (29) — két nézet (hátulról / oldal), `toggle_view`, C billentyű.
 - `scripts/virtual_joystick.gd` (82) — touch joystick (changed jelzés, axis).
 - `scripts/art.gd` (141) — procedurális vizuál-segéd: anyagok és primitív-alapú

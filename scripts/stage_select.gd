@@ -114,7 +114,7 @@ func _build_card(number: int) -> Button:
     caption.name = "Caption"
     caption.text = StageGenerator.title(number)
     caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    UiKit.style_label(caption, 20, Color("#a89b84") if locked else UiKit.CREAM)
+    UiKit.style_label(caption, 16 if caption.text.length() > 20 else 20, Color("#a89b84") if locked else UiKit.CREAM)
     card.add_child(caption)
     var state := Label.new()
     state.name = "State"

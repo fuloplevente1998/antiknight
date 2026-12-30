@@ -103,7 +103,7 @@ func _walk(seed_value: int) -> bool:
     if not _check(floor_screen.y/720.0>0.70 and floor_screen.y/720.0<0.82,"Ground is not in the lower part of the screen"): return false
     var player_screen: Vector2 = rig.camera.unproject_position(player.position)
     if not _check(player_screen.x/1280.0>0.25 and player_screen.x/1280.0<0.42,"Camera must show more of the route ahead"): return false
-    for mesh: MeshInstance3D in stage.get_node("CourtyardEnvironmentVisual").find_children("*","MeshInstance3D",true,false):
+    for mesh: MeshInstance3D in stage.get_node("SideScene3D").find_children("*","MeshInstance3D",true,false):
         if not _check(mesh.layers==2,"Near-side 3D scenery leaks into side camera"): return false
     var actors: Array[RID] = [player.get_rid()]
     for enemy in get_nodes_in_group("enemies"): actors.append(enemy.get_rid())
@@ -144,6 +144,8 @@ func _walk(seed_value: int) -> bool:
         return stage.side_ground_height(z)
     var farthest := -10.0
     var top_speed := 0.0
+    var leap_speed := 0.0
+    var strides := 0 # Steps since the last landing, whose carry fades first.
     var apex := 0.0
     var reached := false
     var camera_y: float = rig.global_position.y
@@ -158,14 +160,21 @@ func _walk(seed_value: int) -> bool:
         if not _check(absf(player.position.x)<0.001,"Player left the gameplay plane"): return false
         if not _check(player.position.z>=farthest-8.0,"Traversal fell into a pit/water and respawned near %s (seed %d)" % [farthest,seed_value]): return false
         farthest = maxf(farthest,player.position.z)
-        top_speed = maxf(top_speed,absf(player.velocity.z))
+        if player.haste_time>0.0: strides = 0 # Winged boots are meant to be quicker.
+        elif player.is_on_floor():
+            strides += 1
+            if strides>8: top_speed = maxf(top_speed,absf(player.velocity.z))
+        else:
+            strides = 0
+            leap_speed = maxf(leap_speed,absf(player.velocity.z))
         if player.position.z<5: apex = maxf(apex,player.position.y)
         if player.position.z>-1 and player.position.z<5:
             if not _check(absf(rig.global_position.y-camera_y)<0.15,"Camera bobs with a normal jump"): return false
         if stage.ended:
             reached = true
             break
-    if not _check(top_speed>5.0 and top_speed<5.5,"Side view pace is off: %s" % top_speed): return false
+    if not _check(top_speed>3.9 and top_speed<4.3,"Side view pace is off: %s" % top_speed): return false
+    if not _check(leap_speed>4.8 and leap_speed<5.2,"A leap must carry over the gaps: %s" % leap_speed): return false
     if not _check(apex>2.8 and apex<3.4,"Side view jump height is off: %s" % apex): return false
     if not _check(root.scaling_3d_scale==1.0 and not stage.get_node("WorldEnvironment").environment.glow_enabled,"Side view must render sharp, without glow"): return false
     if not _check(reached and farthest>218.0,"Full course traversal did not reach the gate: %s (seed %d)" % [farthest,seed_value]): return false
@@ -174,6 +183,8 @@ func _walk(seed_value: int) -> bool:
     Engine.physics_ticks_per_second = 60
     # Water and pit recovery must return to the checkpoint height, not y=1.1.
     stage.ended = false
+    player.grace = 0.0
+    player.shield_hits = 0 # One may have been picked up on the way.
     var health: int = player.hp
     player.position = Vector3(0,course["water"][0].z-2.0,(course["water"][0].x+course["water"][0].y)*0.5)
     for i in range(4): await physics_frame

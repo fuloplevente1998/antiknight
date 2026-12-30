@@ -35,15 +35,15 @@ const RUN_SEED_STRIDE := 104729
 # Index 0 is stage 1, aligned with StageGenerator.STAGES.
 const LAYOUTS := [
     {"length": 750.0}, # 1 VARUDVAR - 30 segments
-    {"length": 800.0}, # 2 TOROTT HID - 32 segments
-    {"length": 850.0}, # 3 TUSKEKERT - 34 segments
-    {"length": 900.0}, # 4 JEGGERINC - 36 segments
-    {"length": 950.0}, # 5 PARAZSKOHO - 38 segments
-    {"length": 1000.0}, # 6 FURESZMALOM - 40 segments
-    {"length": 1050.0}, # 7 ORTORONY - 42 segments
-    {"length": 1100.0}, # 8 HIDLANC - 44 segments
-    {"length": 1200.0}, # 9 ALKONYUT - 48 segments
-    {"length": 1300.0}, # 10 TRONORSEG - 52 segments
+    {"length": 800.0}, # 2 A KIRALYI KERTEK - 32 segments
+    {"length": 850.0}, # 3 SAS-SZIRT - 34 segments
+    {"length": 900.0}, # 4 DERMEDT BASTYA - 36 segments
+    {"length": 950.0}, # 5 VASKOHO - 38 segments
+    {"length": 1000.0}, # 6 SZELMALOM-VOLGY - 40 segments
+    {"length": 1050.0}, # 7 AZ ELFELEDETT KATAKOMBAK - 42 segments
+    {"length": 1100.0}, # 8 ARNYEKSZURDOK - 44 segments
+    {"length": 1200.0}, # 9 FEKETEERDO ERODJE - 48 segments
+    {"length": 1300.0}, # 10 A KORONA CITADELLAJA - 52 segments
 ]
 
 

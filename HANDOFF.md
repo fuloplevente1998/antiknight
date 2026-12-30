@@ -2,53 +2,41 @@
 
 ## Döntött
 - Név: **Reverse Platformer**. Motor: Godot 4.7.2. Irány: issue #9.
-- Stílus: az EREDETI (sötét lovag antihős, meleg mészkő, piros-arany,
-  kék-arany „jók", magyar HUD). Modellek: −Z, játék: +Z.
+- Stílus: a 10 mockup (sötét lovag antihős, meleg mészkő, piros-arany,
+  kék-arany „jók", magyar HUD). Pályanevek és célok a mockupok szerint.
+- 2D nézet teljesen oldalnézetes. A 3D kevés háromszög: a 2D festett képei
+  egyszerű felületekre sütve. A 3D-t Claude készíti, a képeket Muse.
 
-## Kész
-- #9 kódlánc mainen: segment builder/layouts (750–1300 m), encounter
-  director, instancer, streamer; hosszú út a 2–10. pályán, Stage 1 a
-  SideStageOne úton. Cél/zárófal a valódi pályavégen (7dca525).
-- Astra-készletek beépítve: biome (PR #12), parallax (#13), polish (#14).
-- **Gameplay-kit mainen (237d255):** csapdák, mozgó platform,
-  checkpoint-zászló és goal_marker modellel, ütközők változatlanok.
-- **Render-12 mainen (a007b56):** ACES, glow, lágy árnyék, biome-talaj,
-  víz-fake; térfogati köd alapból KI. Részletek: `docs/RENDER-12.md`.
-
-## Folyamatban (ág: claude/eloquent-edison-olh2bd, helyi commitok)
-- Levi döntése: marad a Godot; előbb a teljes 2D, utána a 3D. A 2D nézet
-  **teljesen oldalnézetes** (`COURSE_TILT` 0).
-- Kezdőoldal, pályaválasztó, HUD az elfogadott látványterv szerint kész.
-- 1. pálya 2D: járda, díszlet, tüske, víz, zászlók **festett képek**
-  (Chucky 25 képe: `art/references/chucky-2d/1-palya/` →
-  `tools/build_side_paint.py` → `side_paint.gd`). 3D csak a hős és az őrök;
-  a többi 3D elem csak a 3D nézetben látszik (`layers` 2).
-- **Az 1. pálya kevert (`side_course.gd`, 240 m):** minden indulás új
-  pálya, vereség után ugyanaz marad.
-- **A 2–10. pálya 2D-ben kész** (Levi: mind a 10, pályánkénti jóváhagyás
-  nélkül). Chucky képei → `tools/build_side_worlds.py` →
-  `assets/backgrounds/side_stageNN/` + `side_world_data.gd`. Kevert pályák,
-  340–500 m, kompok, fűrész, tűz, láva. Kód: `side_world*.gd`.
-- 10 smoke zöld helyben; új: `side_worlds_smoke` (300 mag/pálya szabályai,
-  mind a 9 pálya bejárása a kapuig). A CI-be még nincs bekötve.
-- A régi streameres út csak a tesztben él (`StageGenerator.streamed`).
-- Helyi teszt APK átadva (külön app: „Reverse Platformer Helyi”, nem CI).
+## Kész (ág: claude/eloquent-edison-olh2bd)
+- 2D: mind a 10 pálya, kevert (minden indulás új pálya), 225–500 m.
+- **3D: mind a 10 pálya díszlete végig** (`side_world_scene3d.gd`): járda,
+  fal, kulisszák, aljnövényzet, víz/láva, akadályok. Betöltés 0,3–0,5 s.
+- Mozgás: lassabb futás (4,2 m/s), lépésciklus, mozgáskövető kamera,
+  nagyobb ütés (3,7 m) suhintás-ívvel, szívósabb hős.
+- Felvehető tárgyak (`pickup.gd`): 4 fajta, 4–12 db pályánként.
+- Győzelem csak a zászlónál; végképernyő gombjai középen; díszletek
+  egyenes talppal.
+- 11 smoke zöld helyben, a `side_worlds` mind a 9 pályán.
 
 ## Következő
-1. Levi telefonos próbája: kinézet, irányítás, FPS. Push csak a szavára.
-2. Visszajelzések javítása, utána a 3D nézet mind a 10 pályán.
+1. Levi telefonos próbája: FPS, tempó, ütés, 3D kinézet.
+2. Muse új képei (`docs/muse-kepek/`, 105 kép) → beépítés 2D-be és 3D-be.
+   A mockupképek a listák mellé külön mennek, nincsenek a repóban.
+3. **Nehézségi fokozatok (a 3D után):** nehezebb = hosszabb pálya, több
+   ellenfél, több akadály (Levi eredeti terve).
 
 ## Tudni kell
-- Méreteltérés a tervtől: rámpa 0,733 m, magas szint 2,2 m, mély −1,47 m.
-- 3D nézet: az 1. pálya kb. 40 m után üres, a 2–10. csupasz (bejárható,
-  de alig van díszlet, a háttérkép széle látszik).
-- A készletmodellek első felülete elveszti a csúcsszínt importkor (fehér):
-  `WorldScenery.restore_colors`, csak az 1. pálya hívja. A 2–10. pályán is
-  látszik, ott a felderítő/íjász/nehéz őr is kb. 0,9 m-rel lebeg.
-- Nincs hang, ezért hanggomb sincs. Az ikonok ideiglenesek.
+- `tools/ground_side_props.py` egyszer futott le a képeken, újra NE.
+- Ugrás: `LEAP_CARRY` 1,2 a pályán, a gyorsítással nem adódik össze.
+- `side_worlds_smoke` és `pickup_smoke` nincs a CI-ben. A CI igényli a
+  `courtyard_environment.gltf` meglétét, bár a játék már nem használja.
+- Régi yard-GLTF és terasz-GLB-k nem használtak, csak az APK-t növelik.
+- A régi streameres út csak a tesztben él (`StageGenerator.streamed`).
+- Mentés: `user://reverse_platformer_progress.cfg`, kompatibilis marad.
 
-## Nyitott / nem bekötött
-- Mockup-pályanevek vs STAGES-nevek egyeztetése.
+## Hiányzik
+- Hang, alkalmazásikon, végleges HUD-ikonok, mért telefonos FPS.
+- Pályánkénti ellenféltípusok (jégőr, kovács, csontváz, árnyékőr).
 
 ## Szabály
 Push/merge/Play csak Levi szavára. Jelentés: kész/folyamatban/hibás külön.

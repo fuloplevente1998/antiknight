@@ -15,25 +15,30 @@ static var streamed := false
 
 # Authored layouts: geometry and encounter placement differ, not only the palette.
 const STAGES := [
-    {"name":"VÁRUDVAR", "width":20.0, "gaps":[], "color":Color("#789482"), "sky":Color("#6a9bbe"), "enemies":[["guard",-4,6],["scout",4,24],["guard",0,35]]},
-    {"name":"TÖRÖTT HÍD", "width":14.0, "gaps":[8,27], "color":Color("#7894a5"), "sky":Color("#7cacca"), "enemies":[["guard",-4,1],["archer",3,20],["scout",-3,35]]},
-    {"name":"TÜSKEKERT", "width":18.0, "gaps":[], "color":Color("#649970"), "sky":Color("#8db8a6"), "enemies":[["scout",-5,0],["scout",5,20],["brute",0,36]]},
-    {"name":"JÉGGERINC", "width":16.0, "gaps":[10,28], "color":Color("#b1d3dc"), "sky":Color("#b7d7ef"), "enemies":[["archer",-5,4],["guard",4,21],["scout",-4,35]]},
-    {"name":"PARÁZSKOHÓ", "width":18.0, "gaps":[27], "color":Color("#b1886e"), "sky":Color("#c99781"), "enemies":[["brute",-4,0],["archer",5,21],["brute",-4,36]]},
-    {"name":"FŰRÉSZMALOM", "width":18.0, "gaps":[9,29], "color":Color("#b6a47e"), "sky":Color("#8caca6"), "enemies":[["scout",5,0],["guard",-4,20],["archer",4,36]]},
-    {"name":"ŐRTORONY", "width":16.0, "gaps":[], "color":Color("#aa9a86"), "sky":Color("#a1b4cd"), "enemies":[["archer",-5,0],["brute",4,19],["archer",-4,37]]},
-    {"name":"HÍDLÁNC", "width":14.0, "gaps":[2,9,25,32], "color":Color("#7395b6"), "sky":Color("#91c4dd"), "enemies":[["archer",-4,-3],["scout",4,19],["guard",0,37]]},
-    {"name":"ALKONYÚT", "width":18.0, "gaps":[9,27], "color":Color("#aa8bac"), "sky":Color("#b298c7"), "enemies":[["scout",-4,0],["brute",4,20],["archer",-4,36],["guard",4,36]]},
-    {"name":"TRÓNŐRSÉG", "width":22.0, "gaps":[], "color":Color("#b7a988"), "sky":Color("#9db0c4"), "enemies":[["guard",-5,2],["archer",5,20],["brute",-5,26],["captain",0,34]]},
+    {"name":"VÁRUDVAR", "part":"A BELSŐ KAPU", "aim":"", "width":20.0, "gaps":[], "color":Color("#789482"), "sky":Color("#6a9bbe"), "enemies":[["guard",-4,6],["scout",4,24],["guard",0,35]]},
+    {"name":"A KIRÁLYI KERTEK", "part":"AZ ELVESZETT ÖSVÉNY", "aim":"TALÁLD MEG AZ ÖSVÉNYT", "width":14.0, "gaps":[8,27], "color":Color("#7894a5"), "sky":Color("#7cacca"), "enemies":[["guard",-4,1],["archer",3,20],["scout",-3,35]]},
+    {"name":"SAS-SZIRT", "part":"A MÉLYSÉG FELETT", "aim":"JUSS ÁT A SZAKADÉKON", "width":18.0, "gaps":[], "color":Color("#649970"), "sky":Color("#8db8a6"), "enemies":[["scout",-5,0],["scout",5,20],["brute",0,36]]},
+    {"name":"DERMEDT BÁSTYA", "part":"A JÉGKAPU", "aim":"NYISD MEG A JÉGKAPUT", "width":16.0, "gaps":[10,28], "color":Color("#b1d3dc"), "sky":Color("#b7d7ef"), "enemies":[["archer",-5,4],["guard",4,21],["scout",-4,35]]},
+    {"name":"VASKOHÓ", "part":"A TŰZ NEGYEDE", "aim":"JUSS ÁT A KOHÓN", "width":18.0, "gaps":[27], "color":Color("#b1886e"), "sky":Color("#c99781"), "enemies":[["brute",-4,0],["archer",5,21],["brute",-4,36]]},
+    {"name":"SZÉLMALOM-VÖLGY", "part":"AZ OSTROM ELŐTT", "aim":"HALADJ A FALU FELÉ", "width":18.0, "gaps":[9,29], "color":Color("#b6a47e"), "sky":Color("#8caca6"), "enemies":[["scout",5,0],["guard",-4,20],["archer",4,36]]},
+    {"name":"AZ ELFELEDETT KATAKOMBÁK", "part":"A HOLTAK ÚTJA", "aim":"TALÁLD MEG A KIJÁRATOT", "width":16.0, "gaps":[], "color":Color("#aa9a86"), "sky":Color("#a1b4cd"), "enemies":[["archer",-5,0],["brute",4,19],["archer",-4,37]]},
+    {"name":"ÁRNYÉKSZURDOK", "part":"A TÖRÖTT HÍD", "aim":"JUSS ÁT A HÍDON", "width":14.0, "gaps":[2,9,25,32], "color":Color("#7395b6"), "sky":Color("#91c4dd"), "enemies":[["archer",-4,-3],["scout",4,19],["guard",0,37]]},
+    {"name":"FEKETEERDŐ ERŐDJE", "part":"AZ UTOLSÓ ŐRSÉG", "aim":"TÖRD ÁT AZ ŐRSÉGET", "width":18.0, "gaps":[9,27], "color":Color("#aa8bac"), "sky":Color("#b298c7"), "enemies":[["scout",-4,0],["brute",4,20],["archer",-4,36],["guard",4,36]]},
+    {"name":"A KORONA CITADELLÁJA", "part":"A VÉGSŐ OSTROM", "aim":"TÖRJ BE A CITADELLÁBA", "width":22.0, "gaps":[], "color":Color("#b7a988"), "sky":Color("#9db0c4"), "enemies":[["guard",-5,2],["archer",5,20],["brute",-5,26],["captain",0,34]]},
 ]
 
 static func on_side_course(number: int) -> bool:
     return number == 1 or not streamed
 
 static func title(number: int) -> String:
-    if number > 1 and not streamed:
-        return SideWorlds.WORLDS[number]["title"]
     return str(STAGES[number - 1]["name"])
+
+# The heading on the screen: "3. PÁLYA: SAS-SZIRT – A MÉLYSÉG FELETT".
+static func heading(number: int) -> String:
+    return "%d. PÁLYA: %s – %s" % [number, title(number), STAGES[number - 1]["part"]]
+
+static func aim(number: int) -> String:
+    return str(STAGES[number - 1]["aim"])
 
 static func width(number: int) -> float:
     if on_side_course(number):
@@ -80,7 +85,7 @@ static func build(game: Node3D, number: int) -> void:
         game.set_meta("difficulty", difficulty)
         return
     if not streamed:
-        SideWorldStage.build(game, number, floor_material)
+        SideWorldStage.build(game, number)
         _scenery(game, number, recipe, stone, trim)
         SideWorldBackdrop.build(game, number, SideWorldStage.course_seed)
         game.set_meta("layout_id", number)
@@ -371,64 +376,12 @@ static func _scenery(game: Node3D, number: int, recipe: Dictionary, stone: Mater
         sky.sky_top_color = recipe["sky"]
         sky.sky_horizon_color = Color(recipe["sky"]).lightened(0.2)
         env.fog_light_color = recipe["sky"]
-    var use_blender_yard := number == 1 and ResourceLoader.exists("res://assets/models/courtyard_environment.gltf")
-    game.set_meta("uses_blender_yard", use_blender_yard)
-    if number != 1:
+    # The painted courses dress themselves (side_world_scene3d.gd).
+    var painted := on_side_course(number)
+    if not painted:
         WorldScenery.build(game, number, width(number))
-    var outer := width(number) * 0.5 + 2.5
-    for side in [-1.0, 1.0]:
-        # Never overlay old cone trees on top of the imported Blender courtyard.
-        if use_blender_yard or number != 1:
-            continue
-        for z in range(-9, 40, 8):
-            var at := Vector3(side * outer, 0, z)
-            if number in [1, 3]:
-                Art.cylinder(game, 0.22, 3, at + Vector3.UP * 1.5, trim)
-                Art.cylinder(game, 1.6, 3, at + Vector3.UP * 3.5, Art.material(Color("#376c52")), true)
-            elif number == 4:
-                Art.cylinder(game, 1.0, 4.5, at + Vector3.UP * 2, Art.material(Color("#b0e0f0")), true)
-            elif number == 5:
-                Art.cylinder(game, 1.0, 5.5, at + Vector3.UP * 2.7, stone)
-                Art.cylinder(game, 1.1, 0.4, at + Vector3.UP * 5.5, Art.material(Color("#eb8b3c")))
-            elif number == 6:
-                Art.box(game, Vector3(2.6, 2.5, 2.6), at + Vector3.UP * 1.25, trim)
-            else:
-                Art.cylinder(game, 0.7, 3.5 + number * 0.15, at + Vector3.UP * 1.75, stone)
-                Art.box(game, Vector3(1.7, 0.25, 1.7), at + Vector3.UP * 3.6, trim)
-    # Optional Blender visuals; do not modify gameplay collisions or goal.
-    if use_blender_yard:
-        var yard_scene := load("res://assets/models/courtyard_environment.gltf") as PackedScene
-        if yard_scene:
-            var yard := yard_scene.instantiate() as Node3D
-            if yard:
-                yard.name = "CourtyardEnvironmentVisual"
-                game.add_child(yard)
-                WorldScenery.configure_yard(yard)
-                WorldScenery.add_landscape(game, number, width(number))
-        # Reusable Blender props remain outside the combat route.
-        var placements := [
-            ["stage1_barrel", -11.55, -7.0],
-            ["stage1_crate", 11.50, -5.5],
-            ["stage1_barrel", 11.60, 8.5],
-            ["stage1_crate", -11.50, 16.0],
-            ["stage1_banner", -12.35, 5.0],
-            ["stage1_banner", 12.35, 25.0]
-        ]
-        for i in range(placements.size()):
-            var entry: Array = placements[i]
-            var id: String = entry[0]
-            var prefab_path := "res://assets/models/%s.glb" % id
-            if not ResourceLoader.exists(prefab_path):
-                continue
-            var prefab := load(prefab_path) as PackedScene
-            if prefab:
-                var prop := prefab.instantiate() as Node3D
-                if prop:
-                    prop.name = "Stage1Prop_%s_%d" % [id, i]
-                    prop.position = Vector3(float(entry[1]), 0.0, float(entry[2]))
-                    game.add_child(prop)
-    # The first stage uses the original Blender castle gateway when generated.
-    # All other stages, and source checkouts without Blender, keep the fallback.
+    # Every stage ends at the Blender castle gateway; source checkouts
+    # without Blender keep a plain one.
     var custom_gate := false
     if ResourceLoader.exists("res://assets/models/fortress_gate.glb"):
         var gate_scene := load("res://assets/models/fortress_gate.glb") as PackedScene
@@ -443,7 +396,7 @@ static func _scenery(game: Node3D, number: int, recipe: Dictionary, stone: Mater
         for x in [-2.3, 2.3]:
             Art.box(game, Vector3(1, 5.5, 1.1), Vector3(x, 2.75, 40), stone)
         Art.box(game, Vector3(5.8, 0.65, 1.1), Vector3(0, 5.2, 40), trim)
-    if number == 10:
+    if number == 10 and not painted:
         Art.box(game, Vector3(3, 4, 1), Vector3(0, 2, end_z(number)-2.0), trim)
     # Imported 3D scenery has its own layer. The side camera uses a clean backdrop.
     for child in game.get_children():
@@ -460,7 +413,8 @@ static func _scenery(game: Node3D, number: int, recipe: Dictionary, stone: Mater
     # Loaded at runtime like the streamer/signature chain to stay out
     # of the SegmentBuilder preload cycle.
     var parallax_script = load("res://scripts/parallax_backdrop.gd")
-    if parallax_script:
+    # Of the painted courses only the first has its side view from the kit.
+    if parallax_script and (number == 1 or not painted):
         parallax_script.build(game, number)
     if number == 1:
         # The matrix retires the courtyard panorama where the layered

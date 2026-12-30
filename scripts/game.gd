@@ -4,6 +4,7 @@ extends Node3D
 const StageTwo = preload("res://scripts/stage_two.gd")
 const StageGenerator = preload("res://scripts/stage_generator.gd")
 const SAVE_PATH := "user://reverse_platformer_progress.cfg"
+const END_BUTTON := Vector2(330, 76)
 
 # #9 long-stage switch: when true, stages 2-10 are built by the segment
 # streamer (StageGenerator.build_long_stage) and only the segments
@@ -29,6 +30,8 @@ const VOLUMETRIC_FOG := false
 var hp_bar: ProgressBar
 var objective_label: Label
 var kill_label: Label
+var boon_bar: Control
+var title_plate: PanelContainer
 var vignette: ColorRect
 var end_panel: ColorRect
 var enemies_total := 0
@@ -36,6 +39,7 @@ var enemies_defeated := 0
 var ended := false
 var status_tween: Tween
 var next_button: Button
+var home_button: Button
 var stage_button: Button
 var stage_panel: StageSelect
 var difficulty_index := 1
@@ -178,6 +182,7 @@ func _connect_gameplay() -> void:
     player.died.connect(_on_player_died)
     player.attack_performed.connect(_on_player_attack)
     player.damage_taken.connect(_on_player_damage)
+    player.boon_gained.connect(_on_boon_gained)
     goal.body_entered.connect(_on_goal_body_entered)
     restart_button.pressed.connect(_restart)
     restart_button.gui_input.connect(_on_restart_gui_input)
@@ -224,14 +229,32 @@ func _style_interface() -> void:
     health_fill.set_expand_margin_all(-4.0)
     hp_bar.add_theme_stylebox_override("fill", health_fill)
 
+    # A dark plate keeps the name readable over a bright sky.
+    title_plate = PanelContainer.new()
+    var plate := StyleBoxFlat.new()
+    plate.bg_color = Color(0.03,0.04,0.07,0.62)
+    plate.set_corner_radius_all(9)
+    plate.content_margin_left = 14
+    plate.content_margin_right = 16
+    plate.content_margin_top = 4
+    plate.content_margin_bottom = 5
+    title_plate.add_theme_stylebox_override("panel", plate)
+    title_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    $UI.add_child(title_plate)
+    var lines := VBoxContainer.new()
+    lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    lines.add_theme_constant_override("separation", 3)
+    title_plate.add_child(lines)
     objective_label = Label.new()
-    objective_label.text = "%d. PÁLYA: %s" % [stage_number, StageGenerator.title(stage_number)]
+    objective_label.text = StageGenerator.heading(stage_number)
     UiKit.style_label(objective_label, 20)
-    $UI.add_child(objective_label)
+    lines.add_child(objective_label)
 
     kill_label = Label.new()
     UiKit.style_label(kill_label, 18, UiKit.GOLD, UiKit.TEXT)
-    $UI.add_child(kill_label)
+    lines.add_child(kill_label)
+    boon_bar = preload("res://scripts/boon_bar.gd").make(player)
+    $UI.add_child(boon_bar)
 
     UiKit.style_label(status_label, 34, Color("#ffe3a6"))
     status_label.add_theme_color_override("font_outline_color", Color("#2a1208"))
@@ -251,13 +274,10 @@ func _style_interface() -> void:
     restart_button.z_index = 120
     restart_button.mouse_filter = Control.MOUSE_FILTER_STOP
     restart_button.focus_mode = Control.FOCUS_NONE
-    UiKit.style_button(restart_button, 25)
-    restart_button.custom_minimum_size = Vector2(300, 92)
+    UiKit.style_button(restart_button, 24)
 
     next_button = Button.new()
     next_button.text = "KÖVETKEZŐ PÁLYA"
-    next_button.position = Vector2(480, 235)
-    next_button.size = Vector2(320, 78)
     UiKit.style_button(next_button, 24, true)
     next_button.z_index = 120
     next_button.visible = false
@@ -278,8 +298,8 @@ func _style_interface() -> void:
     view_button.pressed.connect($Player/CameraPivot.toggle_view)
     stage_button = _menu_button("StageMenu", "PÁLYÁK", preload("res://assets/ui/hud/hud_terkep.png"))
     stage_button.pressed.connect(_open_stage_panel)
-    var home_button := _menu_button("HomeMenu", "FŐMENÜ", preload("res://assets/ui/hud/hud_fogaskerek.png"))
-    home_button.pressed.connect(_go_home)
+    var home_menu := _menu_button("HomeMenu", "FŐMENÜ", preload("res://assets/ui/hud/hud_fogaskerek.png"))
+    home_menu.pressed.connect(_go_home)
     $UI/Controls/Joystick.changed.connect(player.set_touch_axis)
     _build_stage_panel()
     _style_control_buttons()
@@ -338,8 +358,8 @@ func _layout_mobile_interface(safe_override: Rect2 = Rect2()) -> void:
     $UI/HealthPanel/HPText.position = Vector2(4,0)
     hp_bar.position = Vector2(0,32)
     hp_bar.size = Vector2(bar_width,32)
-    objective_label.position = safe.position + Vector2(44,88)
-    kill_label.position = safe.position + Vector2(44,115)
+    title_plate.position = safe.position + Vector2(38,86)
+    boon_bar.position = safe.position + Vector2(44,162)
     var menu_buttons := [controls.get_node("ViewMenu"),stage_button,controls.get_node("HomeMenu")]
     for index in range(menu_buttons.size()):
         menu_buttons[index].position = Vector2(safe.end.x-30-212,safe.position.y+24+57*index)
@@ -359,8 +379,21 @@ func _layout_mobile_interface(safe_override: Rect2 = Rect2()) -> void:
     var joystick: Control = $UI/Controls/Joystick
     joystick.position = Vector2(safe.position.x+28,safe.end.y-220)
     status_label.position.x = safe.get_center().x-status_label.size.x*0.5
-    restart_button.position.x = safe.get_center().x-restart_button.size.x*0.5
-    next_button.position.x = safe.get_center().x-next_button.size.x*0.5
+    _layout_end_buttons(safe)
+
+# The end screen: one column of equal buttons in the middle, under the message.
+func _layout_end_buttons(safe: Rect2) -> void:
+    var column := [next_button, restart_button, home_button].filter(func(button): return button != null and button.visible)
+    var step := END_BUTTON.y+16.0
+    var top := safe.get_center().y-step*0.5
+    if ended:
+        status_label.position.y = top-status_label.size.y-20.0
+    for button: Button in column:
+        button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+        button.custom_minimum_size = END_BUTTON
+        button.size = END_BUTTON
+        button.position = Vector2(safe.get_center().x-END_BUTTON.x*0.5, top)
+        top += step
 
 func _on_hp_changed(value: int) -> void:
     if hp_bar:
@@ -375,19 +408,28 @@ func _on_enemy_defeated() -> void:
 
 func _update_kills() -> void:
     if kill_label:
-        kill_label.text = "ŐRÖK: %d / %d" % [enemies_defeated, enemies_total]
+        var aim := StageGenerator.aim(stage_number)
+        kill_label.text = ("" if aim.is_empty() else "CÉL: %s   •   " % aim)+"ŐRÖK: %d / %d" % [enemies_defeated, enemies_total]
 
 func _on_player_attack() -> void:
     pass
+
+func _on_boon_gained(kind: String) -> void:
+    _pulse_status({
+        "heal": "GYÓGYITAL +%d" % player.BOONS["heal"],
+        "shield": "VÉDŐPAJZS: %d ÜTÉS" % player.BOONS["shield"],
+        "power": "LÁNGPENGE: DUPLA SEBZÉS",
+        "haste": "SZÁRNYAS CSIZMA: GYORSABB JÁRÁS",
+    }[kind], 1.1)
 
 func _on_player_damage(amount: int, blocked: bool) -> void:
     if vignette:
         vignette.color = Color(0.1, 0.35, 0.8, 0.22) if blocked else Color(0.6, 0.0, 0.0, 0.28)
         var tween := create_tween()
         tween.tween_property(vignette, "color:a", 0.0, 0.3)
-    _pulse_status("VÉDVE -%d" % amount if blocked else "TALÁLAT -%d" % amount)
+    _pulse_status("A PAJZS KIVÉDTE" if amount == 0 else "VÉDVE -%d" % amount if blocked else "TALÁLAT -%d" % amount)
 
-func _pulse_status(text_value: String) -> void:
+func _pulse_status(text_value: String, hold := 0.45) -> void:
     if ended:
         return
     status_label.text = text_value
@@ -395,7 +437,7 @@ func _pulse_status(text_value: String) -> void:
     if status_tween:
         status_tween.kill()
     status_tween = create_tween()
-    status_tween.tween_interval(0.45)
+    status_tween.tween_interval(hold)
     status_tween.tween_property(status_label, "modulate:a", 0.0, 0.35)
     status_tween.tween_callback(func():
         if not ended:
@@ -419,6 +461,7 @@ func _on_goal_body_entered(body: Node) -> void:
         _finish_game("%d. PÁLYA TELJESÍTVE" % stage_number)
         next_button.visible = true
         next_button.move_to_front()
+        _layout_mobile_interface()
     else:
         _finish_game("A KAPITÁNY LEGYŐZVE — A HERCEGNŐ VÁRA A TIÉD!")
 
@@ -447,9 +490,9 @@ func _load_difficulty() -> void:
     difficulty_index = clampi(int(progress.get_value("progress", "difficulty", 1)), 0, 2)
 
 func _apply_difficulty() -> void:
-    var player_health := [120, 100, 80]
+    var player_health := [170, 140, 100]
     var enemy_health := [0.75, 1.0, 1.3]
-    var enemy_damage := [0.7, 1.0, 1.4]
+    var enemy_damage := [0.55, 0.75, 1.2]
     player.max_hp = player_health[difficulty_index]
     player.hp = player.max_hp
     for enemy in get_tree().get_nodes_in_group("enemies"):
@@ -529,14 +572,13 @@ func _finish_game(message: String) -> void:
     restart_button.disabled = false
     restart_button.mouse_filter = Control.MOUSE_FILTER_STOP
     restart_button.move_to_front()
-    var home := Button.new()
-    home.text = "FŐMENÜ"
-    home.position = Vector2(490, 335)
-    home.size = Vector2(300, 66)
-    home.z_index = 120
-    UiKit.style_button(home, 22)
-    $UI.add_child(home)
-    home.pressed.connect(_go_home)
+    home_button = Button.new()
+    home_button.text = "FŐMENÜ"
+    home_button.z_index = 120
+    UiKit.style_button(home_button, 24)
+    $UI.add_child(home_button)
+    home_button.pressed.connect(_go_home)
+    _layout_mobile_interface()
     status_label.move_to_front()
     player.set_physics_process(false)
     controls.visible = false

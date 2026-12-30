@@ -1,6 +1,6 @@
 extends Control
 
-const SAVE_PATH := "user://reverse_platformer_progress.cfg"
+const Progress = preload("res://scripts/progress.gd")
 
 const KNIGHT := 0.27 # Where he stands in the picture, as a share of its width.
 
@@ -15,12 +15,11 @@ var _title: UiKit.GoldTitle
 var _play: Button
 var _stages: Button
 var _studio: Label
+var _star_total: PanelContainer
 
 func _ready() -> void:
-    var progress := ConfigFile.new()
-    progress.load(SAVE_PATH)
-    difficulty_index = clampi(int(progress.get_value("progress", "difficulty", 1)), 0, 2)
-    unlocked_stage = clampi(int(progress.get_value("progress", "unlocked_stage", 1)), 1, 10)
+    difficulty_index = Progress.difficulty()
+    unlocked_stage = Progress.unlocked_stage()
     _build_menu()
     resized.connect(_arrange)
     _arrange()
@@ -61,6 +60,7 @@ func _build_menu() -> void:
     _studio.text = "FULTECH STUDIOS"
     UiKit.style_label(_studio, 16, UiKit.CREAM, UiKit.TEXT)
     add_child(_studio)
+    _build_star_total()
     stage_panel = StageSelect.new()
     stage_panel.visible = false
     add_child(stage_panel)
@@ -68,6 +68,32 @@ func _build_menu() -> void:
     stage_panel.stage_chosen.connect(_open_stage)
     stage_panel.back_pressed.connect(func(): stage_panel.visible = false)
     stage_panel.difficulty_pressed.connect(_cycle_difficulty)
+
+# Every star won so far, on a small plate in the sky.
+func _build_star_total() -> void:
+    _star_total = PanelContainer.new()
+    _star_total.name = "StarTotal"
+    _star_total.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var frame := UiFrame.make(Color(0.173, 0.165, 0.169, 0.92), Color(0.086, 0.082, 0.086, 0.94), Color("#c9a45a"), 14)
+    frame.content_margin_left = 14
+    frame.content_margin_right = 18
+    frame.content_margin_top = 6
+    frame.content_margin_bottom = 6
+    _star_total.add_theme_stylebox_override("panel", frame)
+    var row := HBoxContainer.new()
+    row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    row.add_theme_constant_override("separation", 10)
+    _star_total.add_child(row)
+    var star := UiKit.image_rect(preload("res://assets/ui/hud/icon_star.png"))
+    star.custom_minimum_size = Vector2(36, 36)
+    row.add_child(star)
+    var count := Label.new()
+    count.name = "Count"
+    count.text = "%d / %d" % [Progress.total_stars(), Progress.STAGES * 3]
+    UiKit.style_label(count, 24, UiKit.GOLD)
+    count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    row.add_child(count)
+    add_child(_star_total)
 
 func _button(callback: Callable) -> Button:
     var button := Button.new()
@@ -80,6 +106,8 @@ func _arrange() -> void:
     var safe := UiKit.safe_rect(get_viewport())
     var upright := UiKit.is_upright(safe.size)
     _place_picture(upright)
+    _star_total.reset_size()
+    _star_total.position = Vector2(safe.get_center().x-_star_total.size.x*0.5, safe.position.y+18) if upright else safe.position+Vector2(36, 28)
     if upright:
         _arrange_upright(safe)
         return
@@ -135,10 +163,7 @@ func _difficulty_text() -> String:
 
 func _cycle_difficulty() -> void:
     difficulty_index = (difficulty_index + 1) % 3
-    var progress := ConfigFile.new()
-    progress.load(SAVE_PATH)
-    progress.set_value("progress", "difficulty", difficulty_index)
-    progress.save(SAVE_PATH)
+    Progress.set_difficulty(difficulty_index)
     difficulty_button.text = _difficulty_text()
     stage_panel.set_difficulty_text(_difficulty_text())
 

@@ -1,0 +1,128 @@
+extends Control
+# The summary after a won stage: stars, time, guards and the two halves of the
+# third star. The end buttons stay with the game, outside this panel.
+
+const Progress = preload("res://scripts/progress.gd")
+const STAR := preload("res://assets/ui/hud/icon_star.png")
+const STAR_EMPTY := preload("res://assets/ui/hud/icon_star_empty.png")
+const WIDE := 880.0
+const NARROW := 640.0
+const STAR_SIZE := 112.0
+const ROW := 36.0
+const MET := Color("#a9e08a")
+const MISSING := Color("#ff9d85")
+
+var result: Dictionary
+var panel: Panel
+var _heading: Label
+var _name: Label
+var _stars: Array[TextureRect] = []
+var _captions: Array[Label] = []
+var _rows: Array = [] # [caption, value] labels; later summary lines join here.
+var _chips: Array[Panel] = []
+
+static func clock(seconds: float) -> String:
+    var tenths := int(floorf(seconds * 10.0 + 0.001))
+    return "%d:%02d.%d" % [tenths / 600, (tenths / 10) % 60, tenths % 10]
+
+func setup(heading: String, stage_name: String, run: Dictionary) -> void:
+    result = run
+    name = "StageResult"
+    set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    mouse_filter = Control.MOUSE_FILTER_IGNORE
+    panel = Panel.new()
+    panel.name = "Panel"
+    panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    panel.add_theme_stylebox_override("panel", UiFrame.make(Color("#451a1f"), Color("#151113"), Color("#e1b764"), 22, 3))
+    add_child(panel)
+    # The closing message of the game takes two lines.
+    var long := heading.contains(" — ")
+    _heading = _label("Heading", heading.replace(" — ", "\n"), 29 if long else 36, UiKit.GOLD, UiKit.TITLE)
+    _name = _label("StageName", stage_name, 21, UiKit.CREAM)
+    var goals := ["PÁLYA TELJESÍTVE", "MINDEN ŐR", "IDŐ ÉS SÉRTETLEN"]
+    for index in range(3):
+        var earned: bool = result["stars"] & (1 << index) != 0
+        var star := UiKit.image_rect(STAR if earned else STAR_EMPTY)
+        star.name = "Star%d" % (index + 1)
+        star.set_meta("earned", earned)
+        star.size = Vector2.ONE * STAR_SIZE
+        star.pivot_offset = star.size * 0.5
+        panel.add_child(star)
+        _stars.append(star)
+        _captions.append(_label("Goal%d" % (index + 1), goals[index], 17, UiKit.CREAM if earned else Color("#a89b84")))
+    _row("Time", "IDŐ", clock(result["time"]) + ("   ÚJ REKORD!" if result["record"] else ""))
+    _row("Par", "IDŐCÉL", clock(result["par"]))
+    _row("Best", "LEGJOBB IDŐ", clock(result["best"]))
+    _row("Guards", "ŐRÖK", "%d / %d" % [result["defeated"], result["total"]])
+    _chip("TimeGoal", "IDŐCÉL", result["time_done"])
+    _chip("FlawlessGoal", "SEBZÉS NÉLKÜL", result["flawless_done"])
+
+# The newly won stars pop in; nothing here takes a touch from the buttons.
+func _ready() -> void:
+    for index in range(3):
+        if result["new_stars"] & (1 << index):
+            var star := _stars[index]
+            star.scale = Vector2.ZERO
+            var tween := create_tween()
+            tween.tween_interval(0.15 + 0.22 * index)
+            tween.tween_property(star, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+# Fits the panel into `area`, shrinking it if the screen is tighter than planned.
+func arrange(area: Rect2) -> void:
+    var upright := UiKit.is_upright(get_viewport_rect().size)
+    var width := NARROW if upright else WIDE
+    _heading.position = Vector2(30, 14)
+    _heading.size = Vector2(width - 60, 88)
+    _name.position = Vector2(30, 100)
+    _name.size = Vector2(width - 60, 28)
+    var spread := 200.0 if upright else 220.0
+    for index in range(3):
+        var center := width * 0.5 + (index - 1) * spread
+        _stars[index].position = Vector2(center - STAR_SIZE * 0.5, 134)
+        _captions[index].position = Vector2(center - spread * 0.5, 248)
+        _captions[index].size = Vector2(spread, 24)
+    var y := 292.0
+    var half := 260.0
+    for row: Array in _rows:
+        row[0].position = Vector2(width * 0.5 - half, y)
+        row[0].size = Vector2(half * 2, ROW)
+        row[1].position = row[0].position
+        row[1].size = row[0].size
+        y += ROW
+    y += 14.0
+    var chip := Vector2(width - 120, 48) if upright else Vector2(392, 48)
+    for index in range(_chips.size()):
+        _chips[index].position = Vector2(60, y + index * 58) if upright else Vector2(width * 0.5 - chip.x - 8 + index * (chip.x + 16), y)
+        _chips[index].size = chip
+    var height := y + (58.0 * _chips.size() - 10.0 if upright else chip.y) + 22.0
+    panel.size = Vector2(width, height)
+    var shrink := minf(1.0, minf(area.size.x / width, area.size.y / height))
+    panel.scale = Vector2.ONE * shrink
+    panel.position = area.get_center() - panel.size * shrink * 0.5
+
+func _label(node_name: String, value: String, font_size: int, tint: Color, font: Font = UiKit.STRONG, parent: Control = null) -> Label:
+    var label := Label.new()
+    label.name = node_name
+    label.text = value
+    UiKit.style_label(label, font_size, tint, font)
+    label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    (panel if parent == null else parent).add_child(label)
+    return label
+
+func _row(node_name: String, caption: String, value: String) -> void:
+    var left := _label(node_name + "Caption", caption, 20, Color("#c9b994"), UiKit.TEXT)
+    left.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+    var right := _label(node_name, value, 24, UiKit.CREAM)
+    right.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    _rows.append([left, right])
+
+func _chip(node_name: String, caption: String, met: bool) -> void:
+    var chip := Panel.new()
+    chip.name = node_name
+    chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    chip.add_theme_stylebox_override("panel", UiFrame.make(Color("#22301f") if met else Color("#2c2224"), Color("#141a12") if met else Color("#191315"), MET if met else Color("#8a5a52"), 12))
+    panel.add_child(chip)
+    var label := _label("Text", "%s: %s" % [caption, "MEGVAN" if met else "HIÁNYZIK"], 19, MET if met else MISSING, UiKit.STRONG, chip)
+    label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    _chips.append(chip)

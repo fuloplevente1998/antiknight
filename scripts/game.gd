@@ -6,7 +6,8 @@ const StageGenerator = preload("res://scripts/stage_generator.gd")
 const Daylight = preload("res://scripts/side_world_light.gd")
 const SUN_COLOR := Color(1.0, 0.88, 0.73)
 const AMBIENT_COLOR := Color(0.85, 0.88, 0.93)
-const SAVE_PATH := "user://reverse_platformer_progress.cfg"
+const Progress = preload("res://scripts/progress.gd")
+const StageResult = preload("res://scripts/stage_result.gd")
 const END_BUTTON := Vector2(330, 76)
 
 # #9 long-stage switch: when true, stages 2-10 are built by the segment
@@ -43,6 +44,9 @@ var slow_time := 0.0
 var enemies_total := 0
 var enemies_defeated := 0
 var ended := false
+var run_time := 0.0 # Seconds played; the pause and the end screen do not count.
+var hurt := false # Any health lost on this run.
+var result_screen: Control
 var status_tween: Tween
 var next_button: Button
 var home_button: Button
@@ -155,7 +159,9 @@ func _install_goal_marker() -> void:
 func _process(delta: float) -> void:
     _spare_the_phone(delta)
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+    if not ended:
+        run_time += delta
     if segment_streamer != null:
         segment_streamer.update(player.global_position.z)
     if not ended and player.global_position.y < -6.0:
@@ -402,6 +408,9 @@ func _layout_mobile_interface(safe_override: Rect2 = Rect2()) -> void:
 # The end screen: one column of equal buttons in the middle, under the message.
 func _layout_end_buttons(safe: Rect2) -> void:
     var column := [next_button, restart_button, home_button].filter(func(button): return button != null and button.visible)
+    if result_screen:
+        _layout_result(safe, column)
+        return
     var step := END_BUTTON.y+16.0
     var top := safe.get_center().y-step*0.5
     if ended:
@@ -412,6 +421,32 @@ func _layout_end_buttons(safe: Rect2) -> void:
         button.size = END_BUTTON
         button.position = Vector2(safe.get_center().x-END_BUTTON.x*0.5, top)
         top += step
+
+# A won stage: the summary on top, the buttons below it, side by side lying
+# down and stacked upright.
+func _layout_result(safe: Rect2, buttons: Array) -> void:
+    var upright := UiKit.is_upright(safe.size)
+    var size := Vector2(minf(END_BUTTON.x, (safe.size.x-48.0-16.0*(buttons.size()-1))/(1 if upright else buttons.size())), END_BUTTON.y)
+    var block := size.y*buttons.size()+16.0*(buttons.size()-1) if upright else size.y
+    var top := safe.end.y-(40.0 if upright else 18.0)-block
+    var left := safe.get_center().x-(size.x if upright else size.x*buttons.size()+16.0*(buttons.size()-1))*0.5
+    for index in range(buttons.size()):
+        var button: Button = buttons[index]
+        button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+        button.custom_minimum_size = size
+        button.size = size
+        button.position = Vector2(left, top+index*(size.y+16.0)) if upright else Vector2(left+index*(size.x+16.0), top)
+    result_screen.arrange(Rect2(safe.position+Vector2(24,16), Vector2(safe.size.x-48.0, top-safe.position.y-32.0)))
+
+func _show_result(heading: String, run: Dictionary) -> void:
+    result_screen = StageResult.new()
+    result_screen.setup(heading, StageGenerator.title(stage_number), run)
+    result_screen.z_index = 100
+    # The panel carries the message; the run's HUD makes way for it.
+    for item: Control in [status_label, $UI/HealthPanel, title_plate, boon_bar]:
+        item.visible = false
+    $UI.add_child(result_screen)
+    _layout_mobile_interface()
 
 func _on_hp_changed(value: int) -> void:
     if hp_bar:
@@ -441,6 +476,7 @@ func _on_boon_gained(kind: String) -> void:
     }[kind], 1.1)
 
 func _on_player_damage(amount: int, blocked: bool) -> void:
+    hurt = hurt or amount > 0
     if vignette:
         vignette.color = Color(0.1, 0.35, 0.8, 0.22) if blocked else Color(0.6, 0.0, 0.0, 0.28)
         var tween := create_tween()
@@ -474,38 +510,33 @@ func _on_goal_body_entered(body: Node) -> void:
         if captain and not captain.dead:
             _pulse_status("ELŐBB GYŐZD LE A KAPITÁNYT!")
             return
+    var run := Progress.record_run(stage_number, difficulty_index, run_time, enemies_defeated, enemies_total, hurt)
+    var message := "%d. PÁLYA TELJESÍTVE" % stage_number
     if stage_number < 10:
         _unlock_stage(stage_number + 1)
-        _finish_game("%d. PÁLYA TELJESÍTVE" % stage_number)
+        _finish_game(message)
         next_button.visible = true
         next_button.move_to_front()
-        _layout_mobile_interface()
     else:
-        _finish_game("A KAPITÁNY LEGYŐZVE — A HERCEGNŐ VÁRA A TIÉD!")
+        message = "A KAPITÁNY LEGYŐZVE — A HERCEGNŐ VÁRA A TIÉD!"
+        _finish_game(message)
+    _show_result(message, run)
 
 func _stage_path(number: int) -> String:
     return "res://scenes/main.tscn" if number == 1 else "res://scenes/stage%d.tscn" % number
 
 func _unlocked_stage() -> int:
-    var progress := ConfigFile.new()
-    if progress.load(SAVE_PATH) != OK:
-        return 1
-    return clampi(int(progress.get_value("progress", "unlocked_stage", 1)), 1, 10)
+    return Progress.unlocked_stage()
 
 func _is_stage_unlocked(number: int) -> bool:
     return number <= _unlocked_stage()
 
 func _unlock_stage(number: int) -> void:
-    var progress := ConfigFile.new()
-    progress.load(SAVE_PATH)
-    progress.set_value("progress", "unlocked_stage", maxi(_unlocked_stage(), number))
-    if progress.save(SAVE_PATH) != OK:
+    if not Progress.unlock(number):
         push_error("Unable to save unlocked stage")
 
 func _load_difficulty() -> void:
-    var progress := ConfigFile.new()
-    progress.load(SAVE_PATH)
-    difficulty_index = clampi(int(progress.get_value("progress", "difficulty", 1)), 0, 2)
+    difficulty_index = Progress.difficulty()
 
 func _apply_difficulty() -> void:
     var player_health := [170, 140, 100]
@@ -550,10 +581,7 @@ func _close_stage_panel() -> void:
 
 func _cycle_difficulty() -> void:
     difficulty_index = (difficulty_index + 1) % 3
-    var progress := ConfigFile.new()
-    progress.load(SAVE_PATH)
-    progress.set_value("progress", "difficulty", difficulty_index)
-    if progress.save(SAVE_PATH) != OK:
+    if not Progress.set_difficulty(difficulty_index):
         push_error("Unable to save difficulty")
     stage_panel.set_difficulty_text(_difficulty_text())
     get_tree().paused = false

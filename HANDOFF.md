@@ -11,7 +11,7 @@
 - Workflow: „Build and test”, párhuzamos, cache-elt; debug APK, aláírt APK + AAB.
 - Play-csomag: `store/play/` (szöveg, képek, ikon, válaszok, lépések).
 - Appikon kész. Aláíró titkok a GitHubon (Levi tette be); a `.jks` Levinél.
-- APK 132 MB, AAB 131 MB (volt 201): a nem használt fájlok kimaradnak.
+- CI teljesen zöld a mainen (f8887ec), APK 132 MB, AAB 131 MB.
 
 ## Kész (ág: claude/eloquent-edison-olh2bd)
 - 2D: mind a 10 pálya, kevert (minden indulás új pálya).
@@ -29,15 +29,17 @@
   hős, 5 ellenfél (`hero_*`, `foe_*`), fűrész, tüske (`snare_*`).
 - 3D: legfeljebb 1080 sor; tartósan 42 FPS alatt a felbontás csökken.
 - Díszletkorlát 40 000 háromszög (Levi emelte), a teszté 60 000; NEHÉZ hosszon is teljesül mind a 10 pályán.
-- 10 smoke hibátlan helyben, `side_worlds` a 2–10. pályán.
+- **Bővítés 1. fázis**: 3 csillag, összesítő, mentés (`progress.gd`,
+  `stage_result.gd`); a 0.1.0-ban még nincs benne.
+- 11 smoke hibátlan helyben, `side_worlds` a 2–10. pályán.
 
 ## Következő
-1. Levi telefonos próbája (v26): FPS, élek, csapdák, kamera, álló mód.
+1. Levi telefonos próbája (0.1.0): FPS, időcélok, élek, csapdák, kamera, álló mód.
 2. Az 1. pálya első 100 m-e a mockup szintjén (3D falak, oroszlánok,
    parázstartók, virágládák), aztán a táj a pályán kívül.
 3. 2D: 3. pálya köd a gödörben, 9. pálya fényfolt.
-4. Bővítési terv (Levi elfogadta, 6 fázis), első: csillagok + összesítő +
-   mentés. Képkérés Musenál: `docs/muse-bovites/`.
+4. Bővítési terv (`docs/BOVITESI-TERV.md`), 2. fázis: két útvonal az
+   1. pályán. Muse képei: `docs/muse-bovites/`; a liliom újra kell.
 5. Levi dönt: végleges név (a főmenüben „Korona Árnyéka”, a csomag neve
    Reverse Platformer), csomagnév, nyilvános elérhetőség.
 

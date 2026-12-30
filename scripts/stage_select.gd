@@ -10,6 +10,10 @@ signal difficulty_pressed
 signal home_pressed
 
 const StageGenerator = preload("res://scripts/stage_generator.gd")
+const Progress = preload("res://scripts/progress.gd")
+const STAR := preload("res://assets/ui/hud/icon_star.png")
+const STAR_EMPTY := preload("res://assets/ui/hud/icon_star_empty.png")
+const STAR_SIZE := 30.0
 const THUMB_SHADER := preload("res://assets/ui/stage_thumb.gdshader")
 # The pictures of stage 2 (garden) and 3 (broken bridge) were delivered in
 # swapped order; pair them with the stage they actually show.
@@ -98,6 +102,8 @@ func _build_card(number: int) -> Button:
         var flag := UiKit.image_rect(preload("res://assets/icons/checkpoint_flag.png"))
         flag.name = "Flag"
         card.add_child(flag)
+    if not locked:
+        card.add_child(_star_strip(Progress.stars(number)))
     var badge := Panel.new()
     badge.name = "Badge"
     badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -135,6 +141,26 @@ func _build_card(number: int) -> Button:
     card.add_child(state)
     card.pressed.connect(func(): stage_chosen.emit(number))
     return card
+
+# Three small stars on the foot of the picture, clear of the badge and flag.
+func _star_strip(mask: int) -> Panel:
+    var strip := Panel.new()
+    strip.name = "Stars"
+    strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var plate := StyleBoxFlat.new()
+    plate.bg_color = Color(0.05, 0.03, 0.05, 0.7)
+    plate.set_corner_radius_all(12)
+    strip.add_theme_stylebox_override("panel", plate)
+    for index in range(3):
+        var earned := mask & (1 << index) != 0
+        var star := UiKit.image_rect(STAR if earned else STAR_EMPTY)
+        star.name = "Star%d" % (index + 1)
+        star.set_meta("earned", earned)
+        star.position = Vector2(8 + index * (STAR_SIZE + 2), 1)
+        star.size = Vector2.ONE * STAR_SIZE
+        strip.add_child(star)
+    strip.size = Vector2(16 + 3 * STAR_SIZE + 4, STAR_SIZE + 2)
+    return strip
 
 func _arrange() -> void:
     if _cards.is_empty():
@@ -178,6 +204,9 @@ func _arrange() -> void:
         if card.has_node("Flag"):
             card.get_node("Flag").position = Vector2(width - 60, 8)
             card.get_node("Flag").size = Vector2(52, 52)
+        if card.has_node("Stars"):
+            var stars := card.get_node("Stars") as Panel
+            stars.position = Vector2((width - stars.size.x) * 0.5, picture_height - stars.size.y - 3)
         card.get_node("Caption").position = Vector2(0, picture_height + 8)
         card.get_node("Caption").size = Vector2(width, 28)
         card.get_node("State").position = Vector2(0, picture_height + 36)

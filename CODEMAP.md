@@ -23,6 +23,7 @@ Csak célzott olvasáshoz. Sorok = fájlméret a mainen.
 - `scripts/game.gd` (481) — központi Node3D: pályabetöltés/váltás (`_stage_path`,
   `_is_stage_unlocked`, `_unlock_stage`), nehézség (`_load_difficulty`, `_apply_difficulty`),
   HUD/státusz, checkpoint/goal/trap események, játékos- és ellenfél-jelzések bekötése.
+- `scripts/progress.gd` — a mentés egyetlen helye (útvonal, betöltés/mentés, csillag-szabályok, `par_time` időcél); `scripts/stage_result.gd` — pálya végi összesítő (a gombokat a `game.gd` `_layout_result` rendezi). Teszt: `tests/progress_smoke.gd`.
 - `scripts/stage_generator.gd` (245) — a pályaépítő. `STAGES` konstans: 10 authored recept
   (név, szélesség, gap-ek, színek, ellenfél-elhelyezés [típus, x, z]).
   `build(game, number)`: padló/gap/híd építés, `_layout` (pályánkénti egyedi akadályok),

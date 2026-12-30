@@ -30,18 +30,23 @@
 - 3D: legfeljebb 1080 sor; tartósan 42 FPS alatt a felbontás csökken.
 - Díszletkorlát 40 000 háromszög (Levi emelte), a teszté 60 000; NEHÉZ hosszon is teljesül mind a 10 pályán.
 - **Bővítés 1. fázis**: 3 csillag, összesítő, mentés (`progress.gd`,
-  `stage_result.gd`); a 0.1.0-ban még nincs benne.
-- 11 smoke hibátlan helyben, `side_worlds` a 2–10. pályán.
+  `stage_result.gd`).
+- **2. fázis**: felső út az 1. pályán (`upper_way.gd`), 3D-ben terasz.
+- **Hang** (`sound.gd`, `stage_sound.gd`, `tools/build_sounds.py`): zene,
+  háttérzaj, effektek, ki/be a menüben. **Angol nyelv**: `words.csv`.
+- 0.1.2 (kód 29): 14 smoke hibátlan helyben, `side_worlds` 2/3/5/10.
 
 ## Következő
-1. Levi telefonos próbája (0.1.0): FPS, időcélok, élek, csapdák, kamera, álló mód.
+1. Levi telefonos próbája (0.1.2): hangok, felső út (NEHÉZ-en ~41 hézag),
+   FPS, időcélok, álló mód.
 2. Az 1. pálya első 100 m-e a mockup szintjén (3D falak, oroszlánok,
    parázstartók, virágládák), aztán a táj a pályán kívül.
 3. 2D: 3. pálya köd a gödörben, 9. pálya fényfolt.
-4. Bővítési terv (`docs/BOVITESI-TERV.md`), 2. fázis: két útvonal az
-   1. pályán. Muse képei: `docs/muse-bovites/`; a liliom újra kell.
+4. Bővítési terv (`docs/BOVITESI-TERV.md`), 3. fázis: felső út a
+   többi 9 pályán, liliom, napló. Muse képei: `docs/muse-bovites/`; a liliom újra kell.
 5. Levi dönt: végleges név (a főmenüben „Korona Árnyéka”, a csomag neve
-   Reverse Platformer), csomagnév, nyilvános elérhetőség.
+   Reverse Platformer), csomagnév, nyilvános elérhetőség, angol
+   nevek („To the Gates”, „Shadow of the Crown”).
 
 ## Tudni kell
 - `tools/ground_side_props.py` egyszer futott le a képeken, újra NE.
@@ -52,7 +57,7 @@
 - Mentés: `user://reverse_platformer_progress.cfg`, kompatibilis marad.
 
 ## Hiányzik
-- Hang, végleges HUD-ikonok, mért telefonos FPS.
+- Végleges HUD-ikonok, mért telefonos FPS.
 - Pályánkénti ellenféltípusok (jégőr, kovács, csontváz, árnyékőr).
 
 ## Szabály

@@ -1,57 +1,57 @@
-# HANDOFF — Reverse Platformer állás (2026-12-30)
+# HANDOFF — AntiKnight állás (2026-12-29)
+
+
+> 2026-12-30: Levi döntése — a játék végleges neve **AntiKnight**, csomagnév `com.fultechstudios.antiknight`. A repó átnevezése (reverse-supermario → antiknight) Levi webes lépésére vár; a GitHub átirányít.
 
 ## Döntött
-- Név: **Reverse Platformer**. Motor: Godot 4.7.2. Irány: issue #9.
-- Stílus: a 10 mockup (sötét lovag antihős, meleg mészkő, piros-arany,
-  kék-arany „jók", magyar HUD). Pályanevek és célok a mockupok szerint.
-- 2D nézet teljesen oldalnézetes. A 3D kevés háromszög: a 2D festett képei
-  egyszerű felületekre sütve. A 3D-t Claude készíti, a képeket Muse.
+- Név: **AntiKnight**. Motor: Godot 4.7.2. Irány: issue #9.
+- Stílus: az EREDETI (sötét lovag antihős, meleg mészkő, piros-arany,
+  kék-arany „jók", magyar HUD). Előre-irány: −Z (contract).
 
-## 0.1.0 (kód 27)
-- Workflow: „Build and test”, párhuzamos, cache-elt; debug APK, aláírt APK + AAB.
-- Play-csomag: `store/play/` (szöveg, képek, ikon, válaszok, lépések).
-- Appikon kész. Aláíró titkok a GitHubon (Levi tette be); a `.jks` Levinél.
-- APK 132 MB, AAB 131 MB (volt 201): a nem használt fájlok kimaradnak.
-
-## Kész (ág: claude/eloquent-edison-olh2bd)
-- 2D: mind a 10 pálya, kevert (minden indulás új pálya).
-- **Nehézség = hossz + ellenfél + akadály** (`side_worlds.gd` `LENGTHS`,
-  `CROWDS`; 1. pálya: `side_course.gd` `ENDS` 225/320/425 m).
-- **3D: mind a 10 pálya díszlete végig** (`side_world_scene3d.gd`): járda,
-  fal, kulisszák, aljnövényzet, víz/láva, akadályok. Betöltés 0,3–0,5 s.
-- Mozgás 4,2 m/s, ütés 3,7 m; 4 felvehető tárgy (`pickup.gd`); győzelem
-  csak a zászlónál.
-- **Muse képei mind a 10 pályán, 2D-ben és 3D-ben**
-  (`tools/build_muse_props.py`).
-- Festett talaj, lekerekített lépcsők; 3D fények, víz, láva, tűz
-  (`painted_*.gdshader`), kamera a várudvar-mockup szerint, álló mód.
-- **Új modellek** saját Blender-scriptből (`tools/blender/build_*.py`):
-  hős, 5 ellenfél (`hero_*`, `foe_*`), fűrész, tüske (`snare_*`).
-- 3D: legfeljebb 1080 sor; tartósan 42 FPS alatt a felbontás csökken.
-- Díszletkorlát 40 000 háromszög (Levi emelte), a teszté 60 000; NEHÉZ hosszon is teljesül mind a 10 pályán.
-- 10 smoke hibátlan helyben, `side_worlds` a 2–10. pályán.
+## Kész
+- #9 kódlánc mainen: segment builder/layouts (750–1300 m), encounter
+  director, instancer, streamer; hosszú út a 2–10. pályán, Stage 1 a
+  SideStageOne úton. Cél/zárófal a valódi pályavégen (7dca525).
+- Astra-készletek merge-elve és beépítve: biome (PR #12), parallax
+  (PR #13, mindkét nézetben), polish (PR #14: pályánkénti ground
+  textúra + normal, rock_v2, barricade_v2, szegély-elemek).
+- **Gameplay-kit beépítve (2026-12-29, helyben 9/9 zöld, pushra
+  vár):** a PR #15 modelljei a játékban — csapdák: tüskemező 1×1 m-es
+  modulokból csempézve, fűrész fix talppal és külön forgó lappal
+  (mátrix-tengely), tűzcsapda csempézett manifold + fázisszínű
+  lángkúpok a mátrix lángpontjain; mozgó platform modell minden
+  hídon (instancer + stage_generator, ütköző változatlan);
+  checkpoint-zászló, aktiváláskor a Velvet felület CheckpointActive
+  anyagra vált (Art segédfüggvény); a Goal minden pályán kódból kap
+  goal_marker modellt, a jelenetbeli arany henger törölve
+  (Area3D/trigger változatlan). Új őr: `_verify_gameplay_kit`.
+  Bizonyíték: preview-jatekbol/stage3-csapdak.png, stage10-cel.png.
+- **Render-12 kör mainen (a007b56):** ACES tonemap + visszafogott
+  glow (game.gd `_setup_environment`, egy Environment minden
+  pályára), lágy árnyék (shadow_blur 1,6, atlasz/hatótáv változatlan),
+  biome-roughness a talajon (GROUND_ROUGHNESS: jég 0,35, márvány
+  0,45), víz-fake ég-tükröző PBR specularral (vízesés, szökőkút,
+  vizesárok). Térfogati köd kapcsolható (`VOLUMETRIC_FOG`), alapból
+  KI. SSAO/SSS Mobile-ban nincs, AO a kit-GLB-kben sincs, kausztika
+  kihagyva (a lily pond nincs elhelyezve). Részletek:
+  `docs/RENDER-12.md`; képek: preview-jatekbol/*render12.png.
 
 ## Következő
-1. Levi telefonos próbája (v26): FPS, élek, csapdák, kamera, álló mód.
-2. Az 1. pálya első 100 m-e a mockup szintjén (3D falak, oroszlánok,
-   parázstartók, virágládák), aztán a táj a pályán kívül.
-3. 2D: 3. pálya köd a gödörben, 9. pálya fényfolt.
-4. Bővítési terv (Levi elfogadta, 6 fázis), első: csillagok + összesítő +
-   mentés. Képkérés Musenál: `docs/muse-bovites/`.
-5. Levi dönt: végleges név (a főmenüben „Korona Árnyéka”, a csomag neve
-   Reverse Platformer), csomagnév, nyilvános elérhetőség.
+1. A gameplay-kit beépítés pushja mainre + CI-próba (Levi szavára).
+2. Játékbeli preview-kör pályánként, mockup-összevetéssel.
+3. Telefonos próba (FPS, érzet) — Levi. A glow FPS-költsége és a
+   VOLUMETRIC_FOG kísérlet csak itt mérhető.
+4. A 3 segment-teszt CI-lépései: workflow-fájl webes committal.
 
-## Tudni kell
-- `tools/ground_side_props.py` egyszer futott le a képeken, újra NE.
-- A smoke „OK"-t írhat bukott assert mellett is: a SCRIPT ERROR számít.
-- Ugrás: `LEAP_CARRY` 1,2 a pályán, a gyorsítással nem adódik össze.
-- Régi yard-GLTF, terasz-GLB-k, `enemy_*`, `trap_saw_*` nem használtak; az export kihagyja.
-- A régi streameres út csak a tesztben él (`StageGenerator.streamed`).
-- Mentés: `user://reverse_platformer_progress.cfg`, kompatibilis marad.
-
-## Hiányzik
-- Hang, végleges HUD-ikonok, mért telefonos FPS.
-- Pályánkénti ellenféltípusok (jégőr, kovács, csontváz, árnyékőr).
+## Nyitott / nem bekötött
+- stage10_grand_bridge kihagyva: pillértalpa valódi szurdokátívelést
+  feltételez, a 10. pálya padlója folytonos.
+- Aláírás-darabok (4 jégkapu, 5 kohótorony, 7 boltozat, 8 viadukt),
+  a fal-rátétek és a stage2_lily_pond elhelyezésre várnak.
+- A side_stage_one saját zászlós checkpoint-dizájnja szándékosan
+  maradt (oldalnézeti kurzus, nem a primitív csík volt).
+- Régi mockup-pályanevek vs STAGES-nevek egyeztetése; 4 referencia-lap
+  fájlként hiányzik.
 
 ## Szabály
 Push/merge/Play csak Levi szavára. Jelentés: kész/folyamatban/hibás külön.

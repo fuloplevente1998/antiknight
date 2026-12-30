@@ -1,69 +1,58 @@
-# Reverse Platformer
+# AntiKnight
 
-Magyar nyelvű akció-platformer Androidra: te vagy a sötét lovag, aki betör a
-várba. Tíz pálya, minden induláskor újrakevert szakaszokkal, és egyetlen
-gombbal váltható oldalnézet és 3D kamera. Godot 4.7.2, Mobile renderer.
+Android third-person action-platformer prototype built with Godot 4 Mobile renderer. Ten playable levels, three difficulty settings, touch joystick, and switchable cameras.
 
-Verzió: **0.1.0** · Állapot: [HANDOFF.md](HANDOFF.md) · Térkép: [CODEMAP.md](CODEMAP.md)
+See `FORDITOTT_SUPERMARIO_PROJECT.md` for the complete Hungarian design summary.
 
-![Kiemelt grafika](store/play/hu-HU/kiemelt_grafika_1024x500.png)
+## Prototype controls
 
-## Képek
+Desktop:
+- WASD: move
+- Space: jump
+- J: attack
+- K: block
+- C: switch between behind-the-character and side camera
 
-| 3D nézet | Oldalnézet |
+Android:
+- left virtual joystick around the lower two-thirds of the screen and jump/attack/block buttons
+- NÉZETVÁLTÁS: switch camera; in side view, right moves toward the gate
+
+The game opens on a start screen with Continue/Start, level selection and difficulty. The in-game menu and end screen return to the start screen. All ten stages have solid outer boundaries with visible low railings, while their intentional internal jump gaps remain. The scene uses brighter daylight and lighter ground materials.
+
+Each gate unlocks the next level and saves progress locally. The final gate requires defeating the captain. Ten authored stage layouts introduce jump hurdles, moving bridges, timed spikes, fire jets, sweeping saws, ice patches and stair ridges. Falling into a gap costs health and returns the player to the latest checkpoint. The PÁLYÁK menu pauses gameplay and allows unlocked level selection; changing difficulty restarts the current level.
+
+The Android build uses package `com.fultechstudios.antiknight`, so it installs beside the earlier prototype. Its debug signing key is cached in GitHub Actions for subsequent test builds. The cache can expire; a production release must use a privately stored release signing key.
+
+## Art pipeline
+
+The current stages use original procedural 3D armor, animated cape, trees, pillars and castle gates. It runs as a native Godot game. Detailed models and animations can be authored in Blender and exported as glTF 2.0 (.glb) into Godot. Keep a source .blend file and exported .glb together, use small shared materials and texture atlases, and profile the result on Android hardware.
+
+## Engine
+
+Godot 4.7.2 stable, Mobile renderer.
+
+## IP note
+
+“Fordított SuperMario” is a concept nickname only. This repository contains no Nintendo assets, characters, level data, audio or code. The production game should use fully original names and assets.
+
+
+## 0.0.7 — distinct stages and mobile controls
+
+The joystick now uses explicit top-left anchors and a fixed 220×220 area. Its center is at 73% of screen height. Tests verify the actual control rectangle at three viewport sizes and release outside its touch area.
+
+| Stage | Main challenge |
 | --- | --- |
-| ![Várudvar, 3D](store/play/hu-HU/telefon/1_varudvar_3d.jpg) | ![Dermedt bástya, oldalnézet](store/play/hu-HU/telefon/2_dermedt_bastya_2d.jpg) |
-| ![Citadella, 3D](store/play/hu-HU/telefon/3_citadella_3d.jpg) | ![Citadella, oldalnézet](store/play/hu-HU/telefon/4_citadella_2d.jpg) |
-| ![Szélmalom-völgy, 3D](store/play/hu-HU/telefon/5_szelmalom_volgy_3d.jpg) | ![Királyi kertek, oldalnézet](store/play/hu-HU/telefon/6_kiralyi_kertek_2d.jpg) |
+| 1 Várudvar | Staggered jump hurdles and introductory guards |
+| 2 Törött híd | Moving bridges, barricades and a moving saw |
+| 3 Tüskekert | Alternating hedge maze and timed spikes |
+| 4 Jéggerinc | Low-friction ice patches, pillars and gaps |
+| 5 Parázskohó | Alternating fire jets and cover |
+| 6 Fűrészmalom | Three sweeping saws and moving bridges |
+| 7 Őrtorony | Two stair ridges and ranged guards |
+| 8 Hídlánc | Four moving bridge crossings |
+| 9 Alkonyút | Mixed fire, saw, spike and wall obstacles |
+| 10 Trónőrség | Arena cover and a captain required to finish |
 
-| Főmenü | Pályaválasztó |
-| --- | --- |
-| ![Főmenü](store/play/hu-HU/telefon/7_fomenu.jpg) | ![Pályaválasztó](store/play/hu-HU/telefon/8_palyavalaszto.jpg) |
+All ten stages support Easy/Normal/Hard. Difficulty affects health, damage, enemy count, trap timing, bridge width and movement. Five enemy types: guard, quick scout, frontal-armored brute, ranged archer and captain. Attacks have visible windup markers; shots collide with cover. Brutes take full damage from behind or while preparing an attack. The stage menu pauses gameplay.
 
-Álló képernyőn is játszható:
-
-<img src="store/readme/allo_3d.jpg" width="240" alt="Álló mód, 3D"> <img src="store/readme/allo_2d.jpg" width="240" alt="Álló mód, oldalnézet"> <img src="store/readme/allo_menu.jpg" width="240" alt="Álló mód, főmenü">
-
-## Irányítás
-
-| | Telefon | Billentyűzet |
-| --- | --- | --- |
-| Mozgás | bal oldali joystick | WASD |
-| Ugrás | UGRÁS | Szóköz |
-| Támadás | TÁMADÁS | J |
-| Védés | VÉDÉS | K |
-| Nézetváltás | NÉZETVÁLTÁS | C |
-
-## Pályák
-
-1. Várudvar, 2. A királyi kertek, 3. Sas-szirt, 4. Dermedt bástya, 5. Vaskohó,
-6. Szélmalom-völgy, 7. Az elfeledett katakombák, 8. Árnyékszurdok,
-9. Feketeerdő erődje, 10. A Korona citadellája.
-
-Három nehézség: a nehezebb fokozaton hosszabb a pálya, több az ellenfél és az
-akadály. A kapu elérése nyitja a következő pályát.
-
-## Build
-
-GitHub → Actions → **Build and test**. Pull requestre és a `main` ágra tolt
-változásra magától fut, kézzel a *Run workflow* gombbal indul.
-
-| Artifact | Mi ez |
-| --- | --- |
-| `ReversePlatformer-debug-apk` | Tesztváltozat (`….preview` csomag), a kiadás mellé települ |
-| `ReversePlatformer-release-apk` | Aláírt kiadás, közvetlen telepítéshez |
-| `ReversePlatformer-play-aab` | Aláírt csomag a Play Console-ba |
-
-Az aláírt fájlokhoz három GitHub-titok kell; ez és a teljes Google Play
-csomag (szövegek, képek, lépések): [store/play/README.md](store/play/README.md).
-
-Helyben: a projekt megnyitása Godot 4.7.2-vel. Egy teszt futtatása:
-
-```sh
-godot --headless --path . --script res://tests/stage_smoke.gd
-```
-
-## Jogok
-
-A repó korábbi munkaneve csak ötletnév volt. A játék nem tartalmaz Nintendo-
-karaktert, -grafikát, -zenét, -pályát vagy -kódot; minden eleme eredeti.
+CI checks 30 stage/difficulty combinations and captures desktop compatibility-renderer previews. Android uses Mobile renderer; device frame rate, touch feel and Vulkan appearance still need phone testing.

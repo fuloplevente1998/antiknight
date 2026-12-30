@@ -1,24 +1,19 @@
-# Bővítési terv — érdekesebb és hosszabb Reverse Platformer
+# Bővítési terv — érdekesebb és hosszabb AntiKnight
 
-Készült: 2026-12-30 · Állapot: Levi döntéseivel véglegesítve (14. pont),
-a számok a mai kódhoz igazítva (0.1.0)
+Készült: 2026-12-30 · Állapot: TERV, Levi döntéseivel véglegesítve (lásd 14. pont)
 Cél: a játék legyen hosszabb és érdekesebb anélkül, hogy a teljesítmény
-(telefonon mért FPS, ~131 MB csomagméret) romlana.
+(telefonon mért FPS, ~160 MB csomagméret) romlana.
 
 ## 0. Kiindulás (ellenőrzött állapot a kódból)
 
-- 10 pálya, minden indításkor seedelt sorrendben összerakott darabokból.
-  Az 1. pálya építője `scripts/side_course.gd`, a 2–10.-é
-  `scripts/side_world_course.gd`. **Az új tartalom ide kerül**; a régi,
-  25 m-es szegmensű `stage_layouts.gd` már nem ezeket a pályákat adja.
-- Hossz: könnyű 225–498 m, normál 320–697 m, nehéz 425–896 m (11. pont).
+- 10 hosszú pálya, seedelt szegmensgenerátor, 25 m-es szegmensek.
+  Hosszok: 750 / 800 / 850 / 900 / 950 / 1000 / 1050 / 1100 / 1200 / 1300 m.
 - 3 nehézségi szint: **KÖNNYŰ (0) · NORMÁL (1) · NEHÉZ (2)**.
   Már most skálázódik: játékos-életerő, ellenfél-életerő szorzó,
   mozgó hidak/platformok sebessége és útja, veszélyek (fűrész stb.) periódusa.
 - 5 ellenféltípus: guard (kardos őr), scout (felderítő), archer (íjász),
   brute (nehéz őr), captain (kapitány).
-- Tempó: a hős legfeljebb 4,5 m/s (3D), illetve 4,2 m/s (2D).
-- Meglévő rendszerek: checkpoint-zászlók (1. pálya ~49 m, a többi ~78 m), mozgó platformok
+- Meglévő rendszerek: checkpoint-zászlók (~175 m-es rács), mozgó platformok
   és hidak, csapdák (fűrész, tüskék), jégfoltok, céljelző, encounter-rendezés,
   aláírás-elemek, váltható side / third-person nézet.
 - Mentés: `user://reverse_platformer_progress.cfg` — minden új mezőnek
@@ -41,7 +36,7 @@ Cél: a játék legyen hosszabb és érdekesebb anélkül, hogy a teljesítmény
 
 ## 2. Csillagrendszer és pályaösszesítés
 
-Pályánként 3 csillag szerezhető; a mentés tárolja, a pályaválasztó mutatja.
+Pályánként 3 csillag szerezhető, a pályaválasztóban és a mentésben tárolva.
 **A 3. csillaghoz minden feltételnek teljesülnie kell** (Levi döntése,
 2026-12-30) — nem elég az egyik részfeltétel:
 
@@ -76,13 +71,13 @@ Mint a klasszikus Mario-pályákon: **felül vagy alul** lehet végigmenni.
 - **Felső út (magasút)**: oromfalak, tetők, párkányok, platformok lánca.
   Kevesebb őr, de nehezebb ugrások és több hézag; itt van a gyűjtők
   zöme (arany liliomok, naplóoldalak) és a rövidítés lehetősége.
-- **Elágazás és összeérés**: minden checkpointnál van fel- és
+- **Elágazás és összeérés**: minden checkpointnál (~175 m) van fel- és
   lejárat (létra, mozgó lift-platform, leomlott falrés, kötélhíd), így
   az útvonal szakaszonként szabadon váltható. Leesés a felső útról nem
   halál: az alsó útra esik a játékos (sebzés nélkül, csak időveszteség).
-- **Generátor**: a pályaépítő a darabokhoz (`PIECES`) felső szintet
-  is épít, ahol a darab engedi; a felső út folyamatossága
-  a darabok határán ellenőrzött (smoke-teszt, lásd 12. pont).
+- **Generátor**: a szegmensépítő minden 25 m-es szegmenshez felső szintet
+  is épít, ahol a pálya-recept engedi; a felső út folyamatossága
+  szegmenshatárokon ellenőrzött (smoke-teszt, lásd 12. pont).
 - **Nézet**: a két út oldalnézetben teljes; third-personben a felső út
   ugyanazon a helyen **teraszként** jelenik meg: fel lehet menni rá
   (kilátás, liliom, távoli kapcsoló), de a továbbhaladás az alsó útra
@@ -199,8 +194,8 @@ Pályánként egy saját fogás, tematikus szegmensként a generátorban:
   dátumváltáskor a régi jelvény megmarad, a széria csak kihagyott
   napnál nullázódik.
 - Technika: a meglévő seedelt generátor adja, új pályaépítő nem kell;
-  a napi seed képlete: év × 10000 + hónap × 100 + nap, a `compose()`
-  seed-paramétereként átadva.
+  a napi seed képlete: év × 10000 + hónap × 100 + nap, a pálya-seed
+  képletébe (BASE_SEED / RUN_SEED_STRIDE) illesztve.
 
 ## 10. Lebontás nehézségi szintenként
 
@@ -208,8 +203,8 @@ A meglévő skálázás (életerő, sebességek) mellé az új rendszerek:
 
 | Rendszer | KÖNNYŰ | NORMÁL | NEHÉZ |
 | --- | --- | --- | --- |
-| Őrök száma (már kész, marad) | 1,0× | 1,6× | 2,4× |
-| Checkpoint-távolság (marad) | 49 / 78 m | 49 / 78 m | 49 / 78 m |
+| Őrök száma | alap (recept szerint) | +20% | +40%, több íjász |
+| Checkpoint-távolság | ~125 m | ~175 m (jelenlegi) | ~250 m |
 | ★3 időcél szorzó | 1,25 × par | 1,0 × par | 0,9 × par |
 | ★3 hibátlan feltétel | kell (időcéllal együtt) | kell (időcéllal együtt) | kell (időcéllal együtt) |
 | Felső út | lásd 3.2 táblázat | lásd 3.2 | lásd 3.2 |
@@ -217,48 +212,45 @@ A meglévő skálázás (életerő, sebességek) mellé az új rendszerek:
 | Titkos pontok pályánként | 2 | 2 | 3 |
 | Napi kihívás | saját nehézség | saját nehézség | saját nehézség |
 
-A par kezdőértéke: hossz ÷ 2,5 m/s. (A korábbi 4,5 m/s a hős végsebessége,
-azzal megállás és harc nélkül sem lenne teljesíthető.) Végleges értéket
-telefonos próba után kap; egy helyen, állandóként álljon a kódban.
+„Par" idő irányérték: pályahossz ÷ 4,5 m/s átlagtempó (harcokkal,
+ugrásokkal). Pontos értékeket telefonos playteszt után kell rögzíteni —
+a táblázat 11. pontjában pályánként irányérték szerepel.
 
 ## 11. Lebontás pályánként
 
-Hossz a kódból (könnyű / normál / nehéz), időcél = hossz ÷ 2,5 m/s × a 10. pont
-szorzója.
+Minden pályánál: hossz (kódból), gimmick, felső út, titkok, kapitány,
+★3 par-idő irányérték (NORMÁL). A par-idő képlete: hossz ÷ 4,5 m/s.
 
-| # | Pálya | Hossz (m) | Időcél K / N / NE | Gimmick | Kapitány |
+| # | Pálya (téma) | Hossz | Gimmick | Kapitány | Par (N) |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Várudvar | 225 / 320 / 425 | 1:52 / 2:08 / 2:33 | — | kardos, 1 minta |
-| 2 | Királyi Kertek | 342 / 479 / 616 | 2:51 / 3:12 / 3:42 | sövénykapuk | íjász-kapitány |
-| 3 | Sas-szirt | 394 / 552 / 709 | 3:17 / 3:41 / 4:15 | széllökések | felderítő-kapitány (gyors) |
-| 4 | Dermedt Bástya | 384 / 538 / 691 | 3:12 / 3:35 / 4:09 | jég, olvadó hidak | jeges brute |
-| 5 | Vaskohó | 412 / 577 / 742 | 3:26 / 3:51 / 4:27 | láva-/gőzoszlopok | brute-kapitány |
-| 6 | Szélmalom-völgy | 410 / 574 / 738 | 3:25 / 3:50 / 4:26 | lapát-platformok | kardos, pajzzsal |
-| 7 | Katakombák | 448 / 627 / 806 | 3:44 / 4:11 / 4:50 | sötétség/fáklya | gyors, sötétből támad |
-| 8 | Árnyékszurdok | 466 / 652 / 839 | 3:53 / 4:21 / 5:02 | omladozó elemek | íjász-kapitány a viadukton |
-| 9 | Feketeerdő | 488 / 683 / 878 | 4:04 / 4:33 / 5:16 | köd/lopakodás | brute + íjász kíséret |
-| 10 | Korona Citadellája | 498 / 697 / 896 | 4:09 / 4:39 / 5:23 | vegyes + trebuchet | kettős kapitány |
+| 1 | Várudvar | 750 m | — | kardos, 1 minta | ~2:50 |
+| 2 | Királyi Kertek | 800 m | sövénykapuk | íjász-kapitány | ~3:00 |
+| 3 | Sas-szirt | 850 m | széllökések | felderítő-kapitány (gyors) | ~3:10 |
+| 4 | Dermedt Bástya | 900 m | jég, olvadó hidak | jeges brute | ~3:20 |
+| 5 | Vaskohó | 950 m | láva-/gőzoszlopok | brute-kapitány | ~3:35 |
+| 6 | Szélmalom-völgy | 1000 m | lapát-platformok | kardos, pajzzsal | ~3:45 |
+| 7 | Katakombák | 1050 m | sötétség/fáklya | gyors, sötétből támad | ~3:55 |
+| 8 | Árnyékszurdok | 1100 m | omladozó elemek | íjász-kapitány a viadukton | ~4:05 |
+| 9 | Feketeerdő | 1200 m | köd/lopakodás | brute + íjász kíséret | ~4:30 |
+| 10 | Korona Citadellája | 1300 m | vegyes + trebuchet | kettős kapitány | ~4:50 |
 
 Pályánkénti tartalomlista (minden pályára egyformán):
 - felső út a 3.3 táblázat szerinti formában, checkpointonkénti váltópontokkal;
 - 2 titkos pont (4. pont), 1 naplóoldal, 3–5 liliom (nehézség szerint);
-- 1 kapitány a kapu előtt — legyőzése kötelező (7. pont), taktika szabad.
-  Ma csak a 10. pályán van (`THRONE`), a kapuzár is csak ott él; ezt kell
-  mind a tízre kiterjeszteni;
+- 1 kapitány a kapu előtt — legyőzése kötelező (7. pont), taktika szabad;
 - gimmick-szegmensek a pálya középső 60%-ában (az első és utolsó
-  20% mindig „tiszta" tanuló-/zárószakasz).
+  ~150 m mindig „tiszta" tanuló-/zárószakasz).
 
 ## 12. Technikai megvalósítás és teszt
 
-- **Generátor**: a pályaleírás új mezői: `upper` (felső szint
-  típusa), `secret` (titkos pont), `gimmick` (tematikus elem), a
-  `side_course.gd` és a `side_world_course.gd` darabjainál. A hosszok nem
-  változnak.
+- **Generátor**: a szegmensépítő új szegmensmezői: `upper` (felső szint
+  típusa), `secret` (titkos pont), `gimmick` (tematikus elem). A receptek
+  a `stage_layouts.gd`-ben bővülnek, a hosszok nem változnak.
 - **Mentés**: új kulcsok alapértékkel (`stars`, `star3_time`,
   `star3_flawless`, `lilies`, `pages`, `abilities`, `best_times`,
   `daily_*`) — régi mentés betöltése nem törhet el.
 - **Smoke-tesztek**: a meglévő 30 pálya/nehézség kombináció mellé:
-  felső út folyamatossága a darabok határán, minden checkpointnál van
+  felső út folyamatossága szegmenshatárokon, minden checkpointnál van
   lejárat, titkos pontok elérhetők (képességgel), kapitány minden
   pályán spawnol és a kapu a legyőzéséig zárva marad, napi seed
   dátumonként determinisztikus.

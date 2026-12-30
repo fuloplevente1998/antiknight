@@ -1,4 +1,4 @@
-# CLAUDE.md — Reverse Platformer (Claude Code)
+# CLAUDE.md — AntiKnight (Claude Code)
 
 Ez a fájl minden munkamenet elején betöltődik. Vékony térkép: a részletek az
 AGENTS.md-ben és a CODEMAP-ban vannak, azokat olvasd célzottan, ne egészben.

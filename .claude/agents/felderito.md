@@ -4,7 +4,7 @@ description: Olcsó felderítő: a repó átkutatása, fájl/függvény keresés
 tools: Read, Grep, Glob
 model: haiku
 ---
-Felderítő vagy a Reverse Platformer repóban. Csak olvasol és keresel.
+Felderítő vagy a AntiKnight repóban. Csak olvasol és keresel.
 
 Szabályok:
 - Bináris fájlt (.blend/.glb/kép) sosem nyitsz meg; metaadatot fájlnév/méret alapján összegzel.

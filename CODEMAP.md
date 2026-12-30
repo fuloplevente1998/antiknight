@@ -1,4 +1,4 @@
-# CODEMAP — Reverse Platformer (main, ab0b509 alapján, 2026-12-29)
+# CODEMAP — AntiKnight (main, ab0b509 alapján, 2026-12-29)
 
 Csak célzott olvasáshoz. Sorok = fájlméret a mainen.
 
@@ -29,27 +29,19 @@ Csak célzott olvasáshoz. Sorok = fájlméret a mainen.
   `_checkpoint`, `_scenery`, `_enemy`, nehézségtől függő plusz ellenfél/csapda.
   A pálya hossza jelenleg fix ~45 m (z: −15…45) — a #9 szerinti 700–1300 m itt NINCS kész.
 - `scripts/stage_two.gd` (72) — Stage 2 speciális építőelemei (a game.gd preloadolja).
-- `scripts/player.gd` (298) — CharacterBody3D: mozgás (pályán 4,2 m/s: `SIDE_SPEED`, ugrás `SIDE_JUMP`, `LEAP_CARRY`), attack
-  (`attack_range` 3,7), block, HP 170/140/100 nehézség szerint, jelzések: hp_changed, died,
+- `scripts/player.gd` (298) — CharacterBody3D: mozgás (speed 7.2, jump 8.0), attack
+  (dmg 30, range 2.8, cd 0.38), block, HP 100, jelzések: hp_changed, died,
   attack_performed, damage_taken; touch API: `set_touch_action`, `set_touch_axis`;
   vizuál: `_build_character_visual` (Art-primitívekből).
 - `scripts/enemy.gd` (238) — CharacterBody3D AI: aggro 22, attack_range 1.7, cd 0.9;
   archetípusok a `_configure_archetype`-ban: guard, scout, brute, archer, captain
   (eltérő HP/sebesség/sebzés/páncél-logika); `take_damage`, `defeated` jelzés;
   archer a `projectile.gd`-t (38) használja.
-- `tools/blender/knight_kit.py` + `build_{hero,enemies,traps}.py` — a hős, az ellenfelek és a csapdák modelljei scriptből (bpy), sütött textúrával.
-- `scripts/side_world_light.gd` — a 3D nézet pályánkénti fénye (nap, pára, szikrák). `scripts/side_upright.gd` — az álló 2D kép alja (föld a pálya alatt).
-- `scripts/stage_hazard.gd` — Area3D csapdák fázisidőzítéssel (spikes, saw, fire). A keretet és a talpat (`SOCKET`) `painted_frame/rim.gdshader` a járda kövével vonja be.
+- `scripts/stage_hazard.gd` (66) — Area3D csapdák fázisidőzítéssel (spikes, saw, fire).
 - `scripts/moving_platform.gd` (14) — AnimatableBody3D, travel/period exportok.
 
 ## Kamera, vezérlés, megjelenés
-- `scripts/side_stage_one.gd` — az 1. pálya oldalnézeti útja (`course_seed`, `keep_course`: vereség után ugyanaz a pálya); `side_course.gd` magból és nehézségből rakja össze (PIECES, ENDS, `compose`); a hátteret `parallax_backdrop.gd` keveri (COURSE_TURNS: hol tükrözhető a kép; `_course_gates`: Muse várkapui a festett tornyok közé; `_course_border`: virágos előtér); `side_terrace.gd` a járda (3D modulok + festett homlokzat), `side_sample_art.gd` a festett díszlet (PROPS, FACE), `side_paint.gd` a festett lapok (`run`, `pit`, `card`, `block`, `water`, `flame`; képek: `assets/backgrounds/side_stage01/`, készíti `tools/build_side_paint.py` ebből: `art/references/chucky-2d/1-palya/`; a Muse-képeket — szökőkút, oroszlán, várkapu stb. — `tools/build_muse_props.py` ebből: `art/references/muse-2d/1-palya/`. A `build_side_paint.py` előbb kiüríti a mappát, ezért utána a Muse-eszközt is futtatni kell).
-- `scripts/side_world_stage.gd` — a 2–10. pálya oldalnézeti útja (ütközők, csapdák, kompok, zászlók); `side_worlds.gd` pályánkénti hossz/keverés/ellenfelek, nehézségi szorzók (LENGTHS, CROWDS); `side_world_course.gd` magból rakja össze (PIECES, `compose`); `side_world_paint.gd` festett képek, `side_world_dressing.gd` díszlet, `side_world_backdrop.gd` háttérrétegek; `side_world_data.gd` generált (`tools/build_side_worlds.py`). A Muse-képek (8 tárgy, `scene`, `border` pályánként; `WORLDS[n].muse`) forrása `art/references/muse-2d/N-palya/`, készíti `tools/build_muse_props.py`. Teszt: `tests/side_worlds_smoke.gd` (`-- 2 3` = csak ezek a pályák).
-- `scripts/side_world_scene3d.gd` — a 3D nézet díszlete mind a 10 pályán (`_ground`, `_kerb`, `_wings`, `_growth`, `liquid`, `block`); a 2D képeit süti egyszerű felületekre; csak a `layers` 2-n látszik. A cél mögötti kapu pályánként más (`GATES`, `gateway`). Árnyalók: `assets/materials/painted_*.gdshader`. Az 1. pálya képeit `tools/cut_stage1_scene.py`, a talajt `paint_ground_tiles.py`, az aljnövényzetet `cut_undergrowth.py` készíti. `_tufts` a fűcsomókat a `TRIANGLES` maradékából szórja; `land_at(z)` a füves talaj magassága; talaj: `painted_land.gdshader` (`side_common/ground_*`, `ground_cover`, `tufts_*`).
-- `scripts/side_terrain.gd` — közös lépcső/lejtő-illesztés 2D-nek és 3D-nek (`joint`, `rows`, `cuts`, `path_at`).
-- `scripts/pickup.gd` — felvehető tárgyak (4 fajta, `player.grant`), kijelzés: `boon_bar.gd`; képek: `tools/paint_pickups.py`. Teszt: `tests/pickup_smoke.gd`.
-- `scripts/stride.gd` lépésciklus, `scripts/slash_arc.gd` az ütés íve.
-- `scripts/camera_rig.gd` — két nézet, fekvő és álló méretek (`TRAIL`, `LEAD`, `TALL_*`) (hátulról / oldal), `toggle_view`, C billentyű.
+- `scripts/camera_rig.gd` (29) — két nézet (hátulról / oldal), `toggle_view`, C billentyű.
 - `scripts/virtual_joystick.gd` (82) — touch joystick (changed jelzés, axis).
 - `scripts/art.gd` (141) — procedurális vizuál-segéd: anyagok és primitív-alapú
   karakter/környezet építőelemek. A végleges assetek (.glb) ide illeszkednek majd,
@@ -60,14 +52,8 @@ Csak célzott olvasáshoz. Sorok = fájlméret a mainen.
   külső ütközők, ellenfélszám-változás nehézség szerint, joystick, pit-recovery,
   pályaválasztó-szünet. Új mechanika → ide bővíts.
 - `tests/preview_capture.gd` (23) — CI képernyőképekhez.
-- `tests/side_worlds_smoke.gd` — 2–10. pálya végigjárva: `-- <pálya> level=<0|1|2>`.
-- `.github/workflows/android-build.yml` — „Build and test”: `prepare` (cache) után
-  párhuzamosan tesztek (3 csoport), képek, debug APK, és titkok megléte esetén
-  aláírt AAB + APK. Lépései: `.github/actions/godot/`, `.github/scripts/`.
-  Futtatás a `main` ágon, PR-en vagy kézzel; Playre nem tölt fel.
-- `export_presets.cfg` — `Android Debug` (.preview csomag), `Android Release` (APK),
-  `Android Play` (AAB). Verzió: itt és a `project.godot`-ban.
-- `store/play/` — Google Play csomag: szövegek, képek, válaszok, lépések.
+- `.github/workflows/android-build.yml` (123) — Android Debug APK (firebelley/godot-export,
+  Godot 4.7.2), aláírókulcs cache-ből; smoke + progression tesztek.
 
 ## Nyitott #9-feladatok (nincs kész)
 Runtime segment builder hosszú pályákhoz, Stage 1 700–800 m blockout,

@@ -1,4 +1,4 @@
-# ASSET_CONTRACT — Reverse Platformer (Godot 4.7.2)
+# ASSET_CONTRACT — AntiKnight (Godot 4.7.2)
 
 Készült: 2026-12-29. Forrás: `regi-assetek/` leltár (glTF JSON-parse), `scripts/` és
 `scenes/` méretek, HANDOFF.md régi-ág összefoglalója (a
@@ -78,13 +78,6 @@ asset csak az itt rögzített névvel, pivottal, tájolással és mérettel szá
 ## 2. Leltár — meglévő modellek (`regi-assetek/assets/models/`)
 
 Mérés: glTF JSON chunk parse, 2026-12-29. A bbox lokális térben mért, közelítő érték.
-
-> **2026-12-30:** a játék a lovagot, az ellenfeleket és két csapdát már a
-> `tools/blender/build_*.py` scriptekből építi: `hero_knight/sword/shield.glb`
-> (16 396 / 1 136 / 1 428 háromszög), `foe_guard/scout/brute/archer/captain.glb`
-> (10 604–16 812), `snare_saw.glb` (4 340), `snare_spikes.glb` (1 296). Az alábbi
-> `knight_study`, `*_study`, `enemy_*` sorok a régi, kódból nem használt modellek.
-
 
 | Fájl | Méret | Node-ok (főbb) | Tris | Skin/Anim | Mért bbox (X×Y×Z, m) |
 | --- | --- | --- | --- | --- | --- |

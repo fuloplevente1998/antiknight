@@ -23,6 +23,14 @@ float sunshine(vec3 at) {
     return 1.0 - dapple * smoothstep(0.4, 0.68, cloud * 0.62 + crown * 0.38);
 }
 
+// The same for a whole corner of a standing picture: far fewer look-ups.
+float sunshine_corner(vec3 at) {
+    vec2 spot = at.xz - sunward.xz * (at.y / sunward.y);
+    float cloud = textureLod(drift, spot * 0.021 + TIME * vec2(0.005, -0.007), 2.0).g;
+    float crown = textureLod(drift, spot * 0.083 + sin(TIME * 0.5) * 0.006, 2.0).b;
+    return 1.0 - dapple * smoothstep(0.4, 0.68, cloud * 0.62 + crown * 0.38);
+}
+
 // Colour of the air in front of a place and, in a, how much of it there is.
 vec4 mist(vec3 at, vec3 eye) {
     vec3 ray = at - eye;

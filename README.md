@@ -50,7 +50,7 @@ változásra magától fut, kézzel a *Run workflow* gombbal indul.
 
 | Artifact | Mi ez |
 | --- | --- |
-| `AntiKnight-debug-apk` | Tesztváltozat (`….preview` csomag), a kiadás mellé települ |
+| `AntiKnight-debug-apk` | Tesztváltozat FPS-kijelzővel (`….preview` csomag), a kiadás mellé települ |
 | `AntiKnight-release-apk` | Aláírt kiadás, közvetlen telepítéshez |
 | `AntiKnight-play-aab` | Aláírt csomag a Play Console-ba |
 

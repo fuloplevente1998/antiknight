@@ -91,6 +91,7 @@ jobs:
               progress_smoke
               language_smoke
               sound_smoke
+              picture_smoke
           - name: stages 2-5
             tests: |
               side_worlds_smoke 2 level=0
@@ -149,7 +150,8 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-  # Separate test app: installs beside the store version.
+  # Separate test app: installs beside the store version. Built as a release, so
+  # that its speed is the real one, and shows a frame meter (feature "tester").
   debug-apk:
     needs: prepare
     runs-on: ubuntu-latest
@@ -181,10 +183,10 @@ jobs:
             mkdir -p "$(dirname "$STORE")"
             keytool -genkeypair -noprompt -keystore "$STORE" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AntiKnight Preview,O=FulTech Studios,C=HU"
           fi
-          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$STORE"
-          export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
-          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
-          bash .github/scripts/export_android.sh debug "Android Debug" AntiKnight-debug.apk
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$STORE"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_USER=androiddebugkey
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=android
+          bash .github/scripts/export_android.sh release "Android Debug" AntiKnight-debug.apk
           apksigner verify build/AntiKnight-debug.apk
 
       - uses: actions/upload-artifact@v4

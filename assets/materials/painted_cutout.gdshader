@@ -11,6 +11,7 @@ uniform bool rooted = false; // Four clumps side by side; each has a round, ragg
 uniform vec2 rim_step = vec2(0.006, -0.012);
 
 varying vec3 place;
+varying float sunny;
 
 // UV2.x: height of a tall picture's corner; it leans back with the camera, so
 // that its sides stay upright on the screen. UV2.y: how far the wind moves it.
@@ -18,6 +19,7 @@ void vertex() {
     VERTEX += (INV_VIEW_MATRIX[1].xyz - vec3(0.0, 1.0, 0.0)) * UV2.x;
     VERTEX.x += UV2.y * (sin(TIME * 1.7 + VERTEX.z * 0.9 + VERTEX.x) + 0.4 * sin(TIME * 4.3 + VERTEX.z * 2.3));
     place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+    sunny = sunshine_corner(place);
 }
 
 void fragment() {
@@ -30,7 +32,7 @@ void fragment() {
     }
     vec4 colour = texture(paint, UV);
     colour.rgb = ink(colour.rgb);
-    vec3 light = mix(gloom, sunlit, sunshine(place)) * 0.72;
+    vec3 light = mix(gloom, sunlit, sunny) * 0.72;
     vec3 lit = colour.rgb * COLOR.rgb;
     if (stands) {
         light *= mix(1.06, 0.6, smoothstep(0.55, 1.0, UV.y));

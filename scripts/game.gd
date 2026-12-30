@@ -7,6 +7,8 @@ const Daylight = preload("res://scripts/side_world_light.gd")
 const SUN_COLOR := Color(1.0, 0.88, 0.73)
 const AMBIENT_COLOR := Color(0.85, 0.88, 0.93)
 const Progress = preload("res://scripts/progress.gd")
+const PictureQuality = preload("res://scripts/picture_quality.gd")
+const FrameMeter = preload("res://scripts/frame_meter.gd")
 const StageResult = preload("res://scripts/stage_result.gd")
 const END_BUTTON := Vector2(330, 76)
 
@@ -38,9 +40,7 @@ var boon_bar: Control
 var title_plate: PanelContainer
 var vignette: ColorRect
 var end_panel: ColorRect
-var sharpest := 1.0 # Share of the screen's lines the 3D picture may use.
-var relief := 1.0 # Lowered while the phone cannot keep up.
-var slow_time := 0.0
+var picture: PictureQuality
 var enemies_total := 0
 var enemies_defeated := 0
 var ended := false
@@ -61,7 +61,8 @@ func set_side_view(enabled: bool) -> void:
     if side_view == enabled:
         return
     side_view = enabled
-    _set_picture_quality()
+    if picture:
+        picture.show_side(enabled)
     if on_side_course():
         var env: Environment = $WorldEnvironment.environment
         # The 3D view has a sun and shade of its own on every stage.
@@ -163,9 +164,6 @@ func _install_goal_marker() -> void:
         var scenery := preload("res://scripts/world_scenery.gd")
         scenery.restore_colors(marker)
         scenery.set_render_layer(marker, 2) # The 2D view has its painted finish banner.
-
-func _process(delta: float) -> void:
-    _spare_the_phone(delta)
 
 func _physics_process(delta: float) -> void:
     if not ended:
@@ -334,7 +332,6 @@ func _style_interface() -> void:
     _style_control_buttons()
     _layout_mobile_interface()
     get_viewport().size_changed.connect(_layout_mobile_interface)
-    get_viewport().size_changed.connect(_set_picture_quality)
 
 func _menu_button(node_name: String, caption: String, icon: Texture2D) -> Button:
     var button := Button.new()
@@ -669,28 +666,6 @@ func _bind_touch_buttons() -> void:
         button.button_down.connect(func(): player.set_touch_action(action, true))
         button.button_up.connect(func(): player.set_touch_action(action, false))
 
-# A phone that cannot keep up in the 3D view gets fewer lines, step by step.
-func _spare_the_phone(delta: float) -> void:
-    if side_view or relief <= 0.65 or get_tree().paused or OS.get_name() != "Android":
-        slow_time = 0.0
-        return
-    var slow := Engine.get_frames_per_second() < 42.0
-    slow_time = slow_time + delta if slow else maxf(0.0, slow_time - delta)
-    if slow_time > 2.5:
-        slow_time = 0.0
-        relief -= 0.12
-        _set_picture_quality()
-
-func _set_picture_quality() -> void:
-    # Up to 1080 real lines with smoothed edges; _spare_the_phone() lowers the
-    # lines where they cost too much. The side view's flat paintings need no
-    # glow. The touch UI keeps the native size either way.
-    var lines := float(maxi(1, mini(get_window().size.x, get_window().size.y)))
-    sharpest = clampf(1080.0 / lines, 0.5, 1.0)
-    get_viewport().scaling_3d_scale = sharpest * (1.0 if side_view else relief)
-    get_viewport().msaa_3d = Viewport.MSAA_DISABLED if side_view else Viewport.MSAA_4X
-    $WorldEnvironment.environment.glow_enabled = not side_view
-
 func _setup_environment() -> void:
     var env := Environment.new()
     env.background_mode = Environment.BG_SKY
@@ -713,7 +688,6 @@ func _setup_environment() -> void:
     # Restrained glow: high HDR threshold, so only genuinely emissive
     # surfaces (goal, eyes, lava trim) bloom; the 75% 3D scale keeps
     # the Mobile glow pass cheap. Levels 4-7 off: no wide halos.
-    env.glow_enabled = true
     env.glow_intensity = 0.35
     env.glow_strength = 0.75
     env.glow_bloom = 0.1
@@ -741,14 +715,16 @@ func _setup_environment() -> void:
         env.volumetric_fog_sky_affect = 0.25
         env.volumetric_fog_albedo = Color(0.46, 0.40, 0.34)
     $WorldEnvironment.environment = env
-    _set_picture_quality()
+    picture = PictureQuality.new()
+    picture.side = side_view
+    add_child(picture)
+    if FrameMeter.wanted():
+        var meter := FrameMeter.new()
+        meter.quality = picture
+        add_child(meter)
     $Sun.light_color = SUN_COLOR
     $Sun.light_energy = 0.60
-    # Soft shadows (render-12): blur + split blending soften the
-    # shadow edge at the SAME atlas size and 40 m range — no extra
-    # shadow cost, only a softer filter kernel.
     $Sun.shadow_blur = 1.6
-    $Sun.directional_shadow_blend_splits = true
     if on_side_course():
         # Cheap shadow-free camera-side fill: the dark playable silhouette
         # is not allowed to disappear against high-value courtyard stones.

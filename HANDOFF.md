@@ -9,7 +9,7 @@
   egyszerű felületekre sütve. A 3D-t Claude készíti, a képeket Muse.
 
 ## Kiadás
-- main = munkaág: 0.1.3 (kód 30). A repó új neve: `antiknight`.
+- main: 0.1.3 (kód 30); munkaág: 0.1.4 (kód 31). Repó: `antiknight`.
 - Play-csomag: `store/play/`. Aláíró titkok a GitHubon, a `.jks` Levinél.
 
 ## Kész (ág: claude/eloquent-edison-olh2bd)
@@ -17,24 +17,26 @@
 - **Nehézség = hossz + ellenfél + akadály** (`side_worlds.gd` `LENGTHS`,
   `CROWDS`; 1. pálya: `side_course.gd` `ENDS` 225/320/425 m).
 - **3D: mind a 10 pálya díszlete végig** (`side_world_scene3d.gd`): járda,
-  fal, kulisszák, aljnövényzet, víz/láva, akadályok. Betöltés 0,3–0,5 s.
+  fal, kulisszák, aljnövényzet, víz/láva, akadályok.
 - Mozgás 4,2 m/s, ütés 3,7 m; 4 felvehető tárgy (`pickup.gd`).
 - **Muse képei mind a 10 pályán, 2D-ben és 3D-ben**
   (`tools/build_muse_props.py`).
-- Festett talaj, 3D fények, víz, láva, tűz (`painted_*.gdshader`), álló mód.
+- Festett talaj, fények, víz, láva, tűz (`painted_*.gdshader`), álló mód.
 - Új modellek (`tools/blender/build_*.py`): `hero_*`, `foe_*`, `snare_*`.
-- Díszletkorlát 40 000 háromszög (Levi emelte), a teszté 60 000.
+- Díszletkorlát 40 000 háromszög, a teszté 60 000.
 - **Bővítés 1. fázis**: 3 csillag, összesítő, mentés (`progress.gd`,
   `stage_result.gd`).
 - **2. fázis**: felső út az 1. pályán (`upper_way.gd`), 3D-ben terasz. A 2D
   kamera a hős szintjére áll, a másik út kicsúszik (`camera_rig.gd` `OFF_*`).
 - **Hang** (`sound.gd`, `stage_sound.gd`, `tools/build_sounds.py`): zene,
   háttérzaj, effektek, ki/be a menüben. **Angol nyelv**: `words.csv`.
-- 14 smoke hibátlan helyben, `side_worlds` 2/3/5/10.
+- **Képminőség-fokozatok** (`picture_quality.gd`): 60 FPS alatt nézetenként
+  lejjebb lép. AntiKnight Teszt: FPS-kijelző (`frame_meter.gd`).
+- 15 smoke hibátlan helyben, `side_worlds` 2/3/5/10.
 
 ## Következő
-1. Levi telefonos próbája (0.1.3): hangok, felső út (NEHÉZ-en ~41 hézag),
-   FPS, időcélok, álló mód.
+1. Levi próbája (0.1.4 Teszt): kijelzett FPS/GPU/fokozat 2D-ben és 3D-ben,
+   hangok, felső út (NEHÉZ-en ~41 hézag), időcélok, álló mód.
 2. Az 1. pálya első 100 m-e a mockup szintjén (3D falak, oroszlánok,
    parázstartók, virágládák), aztán a táj a pályán kívül.
 3. 2D: 3. pálya köd a gödörben, 9. pálya fényfolt.

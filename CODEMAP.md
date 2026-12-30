@@ -51,6 +51,7 @@ Csak célzott olvasáshoz. Sorok = fájlméret a mainen.
 - `scripts/side_world_scene3d.gd` — a 3D nézet díszlete mind a 10 pályán (`_ground`, `_kerb`, `_wings`, `_growth`, `liquid`, `block`); a 2D képeit süti egyszerű felületekre; csak a `layers` 2-n látszik. A cél mögötti kapu pályánként más (`GATES`, `gateway`). Árnyalók: `assets/materials/painted_*.gdshader`. Az 1. pálya képeit `tools/cut_stage1_scene.py`, a talajt `paint_ground_tiles.py`, az aljnövényzetet `cut_undergrowth.py` készíti. `_tufts` a fűcsomókat a `TRIANGLES` maradékából szórja; `land_at(z)` a füves talaj magassága; talaj: `painted_land.gdshader` (`side_common/ground_*`, `ground_cover`, `tufts_*`).
 - `scripts/side_terrain.gd` — közös lépcső/lejtő-illesztés 2D-nek és 3D-nek (`joint`, `rows`, `cuts`, `path_at`).
 - `scripts/sound.gd` — minden hang (zene, háttérzaj, effekt, ki/be), a gyökér alatt él; `scripts/stage_sound.gd` — a pálya figyelője (pálya → zene/lépéshang táblázat). Hanganyag: `tools/build_sounds.py` → `assets/audio/`. Teszt: `tests/sound_smoke.gd`.
+- `scripts/picture_quality.gd` — képminőség-fokozatok nézetenként (`STEPS`: felbontás, élsimítás, ragyogás, árnyék), telefonon mér és lép, `user://picture.cfg`; `scripts/frame_meter.gd` — FPS-kijelző, csak a `tester` jelzésű exportban. Teszt: `tests/picture_smoke.gd`.
 - `scripts/pickup.gd` — felvehető tárgyak (4 fajta, `player.grant`), kijelzés: `boon_bar.gd`; képek: `tools/paint_pickups.py`. Teszt: `tests/pickup_smoke.gd`.
 - `scripts/stride.gd` lépésciklus, `scripts/slash_arc.gd` az ütés íve.
 - `scripts/camera_rig.gd` — két nézet, fekvő és álló méretek (`TRAIL`, `LEAD`, `TALL_*`; más szinten `OFF_*`: az aktuális szint marad középen) (hátulról / oldal), `toggle_view`, C billentyű.
@@ -69,7 +70,7 @@ Csak célzott olvasáshoz. Sorok = fájlméret a mainen.
   párhuzamosan tesztek (3 csoport), képek, debug APK, és titkok megléte esetén
   aláírt AAB + APK. Lépései: `.github/actions/godot/`, `.github/scripts/`.
   Futtatás a `main` ágon, PR-en vagy kézzel; Playre nem tölt fel.
-- `export_presets.cfg` — `Android Debug` (.preview csomag), `Android Release` (APK),
+- `export_presets.cfg` — `Android Debug` (.preview csomag, `tester` jelzés, release-ként exportálva), `Android Release` (APK),
   `Android Play` (AAB). Verzió: itt és a `project.godot`-ban.
 - `store/play/` — Google Play csomag: szövegek, képek, válaszok, lépések.
 

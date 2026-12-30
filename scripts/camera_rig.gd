@@ -60,6 +60,7 @@ func side_size() -> float:
 
 func toggle_view() -> void:
     set_view(not side_view)
+    preload("res://scripts/progress.gd").set_side_view(side_view)
 
 func set_view(enabled: bool) -> void:
     side_view = enabled

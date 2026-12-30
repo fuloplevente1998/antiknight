@@ -219,6 +219,13 @@ func _details() -> bool:
     for mesh: MeshInstance3D in stage.get_node("SideScene3D").find_children("SceneTerrace*", "MeshInstance3D", true, false):
         if not _check(mesh.layers == 2, "Terrace leaks into the side view"): return false
     if not _check(stage.get_node("SideScene3D").find_children("SceneTerrace*", "MeshInstance3D", true, false).size() == 2, "No terrace in 3D"): return false
+    # What lies on the upper way lies on the terrace in 3D too, not beside it.
+    var helpers := get_nodes_in_group("upper_pickups")
+    if not _check(not helpers.is_empty() and helpers.all(func(item): return absf(item.position.x) < 0.01), "Upper helpers leave the side path"): return false
+    stage.set_side_view(false)
+    if not _check(helpers.all(func(item): return is_equal_approx(item.position.x, way.TERRACE_X)), "Upper helpers hang beside the terrace"): return false
+    stage.set_side_view(true)
+    if not _check(helpers.all(func(item): return absf(item.position.x) < 0.01), "Upper helpers did not come back"): return false
 
     # From below: a leap passes through a step and lands on it.
     var step: Array = upper.filter(func(part): return part[3] == "step")[0]

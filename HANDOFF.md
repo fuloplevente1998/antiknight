@@ -9,7 +9,7 @@
   egyszerű felületekre sütve. A 3D-t Claude készíti, a képeket Muse.
 
 ## Kiadás
-- main: 0.1.3 (kód 30); munkaág: 0.1.4 (kód 31). Repó: `antiknight`.
+- main: 0.1.3 (kód 30); munkaág: 0.1.5 (kód 32). Repó: `antiknight`.
 - Play-csomag: `store/play/`. Aláíró titkok a GitHubon, a `.jks` Levinél.
 
 ## Kész (ág: claude/eloquent-edison-olh2bd)
@@ -32,16 +32,20 @@
   háttérzaj, effektek, ki/be a menüben. **Angol nyelv**: `words.csv`.
 - **Képminőség-fokozatok** (`picture_quality.gd`): 60 FPS alatt nézetenként
   lejjebb lép. AntiKnight Teszt: FPS-kijelző (`frame_meter.gd`).
-- 15 smoke hibátlan helyben, `side_worlds` 2/3/5/10.
+- **0.1.5** (Levi próbája után): terasz-tárgy a járón, tömör katona közelről,
+  bemelegítés az első kép előtt (`warm_up.gd`), önteszt (`self_test.gd`),
+  a nézet megmarad pályák közt, nehézségzár (könnyű → normál → nehéz),
+  könnyebb 3 csillag (`progress.gd`).
+- 16 smoke hibátlan helyben, `side_worlds` 2/3/5/10.
 
 ## Következő
-1. Levi próbája (0.1.4 Teszt): kijelzett FPS/GPU/fokozat 2D-ben és 3D-ben,
-   hangok, felső út (NEHÉZ-en ~41 hézag), időcélok, álló mód.
+1. Levi próbája (0.1.5 Teszt): ÖNTESZT eredménye, akadás a katonáknál, hangok, felső út (NEHÉZ-en ~41 hézag), időcélok, álló mód.
 2. Az 1. pálya első 100 m-e a mockup szintjén (3D falak, oroszlánok,
    parázstartók, virágládák), aztán a táj a pályán kívül.
 3. 2D: 3. pálya köd a gödörben, 9. pálya fényfolt.
 4. Bővítési terv (`docs/BOVITESI-TERV.md`), 3. fázis: felső út a
-   többi 9 pályán, liliom, napló. Muse képei: `docs/muse-bovites/`; a liliom újra kell.
+   többi 9 pályán, liliom, napló. Muse képei
+   megjöttek (Drive), a kapitányok zipje 10 MB fölötti, darabolva kell.
 5. Levi: `fultechstudios@gmail.com` regisztrálása; utána kerül az
    `ADATVEDELEM.md`-be (addig a nyilvános repóban helykitöltő).
 

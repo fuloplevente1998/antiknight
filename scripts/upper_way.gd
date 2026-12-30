@@ -22,6 +22,7 @@ var game: Node3D
 var parts := []
 var bodies: Array[StaticBody3D] = []
 var perches := [] # [holder, archer, top]
+var loot := []
 var side := false
 var standing_top := -INF # Top of the platform the hero last stood on.
 
@@ -72,6 +73,9 @@ func set_side(enabled: bool) -> void:
     for perch: Array in perches:
         if is_instance_valid(perch[0]):
             perch[0].position.x = 0.0 if side else TERRACE_X
+    for item in loot:
+        if is_instance_valid(item):
+            item.position.x = 0.0 if side else TERRACE_X
     if not side and hero_up():
         game.player.position.x = TERRACE_X
         game.player.velocity.x = 0.0
@@ -142,8 +146,9 @@ func _loot(seed_value: int) -> void:
         item.kind = kinds.pop_at(rng.randi_range(0, kinds.size()-1))
         item.upper = true
         item.name = "UpperPickup%d" % roundi(z)
-        item.position = Vector3(0, part[2]+Pickup.FLOAT, z)
+        item.position = Vector3(0.0 if side else TERRACE_X, part[2]+Pickup.FLOAT, z)
         add_child(item)
+        loot.append(item)
 
 # Side view only: everything stands behind the route, so the hero below stays
 # in front of it.

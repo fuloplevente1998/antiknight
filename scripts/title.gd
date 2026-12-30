@@ -2,6 +2,8 @@ extends Control
 
 const Progress = preload("res://scripts/progress.gd")
 const Sound = preload("res://scripts/sound.gd")
+const FrameMeter = preload("res://scripts/frame_meter.gd")
+const SelfTest = preload("res://scripts/self_test.gd")
 
 const KNIGHT := 0.27 # Where he stands in the picture, as a share of its width.
 
@@ -17,8 +19,10 @@ var _play: Button
 var _stages: Button
 var _studio: Label
 var _star_total: PanelContainer
+var _peek := false # The locked difficulty is being shown on its button.
 var language_button: Button
 var sound_button: Button
+var _self_test: Button # Only in the test app.
 
 const CORNER := Vector2(176, 52)
 
@@ -59,13 +63,18 @@ func _build_menu() -> void:
     add_child(_title)
     _play = _button(_start)
     UiKit.style_button(_play, 32, true, 16)
-    _play.text = tr("FOLYTATÁS: %d. PÁLYA") % unlocked_stage if unlocked_stage > 1 else tr("JÁTÉK INDÍTÁSA")
+    _show_reach()
     _stages = _button(_open_stages)
     UiKit.style_button(_stages)
     UiKit.set_content(_stages, preload("res://assets/ui/hud/hud_terkep.png"), tr("PÁLYÁK"), 30, 20)
     difficulty_button = _button(_cycle_difficulty)
     UiKit.style_button(difficulty_button, 17)
     difficulty_button.text = _difficulty_text()
+    if FrameMeter.wanted():
+        _self_test = _button(_run_self_test)
+        _self_test.name = "SelfTest"
+        UiKit.style_button(_self_test, 16, false, 12)
+        _self_test.text = "ÖNTESZT"
     _studio = Label.new()
     _studio.text = "FULTECH STUDIOS"
     UiKit.style_label(_studio, 16, UiKit.CREAM, UiKit.TEXT)
@@ -79,6 +88,12 @@ func _build_menu() -> void:
     sound_button.name = "Sound"
     UiKit.style_button(sound_button, 16, false, 12)
     _show_sound()
+    _build_stages()
+
+func _show_reach() -> void:
+    _play.text = tr("FOLYTATÁS: %d. PÁLYA") % unlocked_stage if unlocked_stage > 1 else tr("JÁTÉK INDÍTÁSA")
+
+func _build_stages() -> void:
     stage_panel = StageSelect.new()
     stage_panel.visible = false
     add_child(stage_panel)
@@ -132,6 +147,9 @@ func _arrange() -> void:
     var step := -(CORNER.x+12) if upright else CORNER.x+12
     sound_button.size = CORNER
     sound_button.position = language_button.position+Vector2(step, 0)
+    if _self_test: # Below the star total; upright the title is there, so at the bottom.
+        _self_test.size = CORNER
+        _self_test.position = Vector2(safe.position.x+24, safe.end.y-CORNER.y-24) if upright else _star_total.position+Vector2(0, _star_total.size.y+12)
     if upright:
         _arrange_upright(safe)
         return
@@ -182,14 +200,43 @@ func _arrange_upright(safe: Rect2) -> void:
     _play.size = Vector2(column, 92)
     _studio.position = Vector2(center-_studio.get_minimum_size().x*0.5, safe.end.y-56)
 
+func _run_self_test() -> void:
+    SelfTest.start(get_tree())
+
 func _difficulty_text() -> String:
     return UiKit.difficulty_text(difficulty_index)
 
 func _cycle_difficulty() -> void:
-    difficulty_index = (difficulty_index + 1) % 3
+    var open := Progress.open_level()
+    if difficulty_index == open and open < Progress.LEVELS - 1:
+        if not _peek:
+            _peek = true
+            _show_difficulty(UiKit.locked_text(open + 1))
+            get_tree().create_timer(1.8).timeout.connect(_end_peek)
+            return
+        if open == 0:
+            _end_peek()
+            return
+    _peek = false
+    difficulty_index = Progress.next_level(difficulty_index)
     Progress.set_difficulty(difficulty_index)
-    difficulty_button.text = _difficulty_text()
-    stage_panel.set_difficulty_text(_difficulty_text())
+    # Every difficulty has its own open stages.
+    unlocked_stage = Progress.unlocked_stage()
+    _show_reach()
+    var shown := stage_panel.visible
+    remove_child(stage_panel)
+    stage_panel.queue_free()
+    _build_stages()
+    stage_panel.visible = shown
+    _show_difficulty(_difficulty_text())
+
+func _show_difficulty(caption: String) -> void:
+    difficulty_button.text = caption
+    stage_panel.set_difficulty_text(caption)
+
+func _end_peek() -> void:
+    _peek = false
+    _show_difficulty(_difficulty_text())
 
 func _switch_sound() -> void:
     Sound.set_enabled(not Sound.enabled())

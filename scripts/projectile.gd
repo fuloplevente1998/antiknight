@@ -5,20 +5,32 @@ var speed := 9.0
 var damage := 10
 var lifetime := 4.0
 var owner_rid: RID
+static var _skin: StandardMaterial3D
+static var _ball: SphereMesh
 
 func _ready() -> void:
     add_to_group("projectiles")
-    var mesh := SphereMesh.new()
-    mesh.radius = 0.18
-    mesh.height = 0.36
     var visual := MeshInstance3D.new()
-    visual.mesh = mesh
-    var material := StandardMaterial3D.new()
-    material.albedo_color = Color("#72e6ff")
-    material.emission_enabled = true
-    material.emission = Color("#32a7d9")
-    visual.material_override = material
+    visual.mesh = ball()
+    visual.material_override = skin()
     add_child(visual)
+
+# Kept between shots: once the last user of a material is gone the engine drops
+# its shader, and the next shot would stutter while it is built again.
+static func skin() -> StandardMaterial3D:
+    if _skin == null:
+        _skin = StandardMaterial3D.new()
+        _skin.albedo_color = Color("#72e6ff")
+        _skin.emission_enabled = true
+        _skin.emission = Color("#32a7d9")
+    return _skin
+
+static func ball() -> SphereMesh:
+    if _ball == null:
+        _ball = SphereMesh.new()
+        _ball.radius = 0.18
+        _ball.height = 0.36
+    return _ball
 
 func _physics_process(delta: float) -> void:
     if get_parent().get("side_view") == true:

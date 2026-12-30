@@ -8,6 +8,7 @@ const SUN_COLOR := Color(1.0, 0.88, 0.73)
 const AMBIENT_COLOR := Color(0.85, 0.88, 0.93)
 const Progress = preload("res://scripts/progress.gd")
 const PictureQuality = preload("res://scripts/picture_quality.gd")
+const WarmUp = preload("res://scripts/warm_up.gd")
 const FrameMeter = preload("res://scripts/frame_meter.gd")
 const StageResult = preload("res://scripts/stage_result.gd")
 const END_BUTTON := Vector2(330, 76)
@@ -45,7 +46,7 @@ var enemies_total := 0
 var enemies_defeated := 0
 var ended := false
 var run_time := 0.0 # Seconds played; the pause and the end screen do not count.
-var hurt := false # Any health lost on this run.
+var _peek := false # The locked difficulty is being shown on its button.
 var result_screen: Control
 var status_tween: Tween
 var next_button: Button
@@ -55,6 +56,7 @@ var stage_panel: StageSelect
 var difficulty_index := 1
 var checkpoint_position := Vector3(0, 1.1, -10)
 var side_view := false
+var warmed := {} # Views already prepared by warm_up.gd.
 var upper_way: Node3D # Second route, stage one only (upper_way.gd).
 
 func set_side_view(enabled: bool) -> void:
@@ -100,6 +102,8 @@ func set_side_view(enabled: bool) -> void:
                 _raise_to_safe_center(actor)
     if upper_way:
         upper_way.set_side(enabled)
+    if not warmed.is_empty(): # The other view, seen for the first time.
+        WarmUp.run(self)
 
 func _raise_to_safe_center(actor: CharacterBody3D) -> void:
     if actor.get("perched") == true:
@@ -137,6 +141,9 @@ func _ready() -> void:
     _on_hp_changed(player.hp)
     if on_side_course():
         $Player/CameraPivot.set_view(true)
+        if not Progress.side_view():
+            $Player/CameraPivot.set_view(false)
+        WarmUp.run(self)
     add_child(preload("res://scripts/stage_sound.gd").new())
 
 # Gameplay-kit goal marker: every stage scene ships the same gold
@@ -484,7 +491,6 @@ func _on_boon_gained(kind: String) -> void:
     }[kind], 1.1)
 
 func _on_player_damage(amount: int, blocked: bool) -> void:
-    hurt = hurt or amount > 0
     if vignette:
         vignette.color = Color(0.1, 0.35, 0.8, 0.22) if blocked else Color(0.6, 0.0, 0.0, 0.28)
         var tween := create_tween()
@@ -518,7 +524,7 @@ func _on_goal_body_entered(body: Node) -> void:
         if captain and not captain.dead:
             _pulse_status(tr("ELŐBB GYŐZD LE A KAPITÁNYT!"))
             return
-    var run := Progress.record_run(stage_number, difficulty_index, run_time, enemies_defeated, enemies_total, hurt)
+    var run := Progress.record_run(stage_number, difficulty_index, run_time, enemies_defeated, enemies_total, float(player.hp) / player.max_hp)
     var message := tr("%d. PÁLYA TELJESÍTVE") % stage_number
     if stage_number < 10:
         _unlock_stage(stage_number + 1)
@@ -588,13 +594,32 @@ func _close_stage_panel() -> void:
     controls.visible = true
 
 func _cycle_difficulty() -> void:
-    difficulty_index = (difficulty_index + 1) % 3
+    var open := Progress.open_level()
+    if difficulty_index == open and open < Progress.LEVELS - 1:
+        if not _peek:
+            _peek = true
+            stage_panel.set_difficulty_text(UiKit.locked_text(open + 1))
+            get_tree().create_timer(1.8).timeout.connect(_end_peek)
+            return
+        if open == 0:
+            _end_peek()
+            return
+    difficulty_index = Progress.next_level(difficulty_index)
     if not Progress.set_difficulty(difficulty_index):
         push_error("Unable to save difficulty")
     stage_panel.set_difficulty_text(_difficulty_text())
     get_tree().paused = false
     # Restart so player and guard statistics use the same chosen difficulty.
-    get_tree().call_deferred("reload_current_scene")
+    # A stage this difficulty has not reached yet falls back to its last open one.
+    var far := Progress.unlocked_stage()
+    if stage_number > far:
+        get_tree().call_deferred("change_scene_to_file", _stage_path(far))
+    else:
+        get_tree().call_deferred("reload_current_scene")
+
+func _end_peek() -> void:
+    _peek = false
+    stage_panel.set_difficulty_text(_difficulty_text())
 
 func _select_stage(number: int) -> void:
     get_tree().paused = false

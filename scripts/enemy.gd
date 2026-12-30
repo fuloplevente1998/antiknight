@@ -32,10 +32,8 @@ var detail_animation: AnimationPlayer
 var detail_attack_time := 0.0
 var detail_move_clip := "run"
 var stride: SkeletonModifier3D
-const GHOST := 0.72
 # From the body's origin down to the soles, for every size of defender.
 const SOLE := 0.92
-var _ghost := 0.0
 var _skin: StandardMaterial3D
 var _skin_color := Color.WHITE
 
@@ -133,28 +131,6 @@ func _hold_post(delta: float) -> void:
         if detail_attack_time <= 0.0 and detail_animation.current_animation != "idle":
             detail_animation.play("idle", 0.08)
         visual_root.rotation.y = -0.55 * (1.0 if cos(rotation.y) >= 0.0 else -1.0) if get_parent().get_parent().game.side_view else 0.0
-
-# A foe standing between the 3D camera and the hero must not hide him.
-func _process(delta: float) -> void:
-    if dead or visual_root == null or not is_instance_valid(player):
-        return
-    var camera := get_viewport().get_camera_3d()
-    var goal := 0.0
-    if camera != null and camera.projection == Camera3D.PROJECTION_PERSPECTIVE:
-        var eye := camera.global_transform.affine_inverse()
-        var here := eye * global_position
-        var hero := eye * player.global_position
-        # Near the line of sight and closer than the hero.
-        var beside := absf(here.x - hero.x * here.z / minf(hero.z, -0.1))
-        if here.z < 0.5 and here.z > hero.z + 0.5 and beside < 1.5:
-            goal = GHOST
-    if is_equal_approx(_ghost, goal):
-        return
-    _ghost = move_toward(_ghost, goal, delta * 4.0)
-    # The Mobile renderer ignores GeometryInstance3D.transparency.
-    if _skin:
-        _skin.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS if _ghost > 0.0 else BaseMaterial3D.TRANSPARENCY_DISABLED
-        _skin.albedo_color.a = 1.0 - _ghost
 
 func _can_see_player() -> bool:
     var query := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.3, player.global_position + Vector3.UP * 0.3)
@@ -368,11 +344,11 @@ func _hit_reaction(source_position: Vector3) -> void:
         detail_animation.play("hit", 0.04)
         detail_attack_time = detail_animation.get_animation("hit").length
     if _skin:
-        _skin.albedo_color = Color(1.0, 0.18, 0.1, 1.0 - _ghost)
+        _skin.albedo_color = Color(1.0, 0.18, 0.1)
         var tween := create_tween()
         tween.tween_property(visual_root, "scale", base_scale * Vector3(1.15, 0.82, 1.15), 0.06)
         tween.tween_property(visual_root, "scale", base_scale, 0.11)
-        tween.tween_callback(func() -> void: _skin.albedo_color = Color(_skin_color, 1.0 - _ghost))
+        tween.tween_callback(func() -> void: _skin.albedo_color = _skin_color)
     var knock := global_position - source_position
     knock.y = 0
     if knock.length() > 0.01:

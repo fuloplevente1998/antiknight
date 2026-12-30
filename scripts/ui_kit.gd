@@ -46,6 +46,10 @@ static func style_label(label: Label, font_size: int, tint := CREAM, font: Font 
 static func difficulty_text(level: int) -> String:
     return str([TranslationServer.translate("NEHÉZSÉG: KÖNNYŰ\nrövid pálya"), TranslationServer.translate("NEHÉZSÉG: NORMÁL\nhosszabb, több ellenfél"), TranslationServer.translate("NEHÉZSÉG: NEHÉZ\na leghosszabb, sok ellenfél")][level])
 
+# Shown on the difficulty button when the next level is still closed.
+static func locked_text(level: int) -> String:
+    return str([TranslationServer.translate("ZÁROLVA: NORMÁL\nelőbb vidd végig: KÖNNYŰ"), TranslationServer.translate("ZÁROLVA: NEHÉZ\nelőbb vidd végig: NORMÁL")][clampi(level, 1, 2)-1])
+
 static func style_button(button: Button, font_size := 20, primary := false, corner := 14) -> void:
     button.focus_mode = Control.FOCUS_NONE
     button.add_theme_font_override("font", TITLE if primary else STRONG)

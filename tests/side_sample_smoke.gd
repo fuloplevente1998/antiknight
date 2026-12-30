@@ -7,6 +7,10 @@ func _initialize() -> void:
 const SideStageOne = preload("res://scripts/side_stage_one.gd")
 
 func _verify() -> void:
+    # The counts below are for the normal course; a new player starts on easy.
+    var progress := ConfigFile.new()
+    progress.set_value("progress","difficulty",1)
+    progress.save("user://reverse_platformer_progress.cfg")
     for seed_value in range(1,9):
         await _dressing(seed_value)
     assert(traps_seen>0,"No course had spikes to look at")

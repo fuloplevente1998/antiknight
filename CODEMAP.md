@@ -52,6 +52,7 @@ Csak célzott olvasáshoz. Sorok = fájlméret a mainen.
 - `scripts/side_terrain.gd` — közös lépcső/lejtő-illesztés 2D-nek és 3D-nek (`joint`, `rows`, `cuts`, `path_at`).
 - `scripts/sound.gd` — minden hang (zene, háttérzaj, effekt, ki/be), a gyökér alatt él; `scripts/stage_sound.gd` — a pálya figyelője (pálya → zene/lépéshang táblázat). Hanganyag: `tools/build_sounds.py` → `assets/audio/`. Teszt: `tests/sound_smoke.gd`.
 - `scripts/picture_quality.gd` — képminőség-fokozatok nézetenként (`STEPS`: felbontás, élsimítás, ragyogás, árnyék), telefonon mér és lép, `user://picture.cfg`; `scripts/frame_meter.gd` — FPS-kijelző, csak a `tester` jelzésű exportban. Teszt: `tests/picture_smoke.gd`.
+- `scripts/warm_up.gd` — induláskor pöttyméretben kirajzol minden később megjelenő anyagot, hogy ne akadjon; `scripts/self_test.gd` — önteszt a főmenüből (csak `tester` export), `user://selftest.txt`. Teszt: `tests/self_test_smoke.gd`.
 - `scripts/pickup.gd` — felvehető tárgyak (4 fajta, `player.grant`), kijelzés: `boon_bar.gd`; képek: `tools/paint_pickups.py`. Teszt: `tests/pickup_smoke.gd`.
 - `scripts/stride.gd` lépésciklus, `scripts/slash_arc.gd` az ütés íve.
 - `scripts/camera_rig.gd` — két nézet, fekvő és álló méretek (`TRAIL`, `LEAD`, `TALL_*`; más szinten `OFF_*`: az aktuális szint marad középen) (hátulról / oldal), `toggle_view`, C billentyű.

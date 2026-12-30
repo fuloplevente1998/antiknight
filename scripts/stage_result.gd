@@ -40,7 +40,10 @@ func setup(heading: String, stage_name: String, run: Dictionary) -> void:
     var long := heading.contains(" — ")
     _heading = _label("Heading", heading.replace(" — ", "\n"), 29 if long else 36, UiKit.GOLD, UiKit.TITLE)
     _name = _label("StageName", stage_name, 21, UiKit.CREAM)
-    var goals := [tr("PÁLYA TELJESÍTVE"), tr("MINDEN ŐR"), tr("IDŐ ÉS SÉRTETLEN")]
+    if result.get("opened", -1) > 0:
+        _name.text = [tr("ÚJ NEHÉZSÉG NYÍLT: NORMÁL"), tr("ÚJ NEHÉZSÉG NYÍLT: NEHÉZ")][result["opened"] - 1]
+        UiKit.style_label(_name, 24, MET)
+    var goals := [tr("PÁLYA TELJESÍTVE"), tr("AZ ŐRÖK %d%%-A") % Progress.GUARD_SHARE[result["level"]], tr("IDŐ ÉS ÉLETERŐ")]
     for index in range(3):
         var earned: bool = result["stars"] & (1 << index) != 0
         var star := UiKit.image_rect(STAR if earned else STAR_EMPTY)
@@ -56,7 +59,7 @@ func setup(heading: String, stage_name: String, run: Dictionary) -> void:
     _row("Best", tr("LEGJOBB IDŐ"), clock(result["best"]))
     _row("Guards", tr("ŐRÖK"), "%d / %d" % [result["defeated"], result["total"]])
     _chip("TimeGoal", tr("IDŐCÉL"), result["time_done"])
-    _chip("FlawlessGoal", tr("SEBZÉS NÉLKÜL"), result["flawless_done"])
+    _chip("FlawlessGoal", tr("LEGALÁBB %d%% ÉLET") % Progress.HEALTH_SHARE[result["level"]], result["flawless_done"])
 
 # The newly won stars pop in; nothing here takes a touch from the buttons.
 func _ready() -> void:

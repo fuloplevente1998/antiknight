@@ -13,24 +13,31 @@ const LEVELS := 3
 # Bits of a stage's star mask.
 const STAR_FINISH := 1
 const STAR_GUARDS := 2
-const STAR_MASTER := 4 # Par time and an unhurt run, not necessarily the same run.
+const STAR_MASTER := 4 # Par time and health left, not necessarily the same run.
 
-# Temporary: par is the course length at 2.5 m/s, scaled by difficulty.
-# To be tuned after trying it on a phone.
-const PAR_SPEED := 2.5
-const PAR_SCALE := [1.25, 1.0, 0.9] # Easy, normal, hard.
+# What the stars ask for on easy, normal and hard.
+const GUARD_SHARE := [70, 80, 90] # Percent of a stage's foes, for the second star.
+const HEALTH_SHARE := [50, 70, 90] # Percent of health left at the goal.
+const PAR_SPEED := [1.44, 2.0, 2.55] # Par is the course length at this speed, m/s.
+
+# Set while the self test plays: these keys replace the saved ones and nothing
+# is written, so a test round never touches the player's own progress.
+static var visit := {}
 
 static func length(number: int, level: int) -> float:
     return SideCourse.ENDS[level] if number == 1 else SideWorlds.end_z(number, level)
 
 static func par_time(number: int, level: int) -> float:
-    return snappedf(length(number, level) / PAR_SPEED * PAR_SCALE[level], 0.1)
+    return snappedf(length(number, level) / PAR_SPEED[level], 0.1)
 
 # The whole save, cleaned: per stage arrays are indexed by stage - 1, and
 # best_times[stage - 1][level] is 0.0 until that level was finished.
 static func read() -> Dictionary:
-    return _parse(_open())
+    var state := _parse(_open())
+    state.merge(visit, true)
+    return state
 
+# The furthest stage open on the chosen difficulty.
 static func unlocked_stage() -> int:
     return read()["unlocked_stage"]
 
@@ -49,10 +56,34 @@ static func total_stars() -> int:
         total += star_count(mask)
     return total
 
+# Opens a stage on the chosen difficulty and on every easier one.
 static func unlock(number: int) -> bool:
     var file := _open()
-    file.set_value(SECTION, "unlocked_stage", clampi(maxi(_parse(file)["unlocked_stage"], number), 1, STAGES))
-    return file.save(SAVE_PATH) == OK
+    var state := _parse(file)
+    for level in range(state["difficulty"] + 1):
+        state["reach"][level] = clampi(maxi(state["reach"][level], number), 1, STAGES)
+    _put_reach(file, state)
+    return _store(file)
+
+# The hardest difficulty that may be played; finishing the last stage on it
+# opens the next one.
+static func open_level() -> int:
+    return read()["open_level"]
+
+static func reach(level: int) -> int:
+    return read()["reach"][level]
+
+static func next_level(level: int) -> int:
+    return level + 1 if level < open_level() else 0
+
+static func side_view() -> bool:
+    return read()["side_view"]
+
+# The view the player last chose; every stage starts in it.
+static func set_side_view(on: bool) -> bool:
+    var file := _open()
+    file.set_value(SECTION, "side_view", on)
+    return _store(file)
 
 static func sound() -> bool:
     return read()["sound"]
@@ -60,12 +91,14 @@ static func sound() -> bool:
 static func set_sound(on: bool) -> bool:
     var file := _open()
     file.set_value(SECTION, "sound", on)
-    return file.save(SAVE_PATH) == OK
+    return _store(file)
 
 static func set_difficulty(level: int) -> bool:
     var file := _open()
-    file.set_value(SECTION, "difficulty", clampi(level, 0, LEVELS - 1))
-    return file.save(SAVE_PATH) == OK
+    var state := _parse(file)
+    state["difficulty"] = clampi(level, 0, state["open_level"])
+    _put_reach(file, state)
+    return _store(file)
 
 # "hu" or "en" once the player picked one; "" follows the phone (or --language).
 static func language() -> String:
@@ -75,19 +108,20 @@ static func language() -> String:
 static func set_language(code: String) -> bool:
     var file := _open()
     file.set_value(SECTION, "language", code)
-    return file.save(SAVE_PATH) == OK
+    return _store(file)
 
+# `health`: the share of the hero's health left at the goal, 0 to 1.
 # Adds a finished run to `state` (as returned by read) and reports on it.
 # Nothing earned is ever taken back and a best time only gets shorter.
-static func apply_run(state: Dictionary, number: int, level: int, seconds: float, defeated: int, total: int, hurt: bool) -> Dictionary:
+static func apply_run(state: Dictionary, number: int, level: int, seconds: float, defeated: int, total: int, health: float) -> Dictionary:
     var index := number - 1
     var time := floorf(seconds * 10.0 + 0.001) / 10.0 # Judged as shown: in tenths.
     var par := par_time(number, level)
     var before: int = state["stars"][index]
     state["star3_time"][index] = state["star3_time"][index] or time <= par + 0.001
-    state["star3_flawless"][index] = state["star3_flawless"][index] or not hurt
+    state["star3_flawless"][index] = state["star3_flawless"][index] or health * 100.0 >= HEALTH_SHARE[level] - 0.001
     var mask := before | STAR_FINISH
-    if defeated >= total:
+    if defeated >= ceili(total * GUARD_SHARE[level] / 100.0 - 0.001):
         mask |= STAR_GUARDS
     if state["star3_time"][index] and state["star3_flawless"][index]:
         mask |= STAR_MASTER
@@ -97,22 +131,38 @@ static func apply_run(state: Dictionary, number: int, level: int, seconds: float
     if record:
         best = time
         state["best_times"][index][level] = best
+    var opened := -1
+    if number == STAGES and level == state["open_level"] and level + 1 < LEVELS:
+        opened = level + 1
+        state["open_level"] = opened
     return {
         "stage": number, "level": level, "time": time, "par": par,
-        "best": best, "record": record, "defeated": defeated, "total": total, "hurt": hurt,
+        "best": best, "record": record, "defeated": defeated, "total": total, "health": health,
         "stars": mask, "new_stars": mask & ~before,
         "time_done": state["star3_time"][index], "flawless_done": state["star3_flawless"][index],
+        "opened": opened, # The difficulty this run opened, or -1.
     }
 
-static func record_run(number: int, level: int, seconds: float, defeated: int, total: int, hurt: bool) -> Dictionary:
+static func record_run(number: int, level: int, seconds: float, defeated: int, total: int, health: float) -> Dictionary:
     var file := _open()
     var state := _parse(file)
-    var result := apply_run(state, number, level, seconds, defeated, total, hurt)
+    var result := apply_run(state, number, level, seconds, defeated, total, health)
     for key in ["stars", "star3_time", "star3_flawless", "best_times"]:
         file.set_value(SECTION, key, state[key])
-    if file.save(SAVE_PATH) != OK:
+    _put_reach(file, state)
+    if not _store(file):
         push_error("Unable to save the stage result")
     return result
+
+static func _store(file: ConfigFile) -> bool:
+    return not visit.is_empty() or file.save(SAVE_PATH) == OK
+
+# These always go together: a save with "reach" is never taken for an old one.
+static func _put_reach(file: ConfigFile, state: Dictionary) -> void:
+    file.set_value(SECTION, "difficulty", state["difficulty"])
+    file.set_value(SECTION, "open_level", state["open_level"])
+    file.set_value(SECTION, "reach", state["reach"])
+    file.set_value(SECTION, "unlocked_stage", state["reach"].max())
 
 static func _open() -> ConfigFile:
     var file := ConfigFile.new()
@@ -121,11 +171,11 @@ static func _open() -> ConfigFile:
 
 static func _parse(file: ConfigFile) -> Dictionary:
     var state := {
-        "unlocked_stage": clampi(int(_number(file.get_value(SECTION, "unlocked_stage", 1), 1)), 1, STAGES),
-        "difficulty": clampi(int(_number(file.get_value(SECTION, "difficulty", 1), 1)), 0, LEVELS - 1),
+        "side_view": not (file.get_value(SECTION, "side_view", true) is bool) or file.get_value(SECTION, "side_view", true),
         "sound": not (file.get_value(SECTION, "sound", true) is bool) or file.get_value(SECTION, "sound", true),
         "stars": [], "star3_time": [], "star3_flawless": [], "best_times": [],
     }
+    var furthest := clampi(int(_number(file.get_value(SECTION, "unlocked_stage", 1), 1)), 1, STAGES)
     var masks = file.get_value(SECTION, "stars", [])
     var quick = file.get_value(SECTION, "star3_time", [])
     var unhurt = file.get_value(SECTION, "star3_flawless", [])
@@ -134,7 +184,7 @@ static func _parse(file: ConfigFile) -> Dictionary:
         var mask = _item(masks, index)
         mask = mask & 7 if mask is int else 0
         # Saves from before the stars: an unlocked stage proves the one before it.
-        state["stars"].append(mask | STAR_FINISH if index + 1 < state["unlocked_stage"] else mask)
+        state["stars"].append(mask | STAR_FINISH if index + 1 < furthest else mask)
         var flag = _item(quick, index)
         state["star3_time"].append(flag if flag is bool else false)
         flag = _item(unhurt, index)
@@ -144,7 +194,29 @@ static func _parse(file: ConfigFile) -> Dictionary:
         for level in range(LEVELS):
             best.append(maxf(0.0, _number(_item(row, level), 0.0)))
         state["best_times"].append(best)
+    _parse_levels(file, state, furthest)
     return state
+
+# Difficulty, how far each one is open, and the hardest open one. Saves from
+# before the lock keep every difficulty they were already playing.
+static func _parse_levels(file: ConfigFile, state: Dictionary, furthest: int) -> void:
+    var old: bool = not file.has_section_key(SECTION, "reach")
+    var played := ["unlocked_stage", "difficulty", "stars", "best_times"].any(func(key): return file.has_section_key(SECTION, key))
+    var chosen := clampi(int(_number(file.get_value(SECTION, "difficulty", 1), 1)), 0, LEVELS - 1) if played else 0
+    var open := chosen if old else clampi(int(_number(file.get_value(SECTION, "open_level", 0), 0)), 0, LEVELS - 1)
+    for level in range(LEVELS):
+        if old and state["best_times"].any(func(row): return row[level] > 0.0):
+            open = maxi(open, level)
+        if state["best_times"][STAGES - 1][level] > 0.0:
+            open = maxi(open, mini(level + 1, LEVELS - 1))
+    var saved = file.get_value(SECTION, "reach", [])
+    state["reach"] = []
+    for level in range(LEVELS):
+        var far := clampi(int(_number(_item(saved, level), 1)), 1, STAGES)
+        state["reach"].append((furthest if level <= open else 1) if old else far)
+    state["open_level"] = open
+    state["difficulty"] = mini(chosen, open)
+    state["unlocked_stage"] = state["reach"][state["difficulty"]]
 
 static func _item(list: Variant, index: int) -> Variant:
     return list[index] if list is Array and index < list.size() else null

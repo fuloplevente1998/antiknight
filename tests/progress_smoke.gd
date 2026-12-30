@@ -19,7 +19,7 @@ func _check(ok: bool, message: String) -> bool:
 
 func _verify() -> void:
     root.size = Vector2i(1280,720)
-    if not _saves() or not _rules() or not _par_times(): return
+    if not _saves() or not _rules() or not _par_times() or not _locks(): return
     if not await _played(): return
     if not await _last_stage(): return
     if not await _menus(): return
@@ -41,11 +41,11 @@ func _saved(key: String) -> Variant:
 func _saves() -> bool:
     DirAccess.remove_absolute(PATH)
     var state := Progress.read()
-    if not _check(state["unlocked_stage"]==1 and state["difficulty"]==1 and state["stars"].size()==10 and Progress.total_stars()==0,"Empty save must give the defaults"): return false
+    if not _check(state["unlocked_stage"]==1 and state["difficulty"]==0 and state["open_level"]==0 and state["side_view"] and state["stars"].size()==10 and Progress.total_stars()==0,"Empty save must give the defaults"): return false
     _write({"unlocked_stage":7,"difficulty":2,"later":"kept"})
     state = Progress.read()
     if not _check(state["unlocked_stage"]==7 and state["difficulty"]==2 and state["stars"]==[1,1,1,1,1,1,0,0,0,0] and state["best_times"][6]==[0.0,0.0,0.0],"Old save did not load"): return false
-    Progress.record_run(3,2,100.0,1,2,true)
+    Progress.record_run(3,2,100.0,1,2,0.3)
     if not _check(_saved("unlocked_stage")==7 and _saved("difficulty")==2 and _saved("later")=="kept","A result dropped old keys"): return false
     Progress.unlock(4)
     Progress.set_difficulty(0)
@@ -54,7 +54,7 @@ func _saves() -> bool:
         _write({"unlocked_stage":bad,"difficulty":bad,"stars":bad,"star3_time":bad,"star3_flawless":bad,"best_times":bad})
         state = Progress.read()
         var number: bool = bad is int
-        if not _check(state["unlocked_stage"]==(5 if number else 1) and state["difficulty"]==(2 if number else 1) and Progress.total_stars()==(4 if number else 0) and state["star3_time"].count(false)==10 and state["best_times"][9]==[0.0,0.0,0.0],"Broken value not defaulted: %s" % [bad]): return false
+        if not _check(state["unlocked_stage"]==(5 if number else 1) and state["difficulty"]==(2 if number else (0 if bad==null else 1)) and Progress.total_stars()==(4 if number else 0) and state["star3_time"].count(false)==10 and state["best_times"][9]==[0.0,0.0,0.0],"Broken value not defaulted: %s" % [bad]): return false
     _write({"stars":["7",3.5,99,true],"star3_time":[1,"yes",true],"best_times":[["a",-4.0,INF],7,[12,13.5]]})
     state = Progress.read()
     if not _check(state["stars"]==[0,0,3,0,0,0,0,0,0,0] and state["star3_time"][0]==false and state["star3_time"][2]==true,"Broken list items not defaulted"): return false
@@ -64,26 +64,26 @@ func _rules() -> bool:
     DirAccess.remove_absolute(PATH)
     var state := Progress.read()
     var par := Progress.par_time(2,1)
-    var run := Progress.apply_run(state,2,1,par+0.1,9,10,true)
+    var run := Progress.apply_run(state,2,1,par+0.1,7,10,0.69)
     if not _check(run["stars"]==1 and not run["time_done"] and not run["flawless_done"],"A plain finish is one star"): return false
-    run = Progress.apply_run(state,2,1,par+0.1,10,10,true)
-    if not _check(run["stars"]==3 and run["new_stars"]==2,"All guards is the second star"): return false
-    run = Progress.apply_run(state,2,1,par,0,10,true)
-    if not _check(run["stars"]==3 and run["time_done"] and not run["flawless_done"],"Exactly par counts, hurt blocks the third"): return false
-    run = Progress.apply_run(state,2,1,par+50.0,0,10,false)
+    run = Progress.apply_run(state,2,1,par+0.1,8,10,0.3)
+    if not _check(run["stars"]==3 and run["new_stars"]==2,"Enough guards is the second star"): return false
+    run = Progress.apply_run(state,2,1,par,0,10,0.69)
+    if not _check(run["stars"]==3 and run["time_done"] and not run["flawless_done"],"Exactly par counts, weary blocks the third"): return false
+    run = Progress.apply_run(state,2,1,par+50.0,0,10,0.7)
     if not _check(run["stars"]==7 and run["new_stars"]==4,"The third star must add up over two runs"): return false
-    run = Progress.apply_run(state,2,1,999.0,0,10,true)
+    run = Progress.apply_run(state,2,1,999.0,0,10,0.3)
     if not _check(run["stars"]==7 and run["new_stars"]==0 and run["time_done"] and run["flawless_done"] and not run["record"] and is_equal_approx(run["best"],par),"Something earned was lost"): return false
-    run = Progress.apply_run(state,2,1,par-20.0,0,10,true)
+    run = Progress.apply_run(state,2,1,par-20.0,0,10,0.3)
     if not _check(run["record"] and is_equal_approx(run["best"],par-20.0),"Best time did not improve"): return false
-    run = Progress.apply_run(state,2,2,400.0,0,10,true)
+    run = Progress.apply_run(state,2,2,400.0,0,10,0.3)
     if not _check(run["record"] and run["best"]==400.0 and run["stars"]==7 and state["best_times"][1][1]<par-19.0,"Best times are kept per difficulty"): return false
-    run = Progress.apply_run(state,3,0,Progress.par_time(3,0)+0.1,0,5,false)
-    if not _check(run["stars"]==1 and run["flawless_done"] and not run["time_done"],"Unhurt alone is not the third star"): return false
-    run = Progress.apply_run(state,3,2,Progress.par_time(3,2),0,5,true)
+    run = Progress.apply_run(state,3,0,Progress.par_time(3,0)+0.1,0,5,0.8)
+    if not _check(run["stars"]==1 and run["flawless_done"] and not run["time_done"],"Health alone is not the third star"): return false
+    run = Progress.apply_run(state,3,2,Progress.par_time(3,2),0,5,0.3)
     if not _check(run["stars"]==5,"The halves may come from different difficulties"): return false
-    Progress.record_run(1,0,50.0,3,3,false)
-    Progress.record_run(1,0,60.0,0,3,true)
+    Progress.record_run(1,0,50.0,3,3,0.8)
+    Progress.record_run(1,0,60.0,0,3,0.3)
     return _check(Progress.stars(1)==7 and Progress.read()["best_times"][0][0]==50.0 and Progress.total_stars()==3,"The save lost a star or a best time")
 
 func _par_times() -> bool:
@@ -92,8 +92,8 @@ func _par_times() -> bool:
             var course: Dictionary = SideCourse.compose(1,level) if number==1 else WorldCourse.compose(number,1,level)
             var length := Progress.length(number,level)
             var par := Progress.par_time(number,level)
-            if not _check(length==course["end"] and par>0.0 and absf(par-length/2.5*[1.25,1.0,0.9][level])<=0.051,"Par time is off on stage %d level %d" % [number,level]): return false
-    return _check(Progress.par_time(1,0)==112.5 and Progress.par_time(10,2)==snappedf(896.0*0.36,0.1),"Par times differ from the plan")
+            if not _check(length==course["end"] and par>0.0 and absf(par-length/[1.44,2.0,2.55][level])<=0.051,"Par time is off on stage %d level %d" % [number,level]): return false
+    return _check(Progress.par_time(1,0)==156.3 and Progress.par_time(10,2)==snappedf(896.0/2.55,0.1),"Par times differ from the plan")
 
 func _load(number: int) -> Node:
     var stage = load("res://scenes/main.tscn" if number==1 else "res://scenes/stage%d.tscn" % number).instantiate()
@@ -109,12 +109,44 @@ func _unload(stage: Node) -> void:
     await process_frame
     await process_frame
 
+# Each difficulty opens only after the whole game on the one before it.
+func _locks() -> bool:
+    DirAccess.remove_absolute(PATH)
+    Progress.set_side_view(false)
+    if not _check(not Progress.side_view() and Progress.difficulty()==0 and Progress.next_level(0)==0,"The view of a new player opened a difficulty"): return false
+    Progress.set_difficulty(2)
+    if not _check(Progress.difficulty()==0,"A locked difficulty could be chosen"): return false
+    for number in range(1,10):
+        Progress.record_run(number,0,500.0,0,5,0.1)
+        Progress.unlock(number+1)
+    if not _check(Progress.unlocked_stage()==10 and Progress.open_level()==0,"Nine stages opened the next difficulty"): return false
+    if not _check(Progress.record_run(10,0,500.0,0,5,0.1)["opened"]==1 and Progress.next_level(0)==1 and Progress.next_level(1)==0,"Easy did not open normal"): return false
+    if not _check(Progress.record_run(10,0,400.0,0,5,0.1)["opened"]==-1,"Normal opened twice"): return false
+    Progress.set_difficulty(1)
+    if not _check(Progress.difficulty()==1 and Progress.unlocked_stage()==1 and Progress.total_stars()==10,"Normal must start at stage one and keep the stars"): return false
+    Progress.unlock(3)
+    Progress.set_difficulty(0)
+    if not _check(Progress.unlocked_stage()==10 and Progress.reach(1)==3 and not Progress.side_view(),"The levels lost their own stages"): return false
+    Progress.set_difficulty(1)
+    if not _check(Progress.record_run(10,1,500.0,0,5,0.1)["opened"]==2 and Progress.next_level(1)==2,"Normal did not open hard"): return false
+    # A test round plays anything and writes nothing.
+    var saved := FileAccess.get_file_as_string(PATH)
+    Progress.visit = {"difficulty":2,"side_view":true}
+    Progress.record_run(4,2,9.0,5,5,1.0)
+    Progress.unlock(9)
+    var kept := FileAccess.get_file_as_string(PATH)==saved and Progress.difficulty()==2 and Progress.side_view()
+    Progress.visit = {}
+    if not _check(kept and Progress.difficulty()==1,"The self test touched the save"): return false
+    # Old saves keep what they played.
+    _write({"unlocked_stage":5,"difficulty":0,"best_times":[[0.0,80.0,0.0]]})
+    return _check(Progress.open_level()==1 and Progress.reach(1)==5 and Progress.reach(2)==1,"An old save lost its difficulty")
+
 func _played() -> bool:
     _write({"unlocked_stage":2,"difficulty":1})
     var stage = await _load(2)
     for i in range(30): await physics_frame
     var before: float = stage.run_time
-    if not _check(before>0.4 and before<1.0 and not stage.hurt,"The run clock is not running: %s" % before): return false
+    if not _check(before>0.4 and before<1.0,"The run clock is not running: %s" % before): return false
     stage._open_stage_panel()
     for i in range(30): await physics_frame
     if not _check(stage.run_time==before,"The clock runs in the pause"): return false
@@ -123,18 +155,18 @@ func _played() -> bool:
     player.grace = 0.0
     player.shield_hits = 1
     player.take_damage(10)
-    if not _check(not stage.hurt,"A warded blow counts as damage"): return false
+    if not _check(player.hp==player.max_hp,"A warded blow counts as damage"): return false
     # Defeat: nothing is recorded and the old end screen stays.
     var saved := FileAccess.get_file_as_string(PATH)
     player.grace = 0.0
     player.take_damage(10000)
-    if not _check(stage.ended and stage.hurt and stage.result_screen==null and stage.status_label.visible and FileAccess.get_file_as_string(PATH)==saved,"A defeat must record nothing"): return false
+    if not _check(stage.ended and stage.result_screen==null and stage.status_label.visible and FileAccess.get_file_as_string(PATH)==saved,"A defeat must record nothing"): return false
     before = stage.run_time
     for i in range(10): await physics_frame
     if not _check(stage.run_time==before,"The clock runs after the end"): return false
     await _unload(stage)
     stage = await _load(2)
-    if not _check(stage.run_time<0.2 and not stage.hurt and stage.enemies_defeated==0 and stage.result_screen==null,"A new run did not start clean"): return false
+    if not _check(stage.run_time<0.2 and stage.enemies_defeated==0 and stage.result_screen==null,"A new run did not start clean"): return false
     for enemy in get_nodes_in_group("enemies"): enemy.take_damage(10000)
     for i in range(30): await physics_frame
     stage._on_goal_body_entered(stage.player)
@@ -154,10 +186,10 @@ func _last_stage() -> bool:
     var stage = await _load(10)
     stage._on_goal_body_entered(stage.player)
     if not _check(not stage.ended and stage.result_screen==null and Progress.stars(10)==0,"The captain can be skipped"): return false
-    stage.hurt = true
+    stage.player.hp = 1
     stage.get_node("Captain").take_damage(10000)
     stage._on_goal_body_entered(stage.player)
-    if not _check(stage.result_screen!=null and Progress.stars(10)==1 and stage.result_screen.panel.get_node("Heading").text=="A KAPITÁNY LEGYŐZVE\nA HERCEGNŐ VÁRA A TIÉD!" and not stage.next_button.visible,"The closing summary is wrong"): return false
+    if not _check(stage.result_screen!=null and Progress.stars(10)==1 and Progress.open_level()==1 and Progress.reach(1)==1 and stage.result_screen.panel.get_node("StageName").text=="ÚJ NEHÉZSÉG NYÍLT: NORMÁL" and stage.result_screen.panel.get_node("Heading").text=="A KAPITÁNY LEGYŐZVE\nA HERCEGNŐ VÁRA A TIÉD!" and not stage.next_button.visible,"The closing summary is wrong"): return false
     if not await _fits(stage,[stage.restart_button,stage.home_button]): return false
     await _unload(stage)
     return true

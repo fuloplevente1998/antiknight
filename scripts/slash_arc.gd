@@ -15,10 +15,7 @@ static func swing(hero: Node3D, reach: float, side: bool, strong: bool) -> MeshI
     arc.name = "SlashArc"
     arc.mesh = _mesh()
     arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    var mat := ShaderMaterial.new()
-    mat.shader = preload("res://assets/materials/slash_arc.gdshader")
-    mat.set_shader_parameter("tint", Color(1.0,0.62,0.25) if strong else Color(1.0,0.93,0.76))
-    mat.set_shader_parameter("sweep", 0.0)
+    var mat := skin(strong)
     arc.material_override = mat
     arc.scale = Vector3.ONE*reach*0.8
     arc.position = Vector3(0, 0.2, 0.15)
@@ -33,6 +30,13 @@ static func swing(hero: Node3D, reach: float, side: bool, strong: bool) -> MeshI
     tween.tween_method(func(at: float): mat.set_shader_parameter("sweep", at), 0.0, 1.0, TIME)
     tween.tween_callback(arc.queue_free)
     return arc
+
+static func skin(strong: bool) -> ShaderMaterial:
+    var mat := ShaderMaterial.new()
+    mat.shader = preload("res://assets/materials/slash_arc.gdshader")
+    mat.set_shader_parameter("tint", Color(1.0,0.62,0.25) if strong else Color(1.0,0.93,0.76))
+    mat.set_shader_parameter("sweep", 0.0)
+    return mat
 
 # A flat comma around the hero, from the sword side over the front (+Z),
 # widest and farthest out where the blow lands.

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AntiKnight · Akció-platformer Androidra</title>
+<meta name="description" content="Te vagy a sötét lovag: törj be a várba! 10 pálya, oldalnézet és 3D egy gombbal.">
+<meta name="theme-color" content="#120e16">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="hu_HU">
+<meta property="og:title" content="AntiKnight · Akció-platformer Androidra">
+<meta property="og:description" content="Te vagy a sötét lovag: törj be a várba! 10 pálya, oldalnézet és 3D egy gombbal.">
+<meta property="og:url" content="https://fuloplevente1998.github.io/antiknight/">
+<meta property="og:image" content="https://fuloplevente1998.github.io/antiknight/img/og.jpg">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="500">
+<link rel="icon" type="image/webp" href="img/favicon.webp">
+<link rel="alternate" hreflang="en" href="en.html">
+<style>
+:root{--bg:#120e16;--panel:#1d1721;--line:#4a3a33;--cream:#f6ecd6;--muted:#cfc2ae;--gold:#f3d48b;--edge:#c9a45a;--red:#c8232f;--wine:#7d0f1b;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;background:radial-gradient(120% 60rem at 50% 0,#3a1a2b 0,#1c1220 45%,var(--bg) 100%) no-repeat var(--bg);color:var(--cream);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.6;overflow-wrap:break-word}
+a{color:var(--gold);text-underline-offset:3px}
+a:focus-visible{outline:3px solid #fff3c4;outline-offset:3px;border-radius:4px}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;line-height:1.2;text-wrap:balance}
+.skip{position:absolute;left:-999px;top:8px;background:var(--gold);color:#241409;padding:8px 14px;border-radius:8px;z-index:9;font-weight:700}
+.skip:focus{left:8px}
+.lang{display:inline-block;background:rgba(18,14,22,.88);border:1px solid var(--edge);border-radius:99px;padding:6px 14px;font-size:14px;font-weight:700;text-decoration:none}
+.lang:hover{background:#3a1a2b}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px;text-align:center;padding:24px 18px 34px}
+footer p{margin:4px 0}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+.wrap{max-width:1180px;margin:0 auto}
+.hero{position:relative}
+.hero>.lang{position:absolute;top:12px;right:12px;z-index:2}
+.art{position:relative}
+.art img{display:block;width:100%;height:clamp(250px,70vw,340px);object-fit:cover;object-position:24% 30%}
+.art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(60,14,40,.28),rgba(125,15,27,.12) 45%,rgba(18,14,22,.35) 68%,#1c1220 100%),radial-gradient(130% 100% at 50% 30%,transparent 55%,rgba(18,14,22,.7))}
+.title{position:relative;margin-top:-54px;text-align:center;padding:0 18px}
+.title .icon{width:84px;height:84px;border-radius:20px;border:2px solid var(--edge);box-shadow:0 8px 28px rgba(0,0,0,.6)}
+.badge{margin:12px 0 0;color:var(--gold);font-size:12px;font-weight:700;letter-spacing:.12em}
+h1{margin:4px 0 0;font-size:clamp(40px,11vw,76px);color:var(--gold);letter-spacing:.03em;text-shadow:0 3px 0 var(--wine),0 6px 24px rgba(0,0,0,.7)}
+.lead{margin:10px auto 0;max-width:38em;font-size:clamp(16px,2.4vw,20px)}
+.ctas{display:flex;flex-direction:column;align-items:center;gap:8px;margin:22px 18px 8px}
+.soon{display:block;width:100%;max-width:380px;text-align:center;padding:14px 20px;border-radius:14px;font-weight:700;background:#2b252c;border:2px dashed #8d7a55;color:#d8ccb5;cursor:default}
+.ctas small{color:var(--muted);font-size:14px}
+section{padding:14px 18px 8px}
+h2{font-size:clamp(24px,4vw,32px);color:var(--gold);margin:22px 0 14px;text-align:center}
+h2::after{content:"";display:block;width:72px;height:3px;margin:10px auto 0;background:linear-gradient(90deg,var(--wine),var(--red),var(--wine));border-radius:2px}
+.text{max-width:46em;margin:0 auto;text-align:center}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px 0 0;padding:0;list-style:none}
+.chips li{border:1px solid var(--edge);background:#2a1d25;border-radius:99px;padding:5px 14px;font-size:14px;font-weight:600}
+.grid{display:grid;grid-template-columns:1fr;gap:18px}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+figure img{display:block;width:100%;height:auto}
+figcaption{padding:10px 14px;font-size:14.5px;color:var(--muted)}
+figcaption b{color:var(--gold)}
+.tall{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:860px;margin:0 auto}
+.tall figcaption{padding:8px;font-size:13px;text-align:center}
+.stages{list-style:none;margin:0;padding:0;counter-reset:s;display:grid;grid-template-columns:1fr;gap:10px}
+.stages li{counter-increment:s;display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.stages li::before{content:counter(s);flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--wine);border:2px solid var(--edge);font-weight:700}
+.stages b{display:block;line-height:1.3}
+.stages span{color:var(--muted);font-size:14px;display:block;line-height:1.35}
+.cards{display:grid;grid-template-columns:1fr;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--edge);border-radius:14px;padding:14px 18px}
+.card h3{margin:0 0 6px;font-size:19px;color:var(--gold)}
+.card p{margin:0;font-size:15px}
+.note{margin-top:14px;color:var(--muted)}
+footer{margin-top:28px}
+@media (min-width:600px){.grid,.cards,.stages{grid-template-columns:repeat(2,minmax(0,1fr))}.tall{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}}
+@media (min-width:900px){
+.art img{height:auto;aspect-ratio:1024/500;object-position:center}
+.art{border-radius:0 0 22px 22px;overflow:hidden}
+.title{margin-top:-120px}
+.title .icon{width:104px;height:104px}
+section{padding-left:28px;padding-right:28px}
+.grid.more,.cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Ugrás a tartalomra</a>
+<div class="wrap">
+<header class="hero">
+<a class="lang" href="en.html" lang="en" hreflang="en">English</a>
+<div class="art"><img src="img/hero.webp" width="1024" height="500" fetchpriority="high" alt="A sötét lovag piros köpenyben, karddal és pajzzsal, a vár kapuja felé néz"></div>
+<div class="title">
+<img class="icon" src="img/icon.webp" width="192" height="192" fetchpriority="high" alt="">
+<p class="badge">ANDROID · OFFLINE · MAGYAR + ENGLISH</p>
+<h1>AntiKnight</h1>
+<p class="lead">Te vagy a sötét lovag: törj be a várba! 10 pálya, oldalnézet és 3D egy gombbal.</p>
+</div>
+</header>
+<main id="main">
+<div class="ctas">
+<!-- Megjelenés után a lenti <span> cseréje linkre:
+     https://play.google.com/store/apps/details?id=com.fultechstudios.antiknight
+     Tesztgomb (most rejtve):
+     https://play.google.com/apps/testing/com.fultechstudios.antiknight -->
+<span class="soon">Hamarosan a Google Playen</span>
+<small>Korai változat: a játék tovább bővül.</small>
+</div>
+<section>
+<h2>A játékról</h2>
+<p class="text">Ezúttal nem a hős ostromolja a várat, hanem te: a sötét lovag. Fuss, ugorj és vágd át magad az őrökön a várudvartól a Korona citadellájáig.</p>
+<ul class="chips"><li>10 pálya</li><li>Oldalnézet és 3D</li><li>3 nehézség</li><li>Magyar + English</li><li>Offline is játszható</li><li>Nincs hirdetés</li></ul>
+</section>
+<section>
+<h2>Két nézet, egy játék</h2>
+<p class="text">Egyetlen gombbal válthatsz a klasszikus oldalnézet és a lovag mögül követő 3D kamera között, akár futás közben is.</p>
+<div class="grid" style="margin-top:18px">
+<figure><img src="img/3-citadella-3d.webp" width="1120" height="630" loading="lazy" decoding="async" alt="3D nézet a Korona citadellájában: a sötét lovag hátulról, előtte egy pörölyös óriás"><figcaption><b>3D nézet</b> – a lovag mögül követő kamerával</figcaption></figure>
+<figure><img src="img/4-citadella-2d.webp" width="1120" height="630" loading="lazy" decoding="async" alt="Oldalnézet a Korona citadellájában: a sötét lovag karddal a kezében"><figcaption><b>Oldalnézet</b> – a klasszikus platformer</figcaption></figure>
+</div>
+</section>
+<section>
+<h2>Képek a játékból</h2>
+<div class="grid more">
+<figure><img src="img/1-varudvar-3d.webp" width="1120" height="630" loading="lazy" decoding="async" alt="3D nézet: a sötét lovag a várudvar kövezett útján, zászlók között"><figcaption><b>Várudvar</b> – 3D nézet</figcaption></figure>
+<figure><img src="img/2-dermedt-bastya-2d.webp" width="1120" height="630" loading="lazy" decoding="async" alt="Oldalnézet: havas, jeges bástya, szemben egy pajzsos őr"><figcaption><b>Dermedt bástya</b> – oldalnézet</figcaption></figure>
+<figure><img src="img/5-szelmalom-volgy-3d.webp" width="1120" height="630" loading="lazy" decoding="async" alt="3D nézet: falusi út szélmalmokkal, az előtérben fűrészcsapdák"><figcaption><b>Szélmalom-völgy</b> – 3D nézet</figcaption></figure>
+<figure><img src="img/6-kiralyi-kertek-2d.webp" width="1120" height="630" loading="lazy" decoding="async" alt="Oldalnézet: virágos királyi kert szobrokkal, a lovagot védőpajzs veszi körül"><figcaption><b>A királyi kertek</b> – oldalnézet</figcaption></figure>
+<figure><img src="img/7-fomenu.webp" width="1120" height="630" loading="lazy" decoding="async" alt="A játék főmenüje az AntiKnight felirattal és a várral"><figcaption><b>Főmenü</b></figcaption></figure>
+<figure><img src="img/8-palyavalaszto.webp" width="1120" height="630" loading="lazy" decoding="async" alt="Pályaválasztó képernyő a tíz pályával"><figcaption><b>Pályaválasztó</b></figcaption></figure>
+</div>
+</section>
+<section>
+<h2>Álló képernyőn is</h2>
+<div class="grid tall">
+<figure><img src="img/allo-3d.webp" width="480" height="853" loading="lazy" decoding="async" alt="Álló mód, 3D nézet a várudvaron"><figcaption><b>3D nézet</b></figcaption></figure>
+<figure><img src="img/allo-2d.webp" width="480" height="853" loading="lazy" decoding="async" alt="Álló mód, oldalnézet a szélmalom-völgyben"><figcaption><b>Oldalnézet</b></figcaption></figure>
+<figure><img src="img/allo-menu.webp" width="480" height="853" loading="lazy" decoding="async" alt="Álló mód, a játék főmenüje"><figcaption><b>Főmenü</b></figcaption></figure>
+</div>
+</section>
+<section>
+<h2>Tíz pálya, tíz világ</h2>
+<ol class="stages">
+<li><div><b>Várudvar</b><span>A belső kapu</span></div></li>
+<li><div><b>A királyi kertek</b><span>Az elveszett ösvény</span></div></li>
+<li><div><b>Sas-szirt</b><span>A mélység felett</span></div></li>
+<li><div><b>Dermedt bástya</b><span>A jégkapu</span></div></li>
+<li><div><b>Vaskohó</b><span>A tűz negyede</span></div></li>
+<li><div><b>Szélmalom-völgy</b><span>Az ostrom előtt</span></div></li>
+<li><div><b>Az elfeledett katakombák</b><span>A holtak útja</span></div></li>
+<li><div><b>Árnyékszurdok</b><span>A törött híd</span></div></li>
+<li><div><b>Feketeerdő erődje</b><span>Az utolsó őrség</span></div></li>
+<li><div><b>A Korona citadellája</b><span>A végső ostrom</span></div></li>
+</ol>
+</section>
+<section>
+<h2>Fő jellemzők</h2>
+<div class="cards">
+<div class="card"><h3>Kard és pajzs</h3><p>Támadj, vagy védd ki az ütést.</p></div>
+<div class="card"><h3>Ellenfelek</h3><p>Őrök, felderítők, íjászok, pörölyös óriások és a kapitány.</p></div>
+<div class="card"><h3>Csapdák</h3><p>Tüskék, fűrészek, lángcsapdák, szakadékok, víz és láva.</p></div>
+<div class="card"><h3>Felvehető segítségek</h3><p>Gyógyulás, erősebb ütés, védőpajzs, szárnyas csizma.</p></div>
+<div class="card"><h3>Minden indulás más</h3><p>A pálya szakaszai minden induláskor újrakeverednek, így ugyanaz a pálya sem lesz kétszer egyforma.</p></div>
+<div class="card"><h3>Három nehézség</h3><p>Könnyű, normál és nehéz. A nehezebb fokozaton hosszabb a pálya, több az ellenfél és több az akadály.</p></div>
+</div>
+<p class="text note">Fekvő és álló képernyőn is játszható, internetkapcsolat nélkül is működik. Nincs hirdetés és nincs alkalmazáson belüli vásárlás.</p>
+</section>
+<section>
+<h2>Adatvédelem röviden</h2>
+<p class="text">A játék nem gyűjt adatot, és nem kér engedélyt a telefonodon. Az elért pálya és a választott nehézség a készülékeden marad.<br><a href="adatkezeles.html">Adatvédelmi szabályzat</a></p>
+</section>
+</main>
+<footer>
+<p>FulTechStudios · Kapcsolat: <a href="mailto:fultechstudios@gmail.com">fultechstudios@gmail.com</a></p>
+<p><a href="adatkezeles.html" lang="hu">Adatvédelmi szabályzat</a> · <a href="privacy.html" lang="en">Privacy Policy</a></p>
+</footer>
+</div>
+</body>
+</html>

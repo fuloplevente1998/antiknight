@@ -4,9 +4,9 @@ on:
   push:
     branches: [ "main" ]
     tags: [ "v*" ]
-    paths-ignore: [ "docs/**", "store/**", "**/*.md", ".claude/**" ]
+    paths-ignore: [ "docs/**", "store/**", "**/*.md", ".claude/**", "web/**", ".github/workflows/pages.yml" ]
   pull_request:
-    paths-ignore: [ "docs/**", "store/**", "**/*.md", ".claude/**" ]
+    paths-ignore: [ "docs/**", "store/**", "**/*.md", ".claude/**", "web/**", ".github/workflows/pages.yml" ]
   workflow_dispatch:
 
 concurrency:

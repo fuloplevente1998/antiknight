@@ -22,9 +22,12 @@ static func swing(hero: Node3D, reach: float, side: bool, strong: bool) -> MeshI
     arc.material_override = mat
     arc.scale = Vector3.ONE*reach*0.8
     arc.position = Vector3(0, 0.2, 0.15)
-    # The mesh lies flat and starts on the sword side; roll that side up
-    # for the overhead chop, or a little for the cut across.
-    arc.basis = (Basis(Vector3.BACK, PI*0.5)*Basis(Vector3.UP, 0.42) if side else Basis(Vector3.RIGHT, -0.42)*Basis(Vector3.BACK, 0.46)).scaled(arc.scale)
+    # The mesh lies flat and starts at +X; that end rolls up for the overhead
+    # chop. The cut across is mirrored to the sword hand (-X) and slanted.
+    if side:
+        arc.basis = (Basis(Vector3.BACK, PI*0.5)*Basis(Vector3.UP, 0.42)).scaled(arc.scale)
+    else:
+        arc.basis = (Basis(Vector3.RIGHT, -0.42)*Basis(Vector3.BACK, -0.46)).scaled_local(arc.scale*Vector3(-1, 1, 1))
     hero.add_child(arc)
     var tween := arc.create_tween()
     tween.tween_method(func(at: float): mat.set_shader_parameter("sweep", at), 0.0, 1.0, TIME)

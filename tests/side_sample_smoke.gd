@@ -159,7 +159,7 @@ func _play() -> void:
     assert(normals[0].y > 0.99,"The walkway must face the sky to catch the shadows")
     var guard = stage.get_node("Guard_7")
     assert(guard.detail_animation.has_animation("walk") and guard.detail_animation.has_animation("attack"))
-    assert(guard.visual_root.get_node("EnemyRig").scene_file_path.ends_with("enemy_guard_v2.glb"))
+    assert(guard.visual_root.get_node("EnemyRig").scene_file_path.ends_with("foe_guard.glb"))
     assert(guard.visual_root.find_child("Skeleton3D",true,false).get_bone_count()>=10)
     stage.player._update_side_presentation()
     assert(stage.player.visual_root.scale.is_equal_approx(Vector3.ONE))

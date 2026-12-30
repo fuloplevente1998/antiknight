@@ -151,16 +151,20 @@ func _arrange() -> void:
     if _home:
         _home.size = Vector2(150, 64)
         _home.position = Vector2(_back.position.x + 80, top)
-    _title.arrange(Rect2(safe.get_center().x - 260, top - 6, 520, 72), 42)
+    var upright := UiKit.is_upright(safe.size)
+    var columns := 2 if upright else 5
+    var rows := 10 / columns
+    var head := 64.0 + (92.0 if upright else 0.0) # Upright the title has a line of its own.
+    _title.arrange(Rect2(safe.get_center().x - 260, top + (78 if upright else -6), 520, 72), 42)
     var gap := 20.0
-    var room := Vector2(safe.size.x - 72.0, safe.end.y - top - 64.0 - 28.0 - 28.0)
-    var width := minf(minf((room.x - gap * 4) / 5.0, 270.0), ((room.y - gap) * 0.5 - 70.0) * 16.0 / 9.0)
+    var room := Vector2(safe.size.x - 72.0, safe.end.y - top - head - 28.0 - 28.0)
+    var width := minf(minf((room.x - gap * (columns - 1)) / columns, 320.0 if upright else 270.0), ((room.y - gap * (rows - 1)) / rows - 70.0) * 16.0 / 9.0)
     var picture_height := roundf(width * 9.0 / 16.0)
     var card_size := Vector2(width, picture_height + 70.0)
-    var origin := Vector2(safe.get_center().x - (width * 5 + gap * 4) * 0.5, top + 64.0 + 28.0 + maxf(0.0, (room.y - card_size.y * 2 - gap) * 0.4))
+    var origin := Vector2(safe.get_center().x - (width * columns + gap * (columns - 1)) * 0.5, top + head + 28.0 + maxf(0.0, (room.y - card_size.y * rows - gap * (rows - 1)) * 0.4))
     for index in range(_cards.size()):
         var card := _cards[index]
-        card.position = origin + Vector2(index % 5, index / 5) * (card_size + Vector2(gap, gap))
+        card.position = origin + Vector2(index % columns, index / columns) * (card_size + Vector2(gap, gap))
         card.size = card_size
         var picture := card.get_node("Picture") as TextureRect
         picture.position = Vector2(4, 4)

@@ -132,7 +132,7 @@ static func flame(parent: Node3D, at: Vector3, height: float, beat: float) -> vo
 static func pit(parent: Node3D, z0: float, z1: float, top: float) -> void:
     var tool := SurfaceTool.new()
     tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-    var rows := [[0.2,0.0],[1.2,0.55],[2.6,0.9],[DEPTH,0.95]]
+    var rows := [[-0.3,0.0],[0.35,0.34],[1.0,0.68],[2.0,0.92],[DEPTH,0.96]]
     for r in range(rows.size()-1):
         for pick in [[z0,r],[z1,r],[z1,r+1],[z0,r],[z1,r+1],[z0,r+1]]:
             var row: Array = rows[pick[1]]

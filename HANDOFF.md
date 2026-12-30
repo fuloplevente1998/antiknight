@@ -10,27 +10,28 @@
 ## Kész (ág: claude/eloquent-edison-olh2bd)
 - 2D: mind a 10 pálya, kevert (minden indulás új pálya).
 - **Nehézség = hossz + ellenfél + akadály** (`side_worlds.gd` `LENGTHS`,
-  `CROWDS`; 1. pálya: `side_course.gd` `ENDS` 225/320/425 m). A 2–10. pálya
-  NORMÁL-on 1,4×, NEHÉZ-en 1,8× hossz. A gomb kiírja, mit jelent.
+  `CROWDS`; 1. pálya: `side_course.gd` `ENDS` 225/320/425 m).
 - **3D: mind a 10 pálya díszlete végig** (`side_world_scene3d.gd`): járda,
   fal, kulisszák, aljnövényzet, víz/láva, akadályok. Betöltés 0,3–0,5 s.
-- Mozgás: lassabb futás (4,2 m/s), lépésciklus, mozgáskövető kamera,
-  nagyobb ütés (3,7 m) suhintás-ívvel, szívósabb hős.
-- Felvehető tárgyak (`pickup.gd`): 4 fajta, 4–12 db pályánként.
-- Győzelem csak a zászlónál; végképernyő gombjai középen; díszletek
-  egyenes talppal.
+- Mozgás 4,2 m/s, ütés 3,7 m; 4 felvehető tárgy (`pickup.gd`); győzelem
+  csak a zászlónál.
 - **Muse képei mind a 10 pályán, 2D-ben és 3D-ben**
   (`tools/build_muse_props.py`).
-- **Talajkör**: festett fű/föld/hó, fűcsomók; lekerekített lépcsők és lejtők
-  2D-ben és 3D-ben; a csapdák kerete a járda kövét viseli, a tüske nem.
-- Háromszögkorlát (20 000) NEHÉZ hosszon is teljesül mind a 10 pályán.
+- **Talajkör**: festett talaj, fűcsomók, lekerekített lépcsők és lejtők.
+- **3D fénykör (v26)**: nap, pára, víz, láva, tűz festett shaderekből
+  (`painted_*.gdshader`), kamera a várudvar-mockup szerint, álló mód.
+- **Új modellek** saját Blender-scriptből (`tools/blender/build_*.py`):
+  hős, 5 ellenfél (`hero_*`, `foe_*`), fűrész, tüske (`snare_*`).
+- 3D élesebben: legfeljebb 1080 sor, 4× élsimítás, lágy árnyék; ha a
+  telefon tartósan 42 FPS alá esik, a felbontás lépcsőnként csökken.
+- Díszletkorlát 40 000 háromszög (Levi emelte), a teszté 60 000; NEHÉZ hosszon is teljesül mind a 10 pályán.
 - 10 smoke hibátlan helyben (assert-hiba 0), `side_worlds` minden pályán.
 
 ## Következő
-1. Levi telefonos próbája (v25): FPS, talaj, lépcsők, csapdák.
-2. 3D fénykör a trükklista alapján (fény, árnyék, pára, felületek); a 2D
-   külön kezelve.
-3. Karakterek javítása 2D-ben és 3D-ben. APK-méret (185 MB).
+1. Levi telefonos próbája (v26): FPS, élek, csapdák, kamera, álló mód.
+2. Az 1. pálya első 100 m-e a mockup szintjén (3D falak, oroszlánok,
+   parázstartók, virágládák), aztán a táj a pályán kívül.
+3. APK-méret (201 MB). 2D: 3. pálya köd a gödörben, 9. pálya fényfolt.
 4. Játékötletek, Levi választ: kombó, ellenőrzőpont-gyógyulás, jól
    időzített védés, érmék, pályánkénti ellenfelek, főellenfél.
 
@@ -40,7 +41,7 @@
 - Ugrás: `LEAP_CARRY` 1,2 a pályán, a gyorsítással nem adódik össze.
 - `side_worlds_smoke` és `pickup_smoke` nincs a CI-ben. A CI igényli a
   `courtyard_environment.gltf` meglétét, bár a játék már nem használja.
-- Régi yard-GLTF és terasz-GLB-k nem használtak, csak az APK-t növelik.
+- Régi yard-GLTF, terasz-GLB-k, `enemy_*` és `trap_saw_*` nem használtak, csak az APK-t növelik.
 - A régi streameres út csak a tesztben él (`StageGenerator.streamed`).
 - Mentés: `user://reverse_platformer_progress.cfg`, kompatibilis marad.
 

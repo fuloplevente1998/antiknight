@@ -21,6 +21,17 @@ static func safe_rect(viewport: Viewport) -> Rect2:
             area = area.intersection(Rect2(Vector2(safe.position) * factor, Vector2(safe.size) * factor))
     return area
 
+# The canvas is 1280x720 lying down and 720x1280 upright, so that buttons keep
+# their size in the hand whichever way the phone is held.
+static func fit_canvas(window: Window) -> void:
+    var upright := window.size.y > window.size.x
+    var base := Vector2i(720, 1280) if upright else Vector2i(1280, 720)
+    if window.content_scale_size != base:
+        window.content_scale_size = base
+
+static func is_upright(area: Vector2) -> bool:
+    return area.y > area.x
+
 static func style_label(label: Label, font_size: int, tint := CREAM, font: Font = STRONG) -> void:
     label.add_theme_font_override("font", font)
     label.add_theme_font_size_override("font_size", font_size)

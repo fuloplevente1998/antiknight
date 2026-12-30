@@ -3,6 +3,9 @@ extends Node3D
 @export_range(1, 10) var stage_number := 1
 const StageTwo = preload("res://scripts/stage_two.gd")
 const StageGenerator = preload("res://scripts/stage_generator.gd")
+const Daylight = preload("res://scripts/side_world_light.gd")
+const SUN_COLOR := Color(1.0, 0.88, 0.73)
+const AMBIENT_COLOR := Color(0.85, 0.88, 0.93)
 const SAVE_PATH := "user://reverse_platformer_progress.cfg"
 const END_BUTTON := Vector2(330, 76)
 
@@ -34,6 +37,9 @@ var boon_bar: Control
 var title_plate: PanelContainer
 var vignette: ColorRect
 var end_panel: ColorRect
+var sharpest := 1.0 # Share of the screen's lines the 3D picture may use.
+var relief := 1.0 # Lowered while the phone cannot keep up.
+var slow_time := 0.0
 var enemies_total := 0
 var enemies_defeated := 0
 var ended := false
@@ -53,14 +59,20 @@ func set_side_view(enabled: bool) -> void:
     _set_picture_quality()
     if on_side_course():
         var env: Environment = $WorldEnvironment.environment
+        # The 3D view has a sun and shade of its own on every stage.
         # Reference pass: stronger warm key and restrained cool fill restore
         # shape to armor/stone instead of flattening the foreground.
-        env.ambient_light_energy = 0.36 if enabled else 0.25
-        $Sun.light_energy = 0.62 if enabled else 0.60
+        env.ambient_light_energy = 0.36
+        env.ambient_light_color = AMBIENT_COLOR
+        $Sun.light_energy = 0.62
+        $Sun.light_color = SUN_COLOR
         # From the side the sun stands behind the viewer: lit faces, long shadows.
-        $Sun.rotation_degrees = Vector3(-36,-62,0) if enabled else Vector3(-55,-25,0)
+        $Sun.rotation_degrees = Vector3(-36,-62,0)
         if get_node_or_null("CharacterFill"):
-            $CharacterFill.light_energy = 0.12 if enabled else 0.18
+            $CharacterFill.light_energy = 0.12
+            $CharacterFill.rotation_degrees = Vector3(-18,-90,0)
+        if not enabled:
+            Daylight.characters(self, stage_number)
         player._update_side_presentation()
     var actors: Array = [player]
     for group in ["enemies", "hazards", "projectiles", "moving_platforms"]:
@@ -139,6 +151,9 @@ func _install_goal_marker() -> void:
         var scenery := preload("res://scripts/world_scenery.gd")
         scenery.restore_colors(marker)
         scenery.set_render_layer(marker, 2) # The 2D view has its painted finish banner.
+
+func _process(delta: float) -> void:
+    _spare_the_phone(delta)
 
 func _physics_process(_delta: float) -> void:
     if segment_streamer != null:
@@ -351,6 +366,7 @@ func mobile_safe_rect() -> Rect2:
 func _layout_mobile_interface(safe_override: Rect2 = Rect2()) -> void:
     if hp_bar == null:
         return
+    UiKit.fit_canvas(get_window())
     var safe := mobile_safe_rect() if safe_override.size == Vector2.ZERO else safe_override
     var bar_width := clampf(safe.size.x * 0.25, 320.0, 400.0)
     $UI/HealthPanel.position = safe.position + Vector2(40,16)
@@ -358,8 +374,10 @@ func _layout_mobile_interface(safe_override: Rect2 = Rect2()) -> void:
     $UI/HealthPanel/HPText.position = Vector2(4,0)
     hp_bar.position = Vector2(0,32)
     hp_bar.size = Vector2(bar_width,32)
-    title_plate.position = safe.position + Vector2(38,86)
-    boon_bar.position = safe.position + Vector2(44,162)
+    # Upright, the longest names would run under the menu buttons.
+    var plate_top := 206.0 if UiKit.is_upright(safe.size) else 86.0
+    title_plate.position = safe.position + Vector2(38,plate_top)
+    boon_bar.position = safe.position + Vector2(44,plate_top+76.0)
     var menu_buttons := [controls.get_node("ViewMenu"),stage_button,controls.get_node("HomeMenu")]
     for index in range(menu_buttons.size()):
         menu_buttons[index].position = Vector2(safe.end.x-30-212,safe.position.y+24+57*index)
@@ -612,12 +630,26 @@ func _bind_touch_buttons() -> void:
         button.button_down.connect(func(): player.set_touch_action(action, true))
         button.button_up.connect(func(): player.set_touch_action(action, false))
 
+# A phone that cannot keep up in the 3D view gets fewer lines, step by step.
+func _spare_the_phone(delta: float) -> void:
+    if side_view or relief <= 0.65 or get_tree().paused or OS.get_name() != "Android":
+        slow_time = 0.0
+        return
+    var slow := Engine.get_frames_per_second() < 42.0
+    slow_time = slow_time + delta if slow else maxf(0.0, slow_time - delta)
+    if slow_time > 2.5:
+        slow_time = 0.0
+        relief -= 0.12
+        _set_picture_quality()
+
 func _set_picture_quality() -> void:
-    # 3D renders at 75% resolution. The side view shows flat paintings, where
-    # that upscale reads as blur: it gets up to 1080 real lines and no glow.
-    # The touch UI keeps the native size either way.
-    var lines := float(maxi(1, get_window().size.y))
-    get_viewport().scaling_3d_scale = clampf(1080.0 / lines, 0.5, 1.0) if side_view else 0.75
+    # Up to 1080 real lines with smoothed edges; _spare_the_phone() lowers the
+    # lines where they cost too much. The side view's flat paintings need no
+    # glow. The touch UI keeps the native size either way.
+    var lines := float(maxi(1, mini(get_window().size.x, get_window().size.y)))
+    sharpest = clampf(1080.0 / lines, 0.5, 1.0)
+    get_viewport().scaling_3d_scale = sharpest * (1.0 if side_view else relief)
+    get_viewport().msaa_3d = Viewport.MSAA_DISABLED if side_view else Viewport.MSAA_4X
     $WorldEnvironment.environment.glow_enabled = not side_view
 
 func _setup_environment() -> void:
@@ -634,7 +666,7 @@ func _setup_environment() -> void:
     env.sky = sky
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     # Cool indirect fill keeps graphite armor legible from behind.
-    env.ambient_light_color = Color(0.85, 0.88, 0.93)
+    env.ambient_light_color = AMBIENT_COLOR
     env.ambient_light_energy = 0.25
     # Render-12 pass (docs/RENDER-12.md): ACES replaces Filmic — same
     # one-time cost, better highlight roll-off on gold/emissives.
@@ -671,7 +703,7 @@ func _setup_environment() -> void:
         env.volumetric_fog_albedo = Color(0.46, 0.40, 0.34)
     $WorldEnvironment.environment = env
     _set_picture_quality()
-    $Sun.light_color = Color(1.0, 0.88, 0.73)
+    $Sun.light_color = SUN_COLOR
     $Sun.light_energy = 0.60
     # Soft shadows (render-12): blur + split blending soften the
     # shadow edge at the SAME atlas size and 40 m range — no extra

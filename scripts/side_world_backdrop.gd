@@ -7,6 +7,7 @@ const Paint = preload("res://scripts/side_world_paint.gd")
 const Worlds = preload("res://scripts/side_worlds.gd")
 const Backdrop = preload("res://scripts/side_world_backdrop.gd")
 const Pit = preload("res://scripts/side_paint.gd")
+const Upright = preload("res://scripts/side_upright.gd")
 const VIEW := 8.8
 const MARGIN := 17.0 # Half of a very wide phone screen, and some.
 const CAMERA_START := -40.0
@@ -29,6 +30,7 @@ const SKY_TRIM := 0.03 # The painting's right edge fades to paper.
 const TINTS := {"far":Color(0.97,0.98,1.0), "mid":Color(0.90,0.93,0.98), "near":Color(0.66,0.72,0.82)}
 var _rig: Node3D
 var _layers := []
+var _earth: MeshInstance3D
 
 static func build(game: Node3D, number: int, seed_value: int, end: float) -> Node3D:
     var backdrop := Backdrop.new()
@@ -137,6 +139,7 @@ func _foreground(travel: float) -> void:
     var from: float = CAMERA_START*FRONT["factor"]-MARGIN
     var width: float = travel*FRONT["factor"]+MARGIN-from
     Paint.material("border", true)
+    _earth = Upright.earth(self, preload("res://assets/backgrounds/side_common/ground_earth.webp"), FRONT["x"]-0.5)
     _panel(group, "border", Rect2(from, LOWEST+FRONT_TOP-FRONT_SIZE.y, width, FRONT_SIZE.y), Rect2(0, 0.01, width/FRONT_SIZE.x, 0.98), 0.0, Color.WHITE)
 
 func _process(_delta: float) -> void:
@@ -151,3 +154,8 @@ func _process(_delta: float) -> void:
         var layer: Dictionary = entry[1]
         entry[0].position.z = at.z*(1.0-layer["factor"])
         entry[0].position.y = climb-layer["drop"]*maxf(0.0, climb)
+        if layer == SKY:
+            var tall := Upright.growth(_rig)
+            entry[0].scale = Vector3(1, tall, tall)
+            entry[0].position.y += (1.0-tall)*(LOWEST-0.3)
+    Upright.follow(_earth, _rig, climb+LOWEST+FRONT_TOP-FRONT_SIZE.y, at.z)

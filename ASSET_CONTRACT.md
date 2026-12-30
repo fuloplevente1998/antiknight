@@ -79,6 +79,13 @@ asset csak az itt rögzített névvel, pivottal, tájolással és mérettel szá
 
 Mérés: glTF JSON chunk parse, 2026-12-29. A bbox lokális térben mért, közelítő érték.
 
+> **2026-12-30:** a játék a lovagot, az ellenfeleket és két csapdát már a
+> `tools/blender/build_*.py` scriptekből építi: `hero_knight/sword/shield.glb`
+> (16 396 / 1 136 / 1 428 háromszög), `foe_guard/scout/brute/archer/captain.glb`
+> (10 604–16 812), `snare_saw.glb` (4 340), `snare_spikes.glb` (1 296). Az alábbi
+> `knight_study`, `*_study`, `enemy_*` sorok a régi, kódból nem használt modellek.
+
+
 | Fájl | Méret | Node-ok (főbb) | Tris | Skin/Anim | Mért bbox (X×Y×Z, m) |
 | --- | --- | --- | --- | --- | --- |
 | knight_study.glb | 3 133 332 B | head, hand.L/R, forearm.L/R, upper_arm.L/R, cape_lower/middle/upper, chest, shin/thigh.L/R (19) | 12 452 | 1 skin, 5 anim (idle/run/attack/block/jump) | 1.66 × 2.30 × 0.85 |

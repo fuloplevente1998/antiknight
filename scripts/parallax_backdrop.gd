@@ -54,6 +54,7 @@ var _horizon: Node3D = null
 # Stage one only: the camera tilts and follows hills, so the layers do too.
 const CameraRig = preload("res://scripts/camera_rig.gd")
 const SideStageOne = preload("res://scripts/side_stage_one.gd")
+const Upright = preload("res://scripts/side_upright.gd")
 const COURSE_DROPS := [0.0, 0.03, 0.08, 0.16, 0.0]
 # Cooler and dimmer behind the painted walkway, so the route reads first; the
 # near layer also sits lower, or its wall would look like more floor.
@@ -85,6 +86,7 @@ const GATE_APART := 26.0
 const BORDER_SIZE := Vector2(7.6, 1.48)
 const BORDER_TOP := -3.65
 var _course := false
+var _earth: MeshInstance3D
 
 static func build(game: Node3D, number: int) -> Node3D:
     var backdrop := ParallaxBackdrop.new()
@@ -215,6 +217,7 @@ func _course_border(root: Node3D) -> void:
     card.material_override.texture_repeat = true
     card.material_override.uv1_scale = Vector3(size.x/BORDER_SIZE.x, 0.98, 1)
     card.material_override.uv1_offset.y = 0.01
+    _earth = Upright.earth(self, preload("res://assets/backgrounds/side_common/ground_earth.webp"), SIDE_X[4]-0.5)
     _side_layers.append({"group": group, "factor": LAYER_FACTORS[4], "x": SIDE_X[4], "drop": 0.0, "sink": 0.0, "strip": true})
 
 func _course_strip(layer: int, texture: Texture2D, view_height: float) -> MeshInstance3D:
@@ -305,6 +308,12 @@ func _process(_delta: float) -> void:
             var drop := maxf(0.0, centre - COURSE_LOWEST) * float(entry["drop"])
             group.position.y = centre - float(entry["x"]) * tan(CameraRig.COURSE_TILT) - drop - float(entry["sink"])
             if float(entry["factor"]) == 0.0:
-                group.position.z -= _tile_width * 0.5
+                var tall := Upright.growth(_rig)
+                group.scale = Vector3(1, tall, tall)
+                group.position.z = cam_z - _tile_width * 1.5 * tall
+                group.position.y += (tall - 1.0) * 8.8 * 0.53
+    if _earth != null:
+        var level := _rig.global_position.y - SIDE_X[4] * tan(CameraRig.COURSE_TILT)
+        Upright.follow(_earth, _rig, level + BORDER_TOP - BORDER_SIZE.y, cam_z)
     if _horizon != null:
         _horizon.position = Vector3(_rig.global_position.x, 0, cam_z)

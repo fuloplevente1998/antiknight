@@ -116,7 +116,7 @@ func strike(upright: bool, blade: Node3D) -> void:
     blow = 0.0
     _blade = blade
     _blow_front = FACING if upright else (FACING+Vector3.UP*0.4).normalized()
-    _blow_side = Vector3.UP if upright else Vector3(-0.9, 0.45, 0.0).normalized()
+    _blow_side = Vector3.UP if upright else Vector3(0.9, 0.45, 0.0).normalized()
 
 # Where the blade points, as an angle from straight ahead towards _blow_side.
 static func blow_angle(at: float) -> float:

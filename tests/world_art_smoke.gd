@@ -57,7 +57,7 @@ func _painted_scene(stage: Node, number: int) -> void:
             var box: AABB = mesh.global_transform*mesh.mesh.get_aabb()
             var span: Vector2 = reach.get(key,Vector2(INF,-INF))
             reach[key] = Vector2(minf(span.x,box.position.z),maxf(span.y,box.end.z))
-    assert(triangles<20000,"Painted 3D scene is too heavy on stage %d: %d" % [number,triangles])
+    assert(triangles<60000,"Painted 3D scene is too heavy on stage %d: %d" % [number,triangles])
     for key in ["SceneStone","SceneKerb","LandscapeShelf","Scene_near","Scene_mid","Scene_undergrowth","Scene_far"]:
         assert(reach.has(key),"Stage %d has no %s" % [number,key])
         if key != "Scene_far":

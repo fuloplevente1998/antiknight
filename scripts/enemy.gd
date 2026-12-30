@@ -14,7 +14,6 @@ const SIDE_PACE := 0.55
 @export var archetype := "guard"
 const Projectile = preload("res://scripts/projectile.gd")
 const Stride = preload("res://scripts/stride.gd")
-const WorldScenery = preload("res://scripts/world_scenery.gd")
 var windup := 0.35
 var base_scale := Vector3.ONE
 var tint := Color("#4e83b5")
@@ -32,6 +31,12 @@ var detail_animation: AnimationPlayer
 var detail_attack_time := 0.0
 var detail_move_clip := "run"
 var stride: SkeletonModifier3D
+const GHOST := 0.72
+# From the body's origin down to the soles, for every size of defender.
+const SOLE := 0.92
+var _ghost := 0.0
+var _skin: StandardMaterial3D
+var _skin_color := Color.WHITE
 
 func _ready() -> void:
     _configure_archetype()
@@ -111,6 +116,28 @@ func _physics_process(delta: float) -> void:
     for i in range(legs.size()):
         var moving := Vector2(velocity.x, velocity.z).length() > 0.2
         legs[i].rotation.x = sin(Time.get_ticks_msec() * 0.013 + i * PI) * 0.35 if moving else 0.0
+
+# A foe standing between the 3D camera and the hero must not hide him.
+func _process(delta: float) -> void:
+    if dead or visual_root == null or not is_instance_valid(player):
+        return
+    var camera := get_viewport().get_camera_3d()
+    var goal := 0.0
+    if camera != null and camera.projection == Camera3D.PROJECTION_PERSPECTIVE:
+        var eye := camera.global_transform.affine_inverse()
+        var here := eye * global_position
+        var hero := eye * player.global_position
+        # Near the line of sight and closer than the hero.
+        var beside := absf(here.x - hero.x * here.z / minf(hero.z, -0.1))
+        if here.z < 0.5 and here.z > hero.z + 0.5 and beside < 1.5:
+            goal = GHOST
+    if is_equal_approx(_ghost, goal):
+        return
+    _ghost = move_toward(_ghost, goal, delta * 4.0)
+    # The Mobile renderer ignores GeometryInstance3D.transparency.
+    if _skin:
+        _skin.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS if _ghost > 0.0 else BaseMaterial3D.TRANSPARENCY_DISABLED
+        _skin.albedo_color.a = 1.0 - _ghost
 
 func _can_see_player() -> bool:
     var query := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.3, player.global_position + Vector3.UP * 0.3)
@@ -233,6 +260,8 @@ func _build_visual() -> void:
     torso.height = 0.95
     body_mesh.mesh = torso
     body_mesh.material_override = armor
+    _skin = armor
+    _skin_color = tint
     body_mesh.position.y = 0.2
     visual_root.add_child(body_mesh)
 
@@ -262,22 +291,10 @@ func _build_visual() -> void:
     attack_marker.visible = false
 
 func _install_blender_visual() -> bool:
-    # Each defender has a distinct original Blender mesh. The old procedural
-    # body remains available when developing without the generated art assets.
-    const MODEL_NAMES := {
-        "guard": "enemy_guard",
-        "scout": "enemy_scout",
-        "brute": "enemy_brute",
-        "archer": "enemy_archer",
-        "captain": "enemy_captain",
-    }
-    if not MODEL_NAMES.has(archetype):
-        return false
-    # Side courses carry the approved second-pass guard; its origin is at the feet.
-    var on_course: bool = get_parent().has_method("on_side_course") and get_parent().on_side_course()
-    var second_pass: bool = archetype == "guard" and on_course
-    var model_name: String = "enemy_guard_v2" if second_pass else MODEL_NAMES[archetype]
-    var model_path := "res://assets/models/%s.glb" % model_name
+    # Each defender has its own mesh, forged from the hero's armour kit by
+    # tools/blender/build_enemies.py. The old procedural body remains available
+    # when developing without the generated art assets.
+    var model_path := "res://assets/models/foe_%s.glb" % archetype
     if not ResourceLoader.exists(model_path):
         return false
     var packed := load(model_path) as PackedScene
@@ -286,12 +303,9 @@ func _install_blender_visual() -> bool:
     var model := packed.instantiate() as Node3D
     if model == null:
         return false
-    if second_pass:
-        model.name = "EnemyRig"
-    if on_course:
-        # Every kit GLB has its origin at the feet, not at the body centre.
-        model.position.y = -0.96 if second_pass else -0.93
-        WorldScenery.restore_colors(model)
+    model.name = "EnemyRig"
+    # Their origin is at the feet; the size of the body must not sink them.
+    model.position.y = -SOLE / base_scale.y
     # The kit GLBs face -Z while the game moves and strikes along +Z.
     model.rotation.y = PI
     visual_root.add_child(model)
@@ -308,7 +322,10 @@ func _install_blender_visual() -> bool:
     var base_material := chest.get_active_material(0)
     if base_material is StandardMaterial3D:
         # Avoid flashing every opponent when a single defender takes damage.
-        body_mesh.material_override = base_material.duplicate() as StandardMaterial3D
+        _skin = base_material.duplicate() as StandardMaterial3D
+        _skin_color = _skin.albedo_color
+        for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+            part.material_override = _skin
     legs = [left_leg, right_leg]
     weapon_root = weapon
     # The kit GLBs are rigged (idle/walk/attack/hit/death): drive them
@@ -333,17 +350,12 @@ func _hit_reaction(source_position: Vector3) -> void:
         detail_animation.speed_scale = 1.0
         detail_animation.play("hit", 0.04)
         detail_attack_time = detail_animation.get_animation("hit").length
-    if body_mesh:
-        var mat := body_mesh.material_override as StandardMaterial3D
-        if mat:
-            var original := mat.albedo_color
-            mat.albedo_color = Color(1.0, 0.18, 0.1, 1)
-            var tween := create_tween()
-            tween.tween_property(visual_root, "scale", base_scale * Vector3(1.15, 0.82, 1.15), 0.06)
-            tween.tween_property(visual_root, "scale", base_scale, 0.11)
-            await get_tree().create_timer(0.09).timeout
-            if is_instance_valid(mat):
-                mat.albedo_color = original
+    if _skin:
+        _skin.albedo_color = Color(1.0, 0.18, 0.1, 1.0 - _ghost)
+        var tween := create_tween()
+        tween.tween_property(visual_root, "scale", base_scale * Vector3(1.15, 0.82, 1.15), 0.06)
+        tween.tween_property(visual_root, "scale", base_scale, 0.11)
+        tween.tween_callback(func() -> void: _skin.albedo_color = Color(_skin_color, 1.0 - _ghost))
     var knock := global_position - source_position
     knock.y = 0
     if knock.length() > 0.01:

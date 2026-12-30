@@ -9,6 +9,7 @@ const Course = preload("res://scripts/side_world_course.gd")
 const Dressing = preload("res://scripts/side_world_dressing.gd")
 const Terrain = preload("res://scripts/side_terrain.gd")
 const Yard = preload("res://scripts/side_sample_art.gd")
+const Daylight = preload("res://scripts/side_world_light.gd")
 const Scene3D = preload("res://scripts/side_world_scene3d.gd")
 const LAYER := 2 # Only the 3D camera draws it.
 const PATH := 2.75 # Half width of the walkway; the unseen walls stand here.
@@ -39,7 +40,7 @@ const TUFT_ROWS := [
     [Vector2(9.0,13.0), Vector2(1.0,1.8), 0.6, 1.5],
 ]
 const TUFT_SIGHT := 75.0
-const TRIANGLES := 18500.0 # Of the whole scene; tufts fill up what the rest leaves.
+const TRIANGLES := 40000.0 # Of the whole scene; tufts fill up what the rest leaves.
 const UPRIGHT := 0.9 # Taller pictures keep their sides upright on the screen.
 const SOIL_SIZE := 6.0
 # Rows of low growth: distance from the middle, width, shortest and longest
@@ -52,7 +53,17 @@ const GROWTH := [
 const BEHIND := 40.0
 const RAMP := 4.0 # The land beside a step climbs along this length.
 const CHEEK := 1.3 # The kerb climbs along this length before a step.
+const KERB := 0.24 # Width of the kerb's top.
 const NOSE := 0.2 # Rounded edge of a step.
+# A bank falls into a gap along these rows: share of its reach, depth, light.
+const FALL := [[0.0,0.0,1.0],[0.3,0.12,1.05],[0.62,0.8,0.9],[0.88,2.1,0.66],[1.0,3.7,0.42],[1.03,DEPTH,0.12]]
+const BANKS := [PATH,3.7,5.2,7.4,10.5,16.0,26.0,90.0] # The columns of its land.
+const BROW := 0.2 # The walkway only rounds off over a gap.
+const REACH := 2.4
+const BLAZE := 1.55 # Fires of the 3D view against those of the side view.
+const KETTLES := {"ust": 0.75, "olvasztotegely": 0.7} # Burn in the 3D view only.
+const TURN := -0.24 # The pictures face the 3D camera, which looks across the way.
+const VIEW_YAW := 0.234 # Where the 3D camera looks; the horizon is centred on it.
 # Where the route of each stage leads: picture and its height in metres.
 const GATES := {1: ["mid_c", 8.0], 2: ["pavilon", 8.0], 3: ["oromtorony", 9.0], 4: ["jegkapu", 8.5], 5: ["scene", 10.0],
     6: ["szelmalom", 10.0], 7: ["vaskapu", 8.0], 8: ["viadukt", 8.0], 9: ["kapuerod", 9.0], 10: ["uvegablak_kapu", 9.0]}
@@ -67,7 +78,10 @@ var _bins := {}
 var _burning := {} # Pictures with a flame on top, which has to stay on them.
 var _mats := {}
 var _air := Color.WHITE
+static var _fires := {}
+var _lamps := [] # Pictures that light the ground: [name, place, beat].
 var _course := {}
+var _land := []
 var _last := {}
 const BORDER := Vector2(5.8, 1.13) # One repeat of the painted foreground.
 var _parts := [] # The terrain with its ends drawn out: [start, end, height, height].
@@ -83,6 +97,7 @@ static func build(game: Node3D, number: int, course: Dictionary) -> Node3D:
 
 func _setup(number: int, course: Dictionary) -> void:
     _course = course
+    _land = SOIL.get(number, [])
     _along = Paint.world.get("wall_span", Paint.world["span"])
     _down = Paint.world.get("wall_repeat", Paint.WALL_REPEAT)
     var shade: Array = Paint.world["air"]
@@ -95,6 +110,9 @@ func _setup(number: int, course: Dictionary) -> void:
         _growth(side, rng)
         _wings("near", side, 5.4, 14.0, Vector2(8.0,12.0), Color(0.82,0.87,0.93), rng)
         _wings("mid", side, 17.0, 30.0, Vector2(20.0,30.0), Color(0.92,0.95,1.0), rng)
+    _pools(number)
+    _beams(number, rng)
+    _motes(number, rng)
     if SOIL.has(number):
         _tufts(SOIL[number], rng)
     _flush()
@@ -105,7 +123,11 @@ func _paint(id: String, shader: Shader) -> ShaderMaterial:
         var mat := ShaderMaterial.new()
         mat.shader = shader
         mat.set_shader_parameter("paint", Paint.texture(id))
-        mat.set_shader_parameter("air", _air)
+        Daylight.apply(mat, Paint.stage, _air)
+        mat.set_shader_parameter("stands", id not in ["caps","slab","bridge"] and not id.begins_with("common/tufts"))
+        var sun := Daylight.aim(Paint.stage)
+        mat.set_shader_parameter("rim_step", Vector2(-0.008*signf(sun.x), -0.011))
+        mat.set_shader_parameter("rooted", id == "undergrowth" or id.begins_with("common/tufts"))
         mat.set_shader_parameter("mound", id == "scene" or id.begins_with("near") or id.begins_with("mid"))
         _mats[id] = mat
     return _mats[id]
@@ -133,7 +155,7 @@ func soil(number: int) -> ShaderMaterial:
     mat.set_shader_parameter("bare", item[5])
     mat.set_shader_parameter("dry", item[6])
     mat.set_shader_parameter("edge", PATH)
-    mat.set_shader_parameter("air", _air)
+    Daylight.apply(mat, number, _air)
     return mat
 
 func cutout(id: String) -> ShaderMaterial:
@@ -198,8 +220,11 @@ func _ground(terrain: Array, land: Material, grown: bool) -> void:
         for side: float in [-1.0, 1.0]:
             for k in range(wall.size()-1):
                 _kerb(trim, floor_tool, wall[k], wall[k+1], side)
+        if leave[0] == "gap":
+            _bank(floor_tool, land_tool, part[1], part[3], 1.0, _parts[i+1][0]-part[1], grown)
         if enter[0] == "gap":
-            _bank(floor_tool, trim, part[0], part[2])
+            _bank(floor_tool, land_tool, part[0], part[2], -1.0, part[0]-_parts[i-1][1], grown)
+            _brow(trim, part[0], part[2])
         elif enter[0] == "step" and enter[1] > 0.0:
             _step(floor_tool, part[0], part[2], enter[1])
         var middle := Node3D.new()
@@ -276,31 +301,61 @@ func _kerb(tool: SurfaceTool, stones: SurfaceTool, near: Array, far: Array, side
         corners.append([Vector3(PATH*side, row[1]+row[2]+height*pick[1], row[0]), Vector2(row[0]/Paint.world["span"], 0.02 if pick[1] else low), 0.96])
         cheek.append([Vector3(PATH*side, row[1]+row[2]*pick[1], row[0]), Vector2(row[0]/_along, (PATH-row[2]*pick[1])/_down), 0.86 if pick[1] else 0.7])
     _quad(tool, corners, Vector3(-side,0,0))
+    # Its worn top runs out into the grass; from above only this shows. The
+    # tufts painted over the stone are left out of it.
+    var rim: float = Paint.world["rise"]/(tall+Paint.CAP_TAIL)
+    var top := []
+    for pick in [[near,1],[far,1],[far,0],[near,0]]:
+        var row: Array = pick[0]
+        top.append([Vector3((PATH+KERB*pick[1])*side, row[1]+row[2]+LIP+(_rise(PATH+KERB)+0.012 if pick[1] else 0.02), row[0]),
+            Vector2(row[0]/Paint.world["span"], lerpf(rim, low, 0.12 if pick[1] else 0.42)), 0.92 if pick[1] else 1.06])
+    _quad(tool, top, Vector3.UP)
     if near[2] > 0.01 or far[2] > 0.01:
         _quad(stones, cheek, Vector3(-side,0,0))
 
-# The face of the far bank of a gap, across the whole land.
-func _bank(tool: SurfaceTool, trim: SurfaceTool, z: float, top: float) -> void:
-    var edge: float = Paint.world["cap"]+Paint.CAP_TAIL
-    var rise: float = Paint.world["rise"]
-    var spans := [[-PATH,PATH,0.0,0.0]]
+# How far the bank at `edge` reaches into its gap, `x` beside the middle of the
+# route. `way` points into the gap. The ragged line is the same for the water.
+static func _reach(edge: float, way: float, x: float, width: float) -> float:
+    var wild := 0.72+0.5*fposmod(sin(edge*12.9898+way*4.1+x*78.233)*43758.5453, 1.0)
+    return lerpf(BROW, minf(REACH, width*0.3)*wild, smoothstep(PATH, 6.0, absf(x)))
+
+# One bank of a gap across the whole land: the walkway rounds off into a stone
+# face, the land beside it falls away as a slope.
+func _bank(stones: SurfaceTool, land: SurfaceTool, edge: float, top: float, way: float, width: float, grown: bool) -> void:
+    var spans := [[-PATH,-1.3,0.86,1.06],[-1.3,1.3,1.06,1.06],[1.3,PATH,1.06,0.86]]
     for side: float in [-1.0, 1.0]:
-        for k in range(LAND.size()-1):
-            spans.append([LAND[k][0]*side, LAND[k+1][0]*side, LIP+LAND[k][1], LIP+LAND[k+1][1]])
-    var rows := [[0.0,0.95],[1.4,0.88],[3.0,0.6],[DEPTH,0.16]]
-    for span: Array in spans:
-        for r in range(rows.size()-1):
+        for k in range(BANKS.size()-1):
+            spans.append([BANKS[k]*side, BANKS[k+1]*side, 0.95, 0.95])
+    for s in range(spans.size()):
+        var span: Array = spans[s]
+        var beside := s > 2
+        for r in range(FALL.size()-1):
             var corners := []
             for pick in [[0,r],[1,r],[1,r+1],[0,r+1]]:
-                var down: float = rows[pick[1]][0]
-                corners.append([Vector3(span[pick[0]], top+span[2+pick[0]]-down, z), Vector2(span[pick[0]]/_along, down/_down), rows[pick[1]][1]])
-            _quad(tool, corners, Vector3.FORWARD)
-        # No tufts in front of the landing edge itself.
-        var over := 0.0 if span[2] == 0.0 else rise
-        var lip := []
-        for pick in [[0,over],[1,over],[1,-edge],[0,-edge]]:
-            lip.append([Vector3(span[pick[0]], top+span[2+pick[0]]+pick[1], z-0.03), Vector2(span[pick[0]]/Paint.world["span"], clampf((rise-pick[1])/(rise+edge), 0.02, 0.985)), 1.0])
-        _quad(trim, lip, Vector3.FORWARD)
+                var row: Array = FALL[pick[1]]
+                var x: float = span[pick[0]]
+                var out: float = row[0]*_reach(edge, way, x, width)
+                var height: float = LIP+_rise(absf(x)) if beside else 0.0
+                # Down to the bend the slope is as wide as it looks in the picture.
+                var along: float = edge+way*(out+row[1]*0.8)
+                corners.append([Vector3(x, top+height-row[1], edge+way*out),
+                    Vector2(-x,-along)/SOIL_SIZE if beside and grown else Vector2(along/_along, x/_down), row[2]*span[2+pick[0]]])
+            _quad(land if beside else stones, corners, Vector3.UP if beside else Vector3(0,0,way))
+    # Never see through the ground: the depth of the gap is dark.
+    if way > 0.0:
+        var deep := []
+        for pick in [[-90.0,0.0],[90.0,0.0],[90.0,1.0],[-90.0,1.0]]:
+            deep.append([Vector3(pick[0], top-DEPTH+0.4, edge+width*pick[1]), Vector2(pick[0]/_along, pick[1]), 0.08])
+        _quad(stones, deep, Vector3.UP)
+
+# Cap stones along the landing edge.
+func _brow(trim: SurfaceTool, z: float, top: float) -> void:
+    var edge: float = Paint.world["cap"]+Paint.CAP_TAIL*0.4
+    var whole: float = Paint.world["rise"]+Paint.world["cap"]+Paint.CAP_TAIL
+    var lip := []
+    for pick in [[-PATH,0.0],[PATH,0.0],[PATH,-edge],[-PATH,-edge]]:
+        lip.append([Vector3(pick[0], top+pick[1]-0.02, z-BROW-0.03), Vector2(pick[0]/Paint.world["span"], clampf((Paint.world["rise"]-pick[1])/whole, 0.02, 0.985)), 1.0])
+    _quad(trim, lip, Vector3.FORWARD)
 
 # --- Standing pictures ----------------------------------------------------
 
@@ -316,7 +371,25 @@ func _stand(id: String, at: Vector3, size: Vector2, flip: bool, tint := Color.WH
         tool.set_color(tint)
         tool.set_uv(Vector2(clampf(lerpf(part.x,part.y,pick[2]),0.004,0.996), 0.996 if pick[1] == 0 else 0.004))
         tool.set_uv2(Vector2(size.y if size.y > UPRIGHT and not _burning.has(id) else 0.0, sway)*pick[1])
-        tool.add_vertex(at+Vector3(half*pick[0], size.y*pick[1], 0))
+        tool.add_vertex(at+_turned(size.x)*half*pick[0]+Vector3(0, size.y*pick[1], 0))
+
+# Which way a picture of this width spreads. A wide one turns less, for its ends
+# would reach over the way or into the row behind it.
+static func _turned(width: float) -> Vector3:
+    var angle := TURN*clampf(1.25-width*0.09, 0.35, 1.0)
+    return Vector3(cos(angle), 0, sin(angle))
+
+# Grass at the foot of a picture, so that its straight lower edge never shows.
+func _foot(at: Vector3, wide: float, rng: RandomNumberGenerator) -> void:
+    if _land.is_empty():
+        return
+    var kinds: Array = TUFTS[_land[0]]
+    var along := _turned(wide)
+    for i in range(maxi(1, roundi(wide/1.1))):
+        var kind := rng.randi_range(0, 1)*2
+        var x := wide*((i+0.5)/maxi(1, roundi(wide/1.1))-0.5)
+        _stand("common/"+kinds[0], at+along*x+Vector3(0.02, -0.03, -0.07), Vector2(minf(wide, 1.1)*1.15, rng.randf_range(0.2,0.3)), rng.randf() < 0.5,
+            _land[1]*(_land[2]*kinds[1]*rng.randf_range(0.7,0.9)), Vector2(kind+0.01,kind+0.99)*0.25, 0.015)
 
 # Queues the soft shade under a picture; all of them share one material.
 func _shade(at: Vector3, wide: float, deep: float) -> void:
@@ -325,30 +398,186 @@ func _shade(at: Vector3, wide: float, deep: float) -> void:
         _bins[key] = _tool()
     for pick in [[-1,1],[1,1],[1,-1],[-1,1],[1,-1],[-1,-1]]:
         _bins[key].set_uv(Vector2(pick[0]+1, pick[1]+1)*0.5)
-        _bins[key].add_vertex(at+Vector3(wide*0.5*pick[0], 0.07, deep*0.5*pick[1]))
+        var along := _turned(wide)
+        _bins[key].add_vertex(at+along*wide*0.5*pick[0]+Vector3(-along.z, 0, along.x)*deep*0.5*pick[1]+Vector3(0, 0.07, 0))
 
 func _flush() -> void:
     var soft := ShaderMaterial.new()
     soft.shader = preload("res://assets/materials/painted_shade.gdshader")
     for key: Array in _bins:
-        var mesh := _mesh(self, _bins[key], soft if key[0] == "shade" else cutout(key[0]), "Scene_%s_%d" % [str(key[0]).trim_prefix("common/"), key[1]])
+        var skin: Material = soft if key[0] == "shade" else (fire_look(key[0]) if key[0] in ["blaze", "halo", "spark"] else cutout(key[0]))
+        var mesh := _mesh(self, _bins[key], skin, ("Light_%s_%d" if key[0] in ["blaze", "halo", "spark"] else "Scene_%s_%d") % [str(key[0]).trim_prefix("common/"), key[1]])
         mesh.visibility_range_end = (TUFT_SIGHT if str(key[0]).contains("tufts") else SIGHT)+CHUNK*0.5
         mesh.extra_cull_margin = 4.0 # The upright pictures lean out of their box.
     _bins.clear()
 
 func _dressing(number: int, side: float, rng: RandomNumberGenerator) -> void:
     var props: Dictionary = Yard.sizes() if number == 1 else Dressing.pictures()
-    _burning = {"brazier": 0.95, "fire_bowl": 0.85} if number == 1 else Worlds.WORLDS[number]["flames"]
+    _burning = {"brazier": 0.95, "fire_bowl": 0.85} if number == 1 else Worlds.WORLDS[number]["flames"].merged(KETTLES)
     for item: Array in Yard.standing(_course, rng) if number == 1 else Dressing.standing(_course, props, rng):
         var size: Array = props[item[0]]
         var half: float = size[1]*0.5
-        var at := Vector3(side*(PATH+0.35+half+(rng.randf_range(0.5,1.2) if size[2] == "tall" else rng.randf_range(0.0,0.4))),
+        var at := Vector3(side*(PATH+0.35+half+(rng.randf_range(0.5,1.2)+(1.5 if side > 0.0 else 0.0) if size[2] == "tall" else rng.randf_range(0.0,0.4))),
             land_at(item[1])-0.05, item[1])
         _stand(item[0], at, Vector2(size[1], size[0]), item[0] in (Yard.MIRRORED if number == 1 else Dressing.MIRRORED) and rng.randf() < 0.5)
         _shade(at, size[1]*1.35, 1.5)
+        var beat := fposmod(at.z*0.37+at.x*0.11, 1.0)
+        if Daylight.LAMPS.has(item[0]):
+            _lamps.append([item[0], at, beat])
         if _burning.has(item[0]):
-            Pit.flame(self, at+Vector3(0, size[0]-0.22, -0.03), _burning[item[0]], rng.randf())
-            face(get_child(-1))
+            _blaze(at+Vector3(0, size[0]-0.24, -0.03), _burning[item[0]]*BLAZE, beat)
+
+# --- Light ----------------------------------------------------------------
+
+# A fire: three tongues of the painted flame, its glow in the air and sparks.
+# The queue of the pictures carries it, so a stretch of the way has them in one.
+func _blaze(at: Vector3, height: float, beat: float) -> void:
+    var chunk := int(floor(at.z/CHUNK))
+    for id: String in ["blaze", "halo", "spark"]:
+        if not _bins.has([id, chunk]):
+            _bins[[id, chunk]] = _tool()
+    for tongue: Array in [[0.0,0.0,1.0,0.0], [-0.2,-0.04,0.7,0.37], [0.21,-0.07,0.62,0.71]]:
+        blaze(_bins[["blaze", chunk]], at+Vector3(tongue[0], 0, tongue[1])*height, height*tongue[2], beat+tongue[3])
+    halo(_bins[["halo", chunk]], at+Vector3(0, height*0.42, 0.06), height*1.9)
+    sparks(_bins[["spark", chunk]], at, Vector2(height, height*0.6), 5, beat)
+
+static func blaze(tool: SurfaceTool, at: Vector3, height: float, beat: float) -> void:
+    var half := height*128.0/179.0*0.5
+    for pick in [[1,1],[-1,1],[-1,0],[1,1],[-1,0],[1,0]]:
+        tool.set_color(Color(fposmod(beat, 1.0), 0, 0))
+        tool.set_uv(Vector2((1-pick[0])*0.5, 1-pick[1]))
+        tool.add_vertex(at+_turned(1.0)*half*pick[0]+Vector3(0, height*pick[1], 0))
+
+static func halo(tool: SurfaceTool, at: Vector3, reach: float, shine := 0.5) -> void:
+    for pick in [[1,1],[-1,1],[-1,-1],[1,1],[-1,-1],[1,-1]]:
+        tool.set_color(Color(1.0, 0.42, 0.12)*shine)
+        tool.set_uv(Vector2(pick[0]+1, pick[1]+1)*0.5)
+        tool.add_vertex(at+(_turned(1.0)*pick[0]+Vector3(0, pick[1], 0))*reach)
+
+static func sparks(tool: SurfaceTool, at: Vector3, size: Vector2, count: int, beat: float) -> void:
+    for i in range(count):
+        var luck := beat+i*0.618
+        tool.set_color(Color(fposmod(luck, 1.0), fposmod(luck*3.7, 1.0), fposmod(luck*7.3, 1.0)))
+        tool.set_uv2(size)
+        for corner in [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]:
+            tool.set_uv(Vector2(corner[0], corner[1]))
+            tool.add_vertex(at)
+
+# What burns, glows and flies in a fire of the 3D view.
+static func fire_look(id: String) -> ShaderMaterial:
+    if not _fires.has(id):
+        var mat := ShaderMaterial.new()
+        mat.shader = {"blaze": preload("res://assets/materials/painted_flame.gdshader"), "halo": preload("res://assets/materials/painted_beam.gdshader"),
+            "spark": preload("res://assets/materials/painted_spark.gdshader")}[id]
+        mat.render_priority = {"blaze": 1, "halo": 0, "spark": 2}[id]
+        if id == "blaze":
+            mat.set_shader_parameter("paint", load(Pit.ART % "flame"))
+            mat.set_shader_parameter("living", true)
+            mat.set_shader_parameter("shine", 2.0)
+        elif id == "halo":
+            mat.set_shader_parameter("halo", true)
+        _fires[id] = mat
+    return _fires[id]
+
+func _sheet(id: String, shader: Shader) -> ShaderMaterial:
+    var mat := ShaderMaterial.new()
+    mat.shader = shader
+    mat.render_priority = 1
+    if id != "":
+        mat.set_shader_parameter("paint", Paint.texture(id))
+    return mat
+
+# Firelight on the walkway and on the land around every lamp. It follows the
+# ground, bend by bend, and shows the picture of what it falls on.
+func _pools(number: int) -> void:
+    var tools := {}
+    for lamp: Array in _lamps:
+        var look: Array = Daylight.LAMPS[lamp[0]]
+        var shine: Color = Daylight.BLUE if number == 8 and lamp[0] == "lampas" else look[0]
+        var at: Vector3 = lamp[1]
+        var reach: float = look[1]
+        var side := signf(at.x)
+        var colour: Color = shine*look[2]
+        colour.a = lamp[2]
+        for i in range(_parts.size()):
+            var from: float = maxf(at.z-reach, _parts[i][0])
+            var to: float = minf(at.z+reach, _parts[i][1])
+            if to-from < 0.3:
+                continue
+            for on_land in [false, true]:
+                var near := PATH if on_land else maxf(absf(at.x)-reach, -PATH)
+                var far := minf(absf(at.x)+reach, LAND[1][0]) if on_land else PATH
+                if far-near < 0.2:
+                    continue
+                var key := "%s_%d" % ["land" if on_land else "path", int(floor(at.z/CHUNK))]
+                if not tools.has(key):
+                    tools[key] = _tool()
+                var tool: SurfaceTool = tools[key]
+                var steps := 3
+                for k in range(steps):
+                    var corners := []
+                    for pick in [[near,k],[near,k+1],[far,k+1],[far,k]]:
+                        var z := lerpf(from, to, float(pick[1])/steps)
+                        var x: float = pick[0]*side
+                        var y := _land_on(i, z)+LIP+_rise(pick[0]) if on_land else Terrain.path_at(_parts, i, z)
+                        corners.append([Vector3(x, y+0.05, z), Vector2(x-at.x, z-at.z)/reach, Vector2(-x,-z)/SOIL_SIZE if on_land and SOIL.has(number) else Vector2(z/_along, x/_down)])
+                    for c in [0,1,2,0,2,3]:
+                        tool.set_color(colour)
+                        tool.set_uv(corners[c][1])
+                        tool.set_uv2(corners[c][2])
+                        tool.add_vertex(corners[c][0])
+    var path := _sheet("wall", preload("res://assets/materials/painted_pool.gdshader"))
+    var land := path
+    if SOIL.has(number):
+        land = path.duplicate()
+        land.set_shader_parameter("paint", load("res://assets/backgrounds/side_common/ground_%s.webp" % SOIL[number][0]))
+    for key: String in tools:
+        _mesh(self, tools[key], land if key.begins_with("land") else path, "Light_"+key).visibility_range_end = 130.0
+
+# Slanted sunbeams between the crowns beside the route.
+func _beams(number: int, rng: RandomNumberGenerator) -> void:
+    var strength: float = Daylight.day(number)["beams"]
+    if strength <= 0.0:
+        return
+    var end: float = _course["terrain"][-1][1]
+    var sun := Daylight.aim(number)
+    var glow: Color = Daylight.day(number)["glow"]
+    var beam := _sheet("", preload("res://assets/materials/painted_beam.gdshader"))
+    var z := 6.0
+    var side := 1.0
+    while z < end+60.0:
+        var tool := _tool()
+        for k in range(3):
+            var x := side*rng.randf_range(3.6, 9.5)
+            var foot := land_at(z)
+            var tall := rng.randf_range(8.0, 11.0)
+            var half := rng.randf_range(0.6, 1.5)
+            var lean := sun.x/sun.y*tall*0.9
+            var colour := glow*strength*rng.randf_range(0.7, 1.2)
+            colour.a = rng.randf()
+            for pick in [[-1,1],[1,1],[1,0],[-1,1],[1,0],[-1,0]]:
+                tool.set_color(colour)
+                tool.set_uv(Vector2((pick[0]+1)*0.5, 1-pick[1]))
+                tool.add_vertex(Vector3(x+half*pick[0]*(0.75 if pick[1] else 1.15)+lean*pick[1], foot+tall*pick[1], z))
+            side = -side
+            z += rng.randf_range(5.0, 11.0)
+        _mesh(self, tool, beam, "Light_beams").visibility_range_end = 120.0
+
+# Snow, sparks, petals or fireflies around the camera, a single mesh.
+func _motes(number: int, rng: RandomNumberGenerator) -> void:
+    var look: Array = Daylight.MOTES[Daylight.day(number)["motes"]]
+    var mat := _sheet("", preload("res://assets/materials/painted_motes.gdshader"))
+    for pair in [["tint",0],["flow",1],["size",2],["sway",3],["shine",4],["blink",5],["leaf",6]]:
+        mat.set_shader_parameter(pair[0], look[pair[1]])
+    mat.render_priority = 2
+    var tool := _tool()
+    for i in range(90):
+        tool.set_color(Color(rng.randf(), rng.randf(), rng.randf()))
+        for corner in [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]:
+            tool.set_uv(Vector2(corner[0], corner[1]))
+            tool.add_vertex(Vector3.ZERO)
+    var mesh := _mesh(self, tool, mat, "Light_motes")
+    mesh.custom_aabb = AABB(Vector3(-2000,-500,-2000), Vector3(4000,1000,4000))
 
 # Clumps of the world's own bushes, flowers or rubble cover the land between
 # the kerb and the scenery, dense beside the route and looser further out.
@@ -363,6 +592,8 @@ func _growth(side: float, rng: RandomNumberGenerator) -> void:
                 var kind := rng.randi_range(0, 3)
                 var at := Vector3(side*x, land_at(z)+_rise(x)-0.04*wide, z)
                 _stand("undergrowth", at, Vector2(wide, wide*rng.randf_range(0.52,0.66)), rng.randf() < 0.5, Color.WHITE*rng.randf_range(0.86,1.06), Vector2(kind+0.01,kind+0.99)*0.25)
+                if wide > 0.7:
+                    _foot(at+Vector3(0,0.04*wide,0), wide*0.9, rng)
                 if wide > 1.0:
                     _shade(at+Vector3(0,0.04*wide,-0.1), wide*1.2, 1.2)
             z += rng.randf_range(row[2], row[3])
@@ -379,6 +610,8 @@ func _tufts(land: Array, rng: RandomNumberGenerator) -> void:
         var wanted: float = 2.0*(end+42.0)/step*kinds[2]
         # At most half of what is left, so that no row stays bare.
         var share := minf(1.0, left*(0.5 if row != TUFT_ROWS[-1] else 0.92)/wanted)
+        if share < 0.01:
+            break # Nothing left to spend; a step below zero would never arrive.
         for side: float in [-1.0, 1.0]:
             var z := -12.0+rng.randf_range(0.0, row[2])
             while z < end+30.0:
@@ -517,15 +750,60 @@ func _strip(parent: Node3D, id: String, at: Vector3, width: float, height: float
             [at+Vector3(b,0,0),Vector2(0.004,0.996),1.0],[at+Vector3(a,0,0),Vector2(0.996,0.996),1.0]], Vector3.FORWARD)
     _mesh(parent, tool, cutout(id), "SceneStrip_"+id)
 
+# How far from the edge of the walkway the bank dips into the liquid.
+func _shore(edge: float, way: float, x: float, width: float, surface: float) -> float:
+    var deep := Course.height_at(_course, edge-way*0.05)+(LIP+_rise(absf(x)) if absf(x) > PATH else 0.0)-surface
+    for r in range(FALL.size()-1):
+        if deep < FALL[r+1][1]:
+            return _reach(edge, way, x, width)*lerpf(FALL[r][0], FALL[r+1][0], clampf((deep-FALL[r][1])/(FALL[r+1][1]-FALL[r][1]), 0.0, 1.0))
+    return _reach(edge, way, x, width)
+
 # The moat crosses the whole land as a river of the same painted liquid.
 func liquid(parent: Node3D, span: float, surface: float) -> void:
     var tool := _tool()
-    for strip in [[-90.0,-PATH],[-PATH,PATH],[PATH,90.0]]:
-        var corners := []
-        for pick in [[0,0],[1,0],[1,1],[0,1]]:
-            corners.append([Vector3(strip[pick[0]], surface, (pick[1]-0.5)*span), Vector2(strip[pick[0]]/6.0, 0.9-0.86*pick[1]), 1.0])
-        _quad(tool, corners, Vector3.UP)
-    _mesh(parent, tool, (Pit if Paint.stage == 1 else Paint).materials["moat"], "SceneLiquid")
+    # Rows from bank to bank; UV2 tells the way to the nearest shore, where it
+    # foams, and which way the shore lies.
+    var columns := []
+    for x: float in BANKS:
+        columns.append(x)
+        columns.push_front(-x)
+    var near := parent.position.z-span*0.5
+    var far := parent.position.z+span*0.5
+    for k in range(columns.size()-1):
+        for r in range(4):
+            var spots := []
+            for pick in [[0,r],[1,r],[1,r+1],[0,r+1]]:
+                var x: float = columns[k+pick[0]]
+                var from := _shore(near, 1.0, x, span, parent.position.y+surface)
+                var to := span-_shore(far, -1.0, x, span, parent.position.y+surface)
+                var wide := minf(1.6, (to-from)*0.4)
+                var z: float = [from-0.4, from+wide, (from+to)*0.5, to-wide, to+0.4][pick[1]]
+                spots.append([Vector3(x, surface, z-span*0.5), Vector2(x, z)/6.0, Vector2(minf(z-from, to-z), 0.0)])
+            for c in [0,1,2,0,2,3]:
+                tool.set_normal(Vector3.UP)
+                tool.set_color(Color.WHITE)
+                tool.set_uv(spots[c][1])
+                tool.set_uv2(spots[c][2])
+                tool.add_vertex(spots[c][0])
+    var lava: bool = Paint.world.get("water", "") == "lava"
+    if not _mats.has("moat"):
+        var mat := ShaderMaterial.new()
+        mat.shader = preload("res://assets/materials/painted_river.gdshader")
+        mat.set_shader_parameter("paint", (Pit if Paint.stage == 1 else Paint).materials["moat"].get_shader_parameter("paint"))
+        mat.set_shader_parameter("lava", lava)
+        Daylight.apply(mat, Paint.stage, _air)
+        _mats["moat"] = mat
+    _mesh(parent, tool, _mats["moat"], "SceneLiquid")
+    if lava:
+        # Its glow stands over the pool, as wide as the land.
+        var heat := _sheet("", preload("res://assets/materials/painted_beam.gdshader"))
+        heat.set_shader_parameter("heat", true)
+        var glow := _tool()
+        for pick in [[-1,1],[1,1],[1,0],[-1,1],[1,0],[-1,0]]:
+            glow.set_color(Color(0.75,0.22,0.04))
+            glow.set_uv(Vector2((pick[0]+1)*0.5, 1-pick[1]))
+            glow.add_vertex(Vector3(14.0*pick[0], surface+4.2*pick[1], span*0.5-0.1))
+        _mesh(parent, glow, heat, "Light_heat")
 
 # --- Horizon --------------------------------------------------------------
 
@@ -534,8 +812,27 @@ func _backdrop() -> void:
     _horizon.name = "SceneHorizon"
     _horizon.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
     add_child(_horizon)
-    _panorama("sky", SKY_AT, 1100.0, -150.0, 1, 0.03)
-    _panorama("far", FAR_AT, 420.0, -26.0, 3, 0.0)
+    _panorama("sky", SKY_AT, 1100.0, -150.0, 3, 0.03)
+    _panorama("far", FAR_AT, 420.0, -26.0, 5, 0.0)
+    _halo()
+
+# The glow of the sun over the horizon, between the sky and the far hills.
+func _halo() -> void:
+    var light := Daylight.day(Paint.stage)
+    if light["halo"] <= 0.0:
+        return
+    var mat := _sheet("", preload("res://assets/materials/painted_beam.gdshader"))
+    mat.set_shader_parameter("halo", true)
+    mat.render_priority = -8
+    var sun := Daylight.aim(Paint.stage)
+    var away := FAR_AT+12.0
+    var aim := Basis(Vector3.UP, atan(sun.x/sun.z*0.55))
+    var tool := _tool()
+    for pick in [[-1,1],[1,1],[1,-1],[-1,1],[1,-1],[-1,-1]]:
+        tool.set_color(light["glow"]*light["halo"])
+        tool.set_uv(Vector2(pick[0]+1, 1-pick[1])*0.5)
+        tool.add_vertex(aim*Vector3(230.0*pick[0], 95.0+190.0*pick[1], away))
+    _mesh(_horizon, tool, mat, "Light_halo").extra_cull_margin = 200.0
 
 func _panorama(id: String, away: float, width: float, low: float, count: int, trim: float) -> void:
     var mat := StandardMaterial3D.new()
@@ -549,11 +846,16 @@ func _panorama(id: String, away: float, width: float, low: float, count: int, tr
     var pixels := mat.albedo_texture.get_size()
     var height := width*pixels.y/pixels.x
     var tool := _tool()
+    # Copies of the picture, each the mirror of its neighbour, bent around the
+    # place of the camera, so that no turn of it finds an end.
+    var bends := 6
     for i in range(count):
-        var left := (i-count*0.5)*width
-        for pick in [[0,1],[1,1],[1,0],[0,1],[1,0],[0,0]]:
-            tool.set_uv(Vector2(lerpf(trim, 1.0-trim, pick[0] if i % 2 else 1-pick[0]), 0.998-0.996*pick[1]))
-            tool.add_vertex(Vector3(left+width*pick[0], low+height*pick[1], away))
+        for b in range(bends):
+            for pick in [[0,1],[1,1],[1,0],[0,1],[1,0],[0,0]]:
+                var along: float = (b+pick[0])/float(bends)
+                var angle := VIEW_YAW+(i-count*0.5+along)*width/away
+                tool.set_uv(Vector2(lerpf(trim, 1.0-trim, along if (i-count/2) % 2 else 1.0-along), 0.998-0.996*pick[1]))
+                tool.add_vertex(Vector3(sin(angle)*away, low+height*pick[1], cos(angle)*away))
     var mesh := _mesh(_horizon, tool, mat, "Scene_"+id)
     mesh.extra_cull_margin = 200.0
 

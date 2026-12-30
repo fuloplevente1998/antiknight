@@ -12,6 +12,8 @@ const WALL_REPEAT := 3.2
 const CAP_TAIL := 0.8 # Wall painted into the lower part of the cap picture.
 const CORNER_WIDTH := 2.0
 const CORNER_TAIL := 4.0
+# Where the first joint of the corner stones is painted; five equal ones follow.
+const JOINT := [0.27,0.165,0.17,0.228,0.215,0.19,0.22,0.2,0.17,0.215]
 const BLEND := 2.5 # Beside a step the wall takes on the shade of the lower side.
 const SLAB_WIDTH := 2.06
 const BRIDGE_WIDTH := 2.5
@@ -146,7 +148,19 @@ static func _corner(parent: Node3D, edge: float, inner: float, top: float, step 
             var row: Array = rows[pick[1]]
             corners.append([Vector3(FACE_X-0.04, top+world["rise"]-row[0], inner if pick[0] else edge), Vector2(pick[0]*reach, row[0]/height), row[1], row[2] if row.size() > 2 else 1.0])
         Paint._quad(tool, corners)
-    Paint._add(parent, tool.commit(), material("corner"), "PaintedCorner")
+    Paint._add(parent, tool.commit(), _worn(), "PaintedCorner")
+
+# The end of the wall, its outer side worn round stone by stone.
+static func _worn() -> ShaderMaterial:
+    if not materials.has("worn"):
+        var mat := ShaderMaterial.new()
+        mat.shader = preload("res://assets/materials/painted_corner.gdshader")
+        mat.set_shader_parameter("paint", texture("corner"))
+        mat.set_shader_parameter("size", Vector2(CORNER_WIDTH, world["rise"]+world["cap"]+CORNER_TAIL))
+        mat.set_shader_parameter("crown", world["rise"])
+        mat.set_shader_parameter("joint", JOINT[stage-1])
+        materials["worn"] = mat
+    return materials["worn"]
 
 # The corner at the foot of a step: soft shade on the cap stones and a clump of
 # the world's own growth. `away` points from the step to the lower side.

@@ -37,7 +37,9 @@ Csak célzott olvasáshoz. Sorok = fájlméret a mainen.
   archetípusok a `_configure_archetype`-ban: guard, scout, brute, archer, captain
   (eltérő HP/sebesség/sebzés/páncél-logika); `take_damage`, `defeated` jelzés;
   archer a `projectile.gd`-t (38) használja.
-- `scripts/stage_hazard.gd` (66) — Area3D csapdák fázisidőzítéssel (spikes, saw, fire). A keretet és a talpat (`SOCKETS`) `painted_frame/rim.gdshader` a járda kövével vonja be.
+- `tools/blender/knight_kit.py` + `build_{hero,enemies,traps}.py` — a hős, az ellenfelek és a csapdák modelljei scriptből (bpy), sütött textúrával.
+- `scripts/side_world_light.gd` — a 3D nézet pályánkénti fénye (nap, pára, szikrák). `scripts/side_upright.gd` — az álló 2D kép alja (föld a pálya alatt).
+- `scripts/stage_hazard.gd` — Area3D csapdák fázisidőzítéssel (spikes, saw, fire). A keretet és a talpat (`SOCKET`) `painted_frame/rim.gdshader` a járda kövével vonja be.
 - `scripts/moving_platform.gd` (14) — AnimatableBody3D, travel/period exportok.
 
 ## Kamera, vezérlés, megjelenés
@@ -47,7 +49,7 @@ Csak célzott olvasáshoz. Sorok = fájlméret a mainen.
 - `scripts/side_terrain.gd` — közös lépcső/lejtő-illesztés 2D-nek és 3D-nek (`joint`, `rows`, `cuts`, `path_at`).
 - `scripts/pickup.gd` — felvehető tárgyak (4 fajta, `player.grant`), kijelzés: `boon_bar.gd`; képek: `tools/paint_pickups.py`. Teszt: `tests/pickup_smoke.gd`.
 - `scripts/stride.gd` lépésciklus, `scripts/slash_arc.gd` az ütés íve.
-- `scripts/camera_rig.gd` (29) — két nézet (hátulról / oldal), `toggle_view`, C billentyű.
+- `scripts/camera_rig.gd` — két nézet, fekvő és álló méretek (`TRAIL`, `LEAD`, `TALL_*`) (hátulról / oldal), `toggle_view`, C billentyű.
 - `scripts/virtual_joystick.gd` (82) — touch joystick (changed jelzés, axis).
 - `scripts/art.gd` (141) — procedurális vizuál-segéd: anyagok és primitív-alapú
   karakter/környezet építőelemek. A végleges assetek (.glb) ide illeszkednek majd,

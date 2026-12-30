@@ -261,7 +261,7 @@ func _verify_gameplay_kit() -> bool:
             if not desc.has_meta("model_path"):
                 continue
             var path := str(desc.get_meta("model_path"))
-            if path.ends_with("trap_spikes.glb") or path.ends_with("trap_saw_base.glb") or path.ends_with("trap_fire.glb"):
+            if path.ends_with("snare_spikes.glb") or path.ends_with("snare_saw.glb") or path.ends_with("trap_fire.glb"):
                 trap_found = true
             elif path.ends_with("moving_platform.glb"):
                 bridge_found = true

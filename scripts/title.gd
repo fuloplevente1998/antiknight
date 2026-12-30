@@ -2,6 +2,8 @@ extends Control
 
 const SAVE_PATH := "user://reverse_platformer_progress.cfg"
 
+const KNIGHT := 0.27 # Where he stands in the picture, as a share of its width.
+
 var difficulty_index := 1
 var unlocked_stage := 1
 var stage_panel: StageSelect
@@ -74,7 +76,13 @@ func _button(callback: Callable) -> Button:
     return button
 
 func _arrange() -> void:
+    UiKit.fit_canvas(get_window())
     var safe := UiKit.safe_rect(get_viewport())
+    var upright := UiKit.is_upright(safe.size)
+    _place_picture(upright)
+    if upright:
+        _arrange_upright(safe)
+        return
     # The knight fills the left third of the picture; everything else lives
     # on the right, above and below the castle.
     var column := minf(safe.size.x * 0.44, 580.0)
@@ -94,6 +102,33 @@ func _arrange() -> void:
     _play.position = Vector2(right - column, bottom - 62 - 18 - 80)
     _play.size = Vector2(column, 80)
     _studio.position = Vector2(safe.position.x + 36, safe.end.y - 44)
+
+# Upright the picture is cropped around the knight instead of its middle.
+func _place_picture(upright: bool) -> void:
+    if not upright:
+        _picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+        return
+    var art := _picture.texture.get_size()
+    var wide := size.y*art.x/art.y
+    _picture.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+    _picture.size = Vector2(wide, size.y)
+    _picture.position = Vector2(clampf(size.x*0.5-wide*KNIGHT, size.x-wide, 0.0), 0)
+
+func _arrange_upright(safe: Rect2) -> void:
+    var center := safe.get_center().x
+    var column := minf(safe.size.x-96.0, 580.0)
+    var title_size := int(clampf(safe.size.x*0.096, 48.0, 76.0))
+    _heading.position = Vector2(center-300, safe.position.y+84)
+    _heading.size = Vector2(600, 30)
+    _title.arrange(Rect2(safe.position.x, safe.position.y+116, safe.size.x, title_size*1.25), title_size)
+    var bottom := safe.end.y-96.0
+    _stages.position = Vector2(center-column*0.5, bottom-70)
+    _stages.size = Vector2(column*0.5-10, 70)
+    difficulty_button.position = Vector2(center+10, bottom-70)
+    difficulty_button.size = Vector2(column*0.5-10, 70)
+    _play.position = Vector2(center-column*0.5, bottom-70-20-92)
+    _play.size = Vector2(column, 92)
+    _studio.position = Vector2(center-_studio.get_minimum_size().x*0.5, safe.end.y-56)
 
 func _difficulty_text() -> String:
     return UiKit.difficulty_text(difficulty_index)

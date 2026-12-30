@@ -68,9 +68,9 @@ var coyote_time := 0.0
 const Art = preload("res://scripts/art.gd")
 const Stride = preload("res://scripts/stride.gd")
 const Slash = preload("res://scripts/slash_arc.gd")
-const KNIGHT_MODEL = preload("res://assets/models/knight_study.glb")
-const KNIGHT_SWORD = preload("res://assets/models/broadsword_study.glb")
-const KNIGHT_SHIELD = preload("res://assets/models/kite_shield_study.glb")
+const KNIGHT_MODEL = preload("res://assets/models/hero_knight.glb")
+const KNIGHT_SWORD = preload("res://assets/models/hero_sword.glb")
+const KNIGHT_SHIELD = preload("res://assets/models/hero_shield.glb")
 
 func _ready() -> void:
     hp = max_hp
@@ -330,7 +330,7 @@ func _attach_model_item(skeleton: Skeleton3D, bone_name: String, item_scene: Pac
     socket.add_child(item)
     if shield:
         item.rotation.z = PI
-        item.position = Vector3(0.0, 0.3, 0.12)
+        item.position = Vector3(0.0, 0.0, 0.09)
     else:
         # Hand bone local +Y follows the downward fingers. Flip the authored
         # blade and place its grip center, rather than its pommel, in the fist.
@@ -410,14 +410,13 @@ func _damage_flash(was_blocked: bool) -> void:
     var mat := body_mesh.material_override as StandardMaterial3D
     if mat == null:
         return
-    var original := mat.albedo_color
     if was_blocked:
         mat.albedo_color = Color(0.2, 0.55, 1.0, 1)
     else:
         mat.albedo_color = Color(1.0, 0.12, 0.1, 1)
     await get_tree().create_timer(0.11).timeout
     if is_instance_valid(mat):
-        mat.albedo_color = original
+        mat.albedo_color = Color.WHITE
 
 func _update_side_presentation() -> void:
     # Turn only the artwork toward the side camera; collision and attack facing

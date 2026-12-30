@@ -47,6 +47,12 @@ static func draw(course: Dictionary) -> Array:
             plan += _over(rng, course, gaps, kind, count)
         else:
             plan += _ground(rng, course, plan, kind, count, last)
+    if number == 6:
+        # Few of its gaps lie level enough for a bridge: gates fill the count.
+        var wanted: int = mix["wheel"][level]+mix["plank"][level]
+        for attempt in range(4):
+            if plan.size() < wanted:
+                plan += _ground(rng, course, plan, "gate", wanted-plan.size(), last)
     plan.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["z"] < b["z"])
     return plan
 

@@ -47,9 +47,9 @@ func _verify() -> void:
 
 func _fair(number: int, level: int) -> bool:
     var mix: Dictionary = Plan.MIX[number]
-    # Most gaps of the sky stage already have a ferry, so fewer are free there.
-    var least := 2 if number==6 else 3
-    var share := 0.6 if number==6 else 0.85
+    # Most gaps of the sky stage already have a ferry: gates fill the count.
+    var least := 4 if number==6 else 3
+    var share := 0.95 if number==6 else 0.85
     var laid := 0
     var asked := 0
     for seed_value in range(60):

@@ -12,7 +12,7 @@ const SURFACE := 1.2 # Liquid below its bank (side_world_stage.gd).
 const REHIT := 0.9
 const GATE := Vector3(5.4, 2.3, 1.0)
 const WHEEL_RADIUS := 2.4
-const DECK := Vector3(5.2, 0.3, 1.9)
+const DECK := Vector3(5.2, 0.3, 2.2)
 const BLAST := 1.6
 const HINTS := {
     "gate": "VÁRD KI, MÍG LESÜLLYED A KAPU!", "gust": "A ZÁSZLÓ MUTATJA A SZELET!",
@@ -302,7 +302,7 @@ func _run_column(delta: float) -> void:
 # --- 6: the mill wheel and swinging plank bridges --------------------------
 
 func _make_wheel() -> void:
-    period = [9.0,8.0,7.0][level]
+    period = [9.6,9.0,8.6][level]
     var axle := Vector3(0,-0.4,0)
     _more.append(Art.side(self, "wheel", axle+Vector3(1.6,0,0), 5.6))
     for x: float in [-2.95, 2.95]:

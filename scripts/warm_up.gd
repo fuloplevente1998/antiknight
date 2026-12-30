@@ -63,11 +63,47 @@ func _fill(game: Node3D) -> void:
         panel.mesh = QuadMesh.new()
         panel.material_override = Secrets.panel_skin(painted)
         add_child(panel)
+    _rest_of(game)
     var kinds := []
     for foe in game.get_tree().get_nodes_in_group("enemies"):
         if foe.archetype not in kinds and foe.visual_root:
             kinds.append(foe.archetype)
             add_child(foe.visual_root.duplicate(0))
+
+# One of each picture and surface that waits further down the road or has not
+# shown yet (a spout of lava, a trap, the captain's gate), shrunk to a speck.
+func _rest_of(game: Node3D) -> void:
+    var seen := {}
+    for part: GeometryInstance3D in game.find_children("*", "GeometryInstance3D", true, false):
+        var skin := part.material_override
+        var surface: Resource = null
+        if part is MeshInstance3D:
+            surface = part.mesh
+            if part.skin != null or not part.skeleton.is_empty() and part.get_node_or_null(part.skeleton) is Skeleton3D:
+                continue # The foes, below.
+        elif part is MultiMeshInstance3D:
+            surface = part.multimesh.mesh if part.multimesh else null
+        elif not part is Sprite3D:
+            continue
+        if surface == null and not part is Sprite3D:
+            continue
+        if skin == null and surface is PrimitiveMesh:
+            skin = surface.material
+        elif skin == null and surface is Mesh and surface.get_surface_count() > 0:
+            skin = surface.surface_get_material(0)
+        var key := [skin, surface.get_class() if surface else "", part.get_class(), part.layers]
+        var box := part.get_aabb()
+        var longest := box.get_longest_axis_size()
+        if seen.has(key) or longest <= 0.0 or is_ancestor_of(part):
+            continue
+        seen[key] = true
+        var speck: GeometryInstance3D = part.duplicate(0)
+        for child in speck.get_children():
+            speck.remove_child(child)
+            child.free()
+        speck.visible = true
+        speck.transform = Transform3D(Basis.from_scale(Vector3.ONE*2.0/longest), -box.get_center()*2.0/longest)
+        add_child(speck)
 
 func _process(_delta: float) -> void:
     _left -= 1

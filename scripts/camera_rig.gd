@@ -59,6 +59,8 @@ func side_size() -> float:
     return maxf(8.8 if course else SIDE_HEIGHT, TALL_WIDTH * area.y / maxf(1.0, area.x))
 
 func toggle_view() -> void:
+    if target.get_parent().get("room_floor") > -INF:
+        return # The secret chamber exists in the side view only.
     set_view(not side_view)
     preload("res://scripts/progress.gd").set_side_view(side_view)
 

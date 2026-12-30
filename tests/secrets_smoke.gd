@@ -92,6 +92,10 @@ func _hunt(number: int, level: int) -> bool:
             player.attack_performed.emit()
             await _wait(2)
             if not _check(spot["open"],"%s must open in its own view" % spot["kind"]): return false
+            if right:
+                if not await _enter(spot): return false
+                found += 1
+                continue
             _put(Vector3(0,spot["y"]+1.02,spot["z"]-2.0))
             await _wait(100)
             var prize: Area3D = stage.get_node_or_null("SecretPrize%d" % spot["slot"])
@@ -105,6 +109,36 @@ func _hunt(number: int, level: int) -> bool:
     stage.queue_free()
     await process_frame
     return true
+
+# On foot through the chamber behind the wall: the helper is only in there.
+func _enter(spot: Dictionary) -> bool:
+    var room: Node3D = spot["room"]
+    var before: int = Progress.keepsakes(stage.stage_number,stage.difficulty_index)["secrets"]
+    if not _check(not room.inside and room.prize.position.y>spot["y"]+20.0,"The helper must wait inside"): return false
+    # A foe at the hero's heels keeps the door shut: fight first, then rest.
+    var foes := get_nodes_in_group("enemies").filter(func(foe): return absf(foe.position.z-spot["z"])<3.5)
+    if not foes.is_empty():
+        _put(Vector3(0,spot["y"]+1.02,spot["z"]))
+        await _wait(60)
+        if not _check(not room.inside,"No way in with a foe this close"): return false
+        for foe in foes: foe.take_damage(10000)
+    _put(Vector3(0,spot["y"]+1.02,spot["z"]))
+    await _wait(60)
+    if not _check(room.inside and player.position.y>spot["y"]+20.0 and stage.side_ground_height(0.0)==room.position.y,"Standing in the doorway must lead inside: %s" % player.position): return false
+    if not _check(Progress.keepsakes(stage.stage_number,stage.difficulty_index)["secrets"]==before+1,"The chamber must count"): return false
+    var clock: float = stage.run_time
+    player.get_node("CameraPivot").toggle_view()
+    if not _check(stage.side_view,"No 3D view of the chamber"): return false
+    player.touch_axis = Vector2(1,0)
+    for frame in range(400):
+        if player.position.z>spot["z"]-1.4 and player.position.z<spot["z"]+0.2 and player.is_on_floor(): player.touch_jump = true
+        await physics_frame
+        if not room.inside: break
+    player.touch_axis = Vector2.ZERO
+    if not _check(not room.inside and absf(player.position.y-spot["y"])<1.6 and absf(player.position.z-spot["z"])<1.5,"The far door must lead back to the road: %s" % player.position): return false
+    if not _check(room.empty() and stage.run_time-clock<0.5,"The helper must be taken on the way, off the clock"): return false
+    await _wait(60)
+    return _check(not room.inside,"An empty chamber must stay shut")
 
 # Over the stones only the 3D view shows, on foot from the end of the terrace.
 func _climb(spot: Dictionary) -> bool:

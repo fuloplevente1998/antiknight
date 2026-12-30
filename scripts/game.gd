@@ -60,6 +60,7 @@ var side_view := false
 var warmed := {} # Views already prepared by warm_up.gd.
 var new_cape := 0 # Earned on this run, for the summary.
 var upper_way: Node3D # Second route (upper_way.gd).
+var room_floor := -INF # Floor of the secret chamber while the hero is in it.
 
 func set_side_view(enabled: bool) -> void:
     if side_view == enabled:
@@ -175,7 +176,7 @@ func _install_goal_marker() -> void:
         scenery.set_render_layer(marker, 2) # The 2D view has its painted finish banner.
 
 func _physics_process(delta: float) -> void:
-    if not ended:
+    if not ended and room_floor == -INF:
         run_time += delta
     if segment_streamer != null:
         segment_streamer.update(player.global_position.z)
@@ -211,6 +212,8 @@ func on_side_course() -> bool:
     return StageGenerator.on_side_course(stage_number)
 
 func side_ground_height(z: float) -> float:
+    if room_floor > -INF:
+        return room_floor
     return StageGenerator.ground_height(stage_number, z)
 
 func _connect_gameplay() -> void:

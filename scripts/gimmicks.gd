@@ -118,6 +118,8 @@ func _process(delta: float) -> void:
     var wide := 6.4 if torch > 0.0 else (3.6 if number == DARK else 5.0)
     if torch > 0.0 and torch < 3.0:
         wide = 6.4 if fposmod(torch,0.5) > 0.2 else 5.0 # It is about to go out.
+    if game.room_floor > -INF:
+        wide = 30.0 # Torches light the whole secret chamber.
     _reach = lerpf(_reach, wide, 1.0-exp(-delta*5.0))
     var spots := PackedVector4Array()
     var hero: Vector3 = game.player.global_position

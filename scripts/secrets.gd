@@ -7,6 +7,7 @@ const Art = preload("res://scripts/gimmick_art.gd")
 const Paint = preload("res://scripts/side_world_paint.gd")
 const Pickup = preload("res://scripts/pickup.gd")
 const Progress = preload("res://scripts/progress.gd")
+const Room = preload("res://scripts/secret_room.gd")
 const Sound = preload("res://scripts/sound.gd")
 
 const REACH := 2.4 # A blow opens them from this near.
@@ -71,9 +72,12 @@ func _add(kind: String, slot: int, z: float, height_at: Callable) -> void:
 
 func _wall(root: Node3D, spot: Dictionary) -> void:
     _panel(root, Vector3(2.42,-0.05,0), WALL, Color(0.74,0.74,0.76))
-    var hollow := _panel(root, Vector3(2.38,-0.05,0), WALL*Vector2(0.62,0.74), Color(0.035,0.03,0.05), false)
+    var hollow := _panel(root, Vector3(2.38,-0.05,0), WALL*Vector2(0.62,0.74), Color(0.2,0.115,0.05), false)
     hollow.visible = false
     spot["hollow"] = hollow
+    var light := Art.side(root, "torch", Vector3(2.34,0.2,0.35), 1.45)
+    light.visible = false
+    spot["light"] = light
     spot["shut"] = [Art.side(root, "crack", Vector3(2.36,0.15,0), 2.1)]
     var rubble := Art.side(root, "rubble", Vector3(2.0,-0.1,0), 0.75)
     rubble.visible = false
@@ -95,7 +99,7 @@ func _panel(root: Node3D, at: Vector3, size: Vector2, shade: Color, painted := t
     var mesh := QuadMesh.new()
     mesh.size = size
     mesh.center_offset = Vector3(0, size.y*0.5, 0)
-    var mat := panel_skin(painted)
+    var mat: StandardMaterial3D = panel_skin(painted).duplicate()
     mat.albedo_color = shade
     if painted:
         var span := Art.wall_span(mat.albedo_texture)
@@ -205,14 +209,15 @@ func open(spot: Dictionary) -> void:
     spot["rubble"].visible = true
     if spot["kind"] == "crack":
         spot["hollow"].visible = true
+        spot["light"].visible = true
         Sound.play("hit_3", -2.0, 0.7)
-        var item := _prize(spot, Vector3(2.0, spot["y"]+Pickup.FLOAT, spot["z"]))
-        _bring(item, Vector3(0, spot["y"]+Pickup.FLOAT, spot["z"]+0.6))
-    else:
-        Sound.play("block", -2.0, 0.6)
-        var lift := create_tween()
-        lift.tween_property(spot["grate"], "position:y", spot["grate"].position.y+2.1, 0.7)
-        _bring(spot["prize"], Vector3(0, spot["y"]+Pickup.FLOAT, spot["z"]+2.2), 0.5)
+        spot["room"] = Room.build(self, spot) # Counted once he is inside.
+        game._pulse_status(tr("TITKOS KAMRA: ÁLLJ AZ AJTÓBA!"), 1.8)
+        return
+    Sound.play("block", -2.0, 0.6)
+    var lift := create_tween()
+    lift.tween_property(spot["grate"], "position:y", spot["grate"].position.y+2.1, 0.7)
+    _bring(spot["prize"], Vector3(0, spot["y"]+Pickup.FLOAT, spot["z"]+2.2), 0.5)
     found(spot)
 
 func _bring(item: Area3D, to: Vector3, wait := 0.0) -> void:

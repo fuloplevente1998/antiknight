@@ -7,6 +7,12 @@
 - 2D nézet teljesen oldalnézetes. A 3D kevés háromszög: a 2D festett képei
   egyszerű felületekre sütve. A 3D-t Claude készíti, a képeket Muse.
 
+## 0.1.0 (kód 27)
+- Workflow: „Build and test”, párhuzamos, cache-elt; debug APK, aláírt APK + AAB.
+- Play-csomag: `store/play/` (szöveg, képek, ikon, válaszok, lépések).
+- Appikon kész. Aláíró titkok a GitHubon (Levi tette be); a `.jks` Levinél.
+- APK 132 MB, AAB 131 MB (volt 201): a nem használt fájlok kimaradnak.
+
 ## Kész (ág: claude/eloquent-edison-olh2bd)
 - 2D: mind a 10 pálya, kevert (minden indulás új pálya).
 - **Nehézség = hossz + ellenfél + akadály** (`side_worlds.gd` `LENGTHS`,
@@ -17,36 +23,34 @@
   csak a zászlónál.
 - **Muse képei mind a 10 pályán, 2D-ben és 3D-ben**
   (`tools/build_muse_props.py`).
-- **Talajkör**: festett talaj, fűcsomók, lekerekített lépcsők és lejtők.
-- **3D fénykör (v26)**: nap, pára, víz, láva, tűz festett shaderekből
+- Festett talaj, lekerekített lépcsők; 3D fények, víz, láva, tűz
   (`painted_*.gdshader`), kamera a várudvar-mockup szerint, álló mód.
 - **Új modellek** saját Blender-scriptből (`tools/blender/build_*.py`):
   hős, 5 ellenfél (`hero_*`, `foe_*`), fűrész, tüske (`snare_*`).
-- 3D élesebben: legfeljebb 1080 sor, 4× élsimítás, lágy árnyék; ha a
-  telefon tartósan 42 FPS alá esik, a felbontás lépcsőnként csökken.
+- 3D: legfeljebb 1080 sor; tartósan 42 FPS alatt a felbontás csökken.
 - Díszletkorlát 40 000 háromszög (Levi emelte), a teszté 60 000; NEHÉZ hosszon is teljesül mind a 10 pályán.
-- 10 smoke hibátlan helyben (assert-hiba 0), `side_worlds` minden pályán.
+- 10 smoke hibátlan helyben, `side_worlds` a 2–10. pályán.
 
 ## Következő
 1. Levi telefonos próbája (v26): FPS, élek, csapdák, kamera, álló mód.
 2. Az 1. pálya első 100 m-e a mockup szintjén (3D falak, oroszlánok,
    parázstartók, virágládák), aztán a táj a pályán kívül.
-3. APK-méret (201 MB). 2D: 3. pálya köd a gödörben, 9. pálya fényfolt.
-4. Játékötletek, Levi választ: kombó, ellenőrzőpont-gyógyulás, jól
-   időzített védés, érmék, pályánkénti ellenfelek, főellenfél.
+3. 2D: 3. pálya köd a gödörben, 9. pálya fényfolt.
+4. Bővítési terv (Levi elfogadta, 6 fázis), első: csillagok + összesítő +
+   mentés. Képkérés Musenál: `docs/muse-bovites/`.
+5. Levi dönt: végleges név (a főmenüben „Korona Árnyéka”, a csomag neve
+   Reverse Platformer), csomagnév, nyilvános elérhetőség.
 
 ## Tudni kell
 - `tools/ground_side_props.py` egyszer futott le a képeken, újra NE.
 - A smoke „OK"-t írhat bukott assert mellett is: a SCRIPT ERROR számít.
 - Ugrás: `LEAP_CARRY` 1,2 a pályán, a gyorsítással nem adódik össze.
-- `side_worlds_smoke` és `pickup_smoke` nincs a CI-ben. A CI igényli a
-  `courtyard_environment.gltf` meglétét, bár a játék már nem használja.
-- Régi yard-GLTF, terasz-GLB-k, `enemy_*` és `trap_saw_*` nem használtak, csak az APK-t növelik.
+- Régi yard-GLTF, terasz-GLB-k, `enemy_*`, `trap_saw_*` nem használtak; az export kihagyja.
 - A régi streameres út csak a tesztben él (`StageGenerator.streamed`).
 - Mentés: `user://reverse_platformer_progress.cfg`, kompatibilis marad.
 
 ## Hiányzik
-- Hang, alkalmazásikon, végleges HUD-ikonok, mért telefonos FPS.
+- Hang, végleges HUD-ikonok, mért telefonos FPS.
 - Pályánkénti ellenféltípusok (jégőr, kovács, csontváz, árnyékőr).
 
 ## Szabály

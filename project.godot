@@ -6,8 +6,10 @@ config_version=5
 [application]
 
 config/name="Reverse Platformer"
+config/version="0.1.0"
 run/main_scene="res://scenes/title.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
+config/icon="res://assets/app_icon/icon_192.png"
 boot_splash/bg_color=Color(0.06, 0.06, 0.08, 1)
 
 [display]

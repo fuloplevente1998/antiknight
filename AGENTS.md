@@ -56,6 +56,9 @@ ha a CODEMAP célzottan odavisz.
 
 ## Build és teszt
 - Helyi Godot-futtatás nem feltétel; a mérvadó a GitHub CI
-  (.github/workflows/android-build.yml): Android Debug APK export (Godot 4.7.2),
-  headless smoke, tests/stage_smoke.gd (30 pálya/nehézség kombináció).
+  (.github/workflows/android-build.yml): 10 smoke + mind a 2–10. pálya végigjárva,
+  debug APK, titkokkal aláírt AAB és APK (Godot 4.7.2).
+- Bukott assert mellett is „OK” és exit 0 jöhet: a naplóban az ERROR sor számít.
+- Keystore, jelszó soha nem kerülhet a repóba (nyilvános). Titkok, kiadás:
+  `store/play/README.md`.
 - Új mechanikához smoke-teszt is jár a tests/stage_smoke.gd mintájára.

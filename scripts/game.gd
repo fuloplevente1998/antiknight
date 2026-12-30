@@ -179,7 +179,7 @@ func _recover_water() -> void:
     player.take_damage(_hazard_damage(25))
     if not ended:
         var lava := on_side_course() and StageGenerator.SideWorldStage.is_lava(stage_number)
-        _pulse_status("LÁVA — VISSZA AZ ELLENŐRZŐPONTRA" if lava else "VIZES ÁROK — VISSZA AZ ELLENŐRZŐPONTRA")
+        _pulse_status("LÁVA — VISSZA A ZÁSZLÓHOZ" if lava else "VÍZ — VISSZA A ZÁSZLÓHOZ")
 
 func _on_checkpoint_entered(body: Node3D, spawn: Vector3 = Vector3(0, 1.1, 16.0)) -> void:
     if body == player and not ended and spawn.z > checkpoint_position.z:

@@ -5,3 +5,7 @@ build/
 *.keystore
 *.blend1
 previews/
+*.jks
+*.p12
+android/
+secrets/

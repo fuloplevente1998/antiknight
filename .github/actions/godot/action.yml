@@ -1,0 +1,55 @@
+name: Godot
+description: Installs the pinned Godot editor, restores the imported assets and optionally the Android export templates.
+
+inputs:
+  templates:
+    description: "true: also install the Android export templates"
+    default: "false"
+
+outputs:
+  import-key:
+    description: Cache key of the imported assets
+    value: ${{ steps.imported.outputs.cache-primary-key }}
+  import-hit:
+    description: "true: the imported assets came from an exact cache match"
+    value: ${{ steps.imported.outputs.cache-hit }}
+
+runs:
+  using: composite
+  steps:
+    - name: Restore Godot
+      id: godot
+      uses: actions/cache@v4
+      with:
+        path: ~/godot/bin
+        key: godot-4.7.2-linux-v1
+
+    - name: Restore Android export templates
+      id: templates
+      if: inputs.templates == 'true'
+      uses: actions/cache@v4
+      with:
+        path: ~/.local/share/godot/export_templates/4.7.2.stable
+        key: godot-4.7.2-android-templates-v1
+
+    - name: Download what the cache did not have
+      shell: bash
+      env:
+        NEED_EDITOR: ${{ steps.godot.outputs.cache-hit != 'true' }}
+        NEED_TEMPLATES: ${{ inputs.templates == 'true' && steps.templates.outputs.cache-hit != 'true' }}
+      run: bash .github/scripts/install_godot.sh
+
+    # Godot compares checksums, so an older cache only costs the import of what changed.
+    - name: Restore imported assets
+      id: imported
+      uses: actions/cache/restore@v4
+      with:
+        path: .godot/imported
+        key: godot-import-v1-${{ hashFiles('assets/**', 'project.godot') }}
+        restore-keys: godot-import-v1-
+
+    - name: Import project
+      shell: bash
+      run: |
+        godot --headless --path . --import > import.log 2>&1 || { tail -n 50 import.log; exit 1; }
+        if grep -E 'SCRIPT ERROR|ERROR:' import.log; then exit 1; fi

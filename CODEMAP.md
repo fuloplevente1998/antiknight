@@ -60,8 +60,14 @@ Csak célzott olvasáshoz. Sorok = fájlméret a mainen.
   külső ütközők, ellenfélszám-változás nehézség szerint, joystick, pit-recovery,
   pályaválasztó-szünet. Új mechanika → ide bővíts.
 - `tests/preview_capture.gd` (23) — CI képernyőképekhez.
-- `.github/workflows/android-build.yml` (123) — Android Debug APK (firebelley/godot-export,
-  Godot 4.7.2), aláírókulcs cache-ből; smoke + progression tesztek.
+- `tests/side_worlds_smoke.gd` — 2–10. pálya végigjárva: `-- <pálya> level=<0|1|2>`.
+- `.github/workflows/android-build.yml` — „Build and test”: `prepare` (cache) után
+  párhuzamosan tesztek (3 csoport), képek, debug APK, és titkok megléte esetén
+  aláírt AAB + APK. Lépései: `.github/actions/godot/`, `.github/scripts/`.
+  Futtatás a `main` ágon, PR-en vagy kézzel; Playre nem tölt fel.
+- `export_presets.cfg` — `Android Debug` (.preview csomag), `Android Release` (APK),
+  `Android Play` (AAB). Verzió: itt és a `project.godot`-ban.
+- `store/play/` — Google Play csomag: szövegek, képek, válaszok, lépések.
 
 ## Nyitott #9-feladatok (nincs kész)
 Runtime segment builder hosszú pályákhoz, Stage 1 700–800 m blockout,

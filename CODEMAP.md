@@ -53,7 +53,7 @@ Csak célzott olvasáshoz. Sorok = fájlméret a mainen.
 - `scripts/sound.gd` — minden hang (zene, háttérzaj, effekt, ki/be), a gyökér alatt él; `scripts/stage_sound.gd` — a pálya figyelője (pálya → zene/lépéshang táblázat). Hanganyag: `tools/build_sounds.py` → `assets/audio/`. Teszt: `tests/sound_smoke.gd`.
 - `scripts/pickup.gd` — felvehető tárgyak (4 fajta, `player.grant`), kijelzés: `boon_bar.gd`; képek: `tools/paint_pickups.py`. Teszt: `tests/pickup_smoke.gd`.
 - `scripts/stride.gd` lépésciklus, `scripts/slash_arc.gd` az ütés íve.
-- `scripts/camera_rig.gd` — két nézet, fekvő és álló méretek (`TRAIL`, `LEAD`, `TALL_*`) (hátulról / oldal), `toggle_view`, C billentyű.
+- `scripts/camera_rig.gd` — két nézet, fekvő és álló méretek (`TRAIL`, `LEAD`, `TALL_*`; más szinten `OFF_*`: az aktuális szint marad középen) (hátulról / oldal), `toggle_view`, C billentyű.
 - `scripts/virtual_joystick.gd` (82) — touch joystick (changed jelzés, axis).
 - `scripts/art.gd` (141) — procedurális vizuál-segéd: anyagok és primitív-alapú
   karakter/környezet építőelemek. A végleges assetek (.glb) ide illeszkednek majd,

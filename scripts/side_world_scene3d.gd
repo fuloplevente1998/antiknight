@@ -7,6 +7,7 @@ const Pit = preload("res://scripts/side_paint.gd")
 const Worlds = preload("res://scripts/side_worlds.gd")
 const Course = preload("res://scripts/side_world_course.gd")
 const Dressing = preload("res://scripts/side_world_dressing.gd")
+const Terrain = preload("res://scripts/side_terrain.gd")
 const Yard = preload("res://scripts/side_sample_art.gd")
 const Scene3D = preload("res://scripts/side_world_scene3d.gd")
 const LAYER := 2 # Only the 3D camera draws it.
@@ -14,15 +15,32 @@ const PATH := 2.75 # Half width of the walkway; the unseen walls stand here.
 const LIP := 0.42 # Kerb between the walkway and the land beside it.
 const LAND := [[PATH,0.0,0.96],[9.0,0.0,0.88],[26.0,1.2,0.75],[90.0,7.0,0.68]] # Distance, rise, light.
 const DEPTH := 8.0
-# What grows beside the route: ground picture, its colour and brightness.
+# What grows beside the route: ground picture, its colour and brightness, the
+# soil under it, its colour, share of bare land and colour of the dry spots.
 # Worlds without an entry stay paved with their own stone.
 const SOIL := {
-    1: ["grass", Color(1.0,0.86,0.62), 0.86],
-    2: ["grass", Color(0.98,0.98,0.95), 0.95], 3: ["grass", Color(0.9,0.86,0.95), 0.72],
-    4: ["snow", Color(0.86,0.93,1.0), 0.8], 6: ["grass", Color(1.0,0.93,0.75), 1.05],
-    8: ["earth", Color(0.6,0.68,1.0), 0.6], 9: ["grass", Color(0.66,0.82,0.95), 0.68],
-    10: ["grass", Color(0.95,1.0,0.95), 0.95],
+    1: ["grass", Color(1.0,0.95,0.8), 1.15, "earth", Color(1.0,0.92,0.78), 0.2, Color(1.25,1.0,0.7)],
+    2: ["grass", Color(0.92,1.0,0.86), 1.15, "earth", Color(1.0,0.9,0.76), 0.14, Color(1.15,1.05,0.75)],
+    3: ["grass", Color(0.96,0.92,0.95), 0.95, "earth", Color(0.9,0.88,0.92), 0.34, Color(1.25,0.98,0.75)],
+    4: ["snow", Color(0.86,0.93,1.0), 0.93, "earth", Color(0.72,0.9,1.2), 0.03, Color(0.8,0.92,1.05)],
+    5: ["earth", Color(0.72,0.56,0.5), 0.72, "earth", Color(0.62,0.5,0.5), 0.35, Color(0.95,0.6,0.42)],
+    6: ["grass", Color(1.05,1.0,0.8), 1.2, "earth", Color(1.15,0.98,0.72), 0.22, Color(1.5,1.12,0.65)],
+    7: ["earth", Color(0.72,0.6,0.74), 0.62, "earth", Color(0.9,0.72,0.72), 0.4, Color(0.62,0.6,0.8)],
+    8: ["earth", Color(0.62,0.68,0.98), 0.66, "earth", Color(0.5,0.58,0.9), 0.4, Color(0.7,0.62,0.8)],
+    9: ["grass", Color(0.66,0.86,0.85), 0.85, "earth", Color(0.62,0.66,0.72), 0.32, Color(0.9,0.85,0.7)],
+    10: ["grass", Color(0.95,1.0,0.88), 1.15, "earth", Color(1.1,1.0,0.86), 0.2, Color(1.25,1.05,0.75)],
 }
+# The tufts of each ground: picture, brightness and how many of the places grow one.
+const TUFTS := {"grass": ["tufts_grass", 1.0, 1.0], "earth": ["tufts_earth", 1.7, 0.6], "snow": ["tufts_snow", 1.05, 0.4]}
+# Rows of tufts: distance from the middle, width, shortest and longest step.
+const TUFT_ROWS := [
+    [Vector2(2.75,2.95), Vector2(0.35,0.7), 0.2, 0.6], [Vector2(3.0,4.2), Vector2(0.5,1.0), 0.22, 0.75],
+    [Vector2(4.0,6.2), Vector2(0.65,1.25), 0.25, 0.8], [Vector2(6.0,9.0), Vector2(0.8,1.5), 0.35, 1.0],
+    [Vector2(9.0,13.0), Vector2(1.0,1.8), 0.6, 1.5],
+]
+const TUFT_SIGHT := 75.0
+const TRIANGLES := 18500.0 # Of the whole scene; tufts fill up what the rest leaves.
+const UPRIGHT := 0.9 # Taller pictures keep their sides upright on the screen.
 const SOIL_SIZE := 6.0
 # Rows of low growth: distance from the middle, width, shortest and longest
 # step along the route, share of the land beyond the gate that is covered.
@@ -32,6 +50,9 @@ const GROWTH := [
     [Vector2(7.0,12.0), Vector2(1.8,3.4), 2.6, 5.4, 0.5],
 ]
 const BEHIND := 40.0
+const RAMP := 4.0 # The land beside a step climbs along this length.
+const CHEEK := 1.3 # The kerb climbs along this length before a step.
+const NOSE := 0.2 # Rounded edge of a step.
 # Where the route of each stage leads: picture and its height in metres.
 const GATES := {1: ["mid_c", 8.0], 2: ["pavilon", 8.0], 3: ["oromtorony", 9.0], 4: ["jegkapu", 8.5], 5: ["scene", 10.0],
     6: ["szelmalom", 10.0], 7: ["vaskapu", 8.0], 8: ["viadukt", 8.0], 9: ["kapuerod", 9.0], 10: ["uvegablak_kapu", 9.0]}
@@ -43,11 +64,13 @@ const SKY_AT := 420.0
 const FAR_AT := 330.0
 var _horizon: Node3D
 var _bins := {}
+var _burning := {} # Pictures with a flame on top, which has to stay on them.
 var _mats := {}
 var _air := Color.WHITE
 var _course := {}
 var _last := {}
 const BORDER := Vector2(5.8, 1.13) # One repeat of the painted foreground.
+var _parts := [] # The terrain with its ends drawn out: [start, end, height, height].
 var _along := 1.0 # Metres of one repeat of the wall picture, along and down.
 var _down := 1.0
 
@@ -72,6 +95,8 @@ func _setup(number: int, course: Dictionary) -> void:
         _growth(side, rng)
         _wings("near", side, 5.4, 14.0, Vector2(8.0,12.0), Color(0.82,0.87,0.93), rng)
         _wings("mid", side, 17.0, 30.0, Vector2(20.0,30.0), Color(0.92,0.95,1.0), rng)
+    if SOIL.has(number):
+        _tufts(SOIL[number], rng)
     _flush()
     _backdrop()
 
@@ -98,10 +123,16 @@ func soil(number: int) -> ShaderMaterial:
         return stone()
     var item: Array = SOIL[number]
     var mat := ShaderMaterial.new()
-    mat.shader = preload("res://assets/materials/painted_ground.gdshader")
+    mat.shader = preload("res://assets/materials/painted_land.gdshader")
     mat.set_shader_parameter("paint", load("res://assets/backgrounds/side_common/ground_%s.webp" % item[0]))
+    mat.set_shader_parameter("under", load("res://assets/backgrounds/side_common/ground_%s.webp" % item[3]))
+    mat.set_shader_parameter("cover", load("res://assets/backgrounds/side_common/ground_cover.webp"))
     mat.set_shader_parameter("wash", item[1])
     mat.set_shader_parameter("gain", item[2])
+    mat.set_shader_parameter("under_wash", item[4])
+    mat.set_shader_parameter("bare", item[5])
+    mat.set_shader_parameter("dry", item[6])
+    mat.set_shader_parameter("edge", PATH)
     mat.set_shader_parameter("air", _air)
     return mat
 
@@ -123,24 +154,54 @@ static func _mesh(parent: Node3D, tool: SurfaceTool, mat: Material, node_name: S
 func _ground(terrain: Array, land: Material, grown: bool) -> void:
     var first: Array = terrain[0]
     var last: Array = terrain[-1]
-    var parts := [[first[0]-BEHIND, first[0], first[2], first[2]]]
-    parts.append_array(terrain)
-    parts.append([last[1], last[1]+BEYOND, last[3], last[3]])
-    for i in range(parts.size()):
-        var part: Array = parts[i]
+    _parts = [[first[0]-BEHIND, first[0], first[2], first[2]]]
+    _parts.append_array(terrain)
+    _parts.append([last[1], last[1]+BEYOND, last[3], last[3]])
+    for i in range(_parts.size()):
+        var part: Array = _parts[i]
+        var enter := Terrain.joint(_parts, i)
+        var leave := Terrain.joint(_parts, i+1)
         var floor_tool := _tool()
         var land_tool := _tool()
         var trim := _tool()
-        # Worn, lighter middle of the walkway.
-        for strip in [[-PATH,-1.3,0.86,1.06],[-1.3,1.3,1.06,1.06],[1.3,PATH,1.06,0.86]]:
-            _flat(floor_tool, part, [strip[0],0.0,strip[2]], [strip[1],0.0,strip[3]])
+        var rows := Terrain.rows(_parts, i)
+        # The walkway darkens at the foot of a step and is worn bright on its edge.
+        var path := []
+        for z: float in Terrain.cuts(rows+[part[0]+NOSE if enter[0] == "step" and enter[1] > 0.0 else part[0],
+            part[1]-0.3 if leave[0] == "step" else part[1], part[1]-1.1 if leave[0] == "step" and leave[1] > 0.0 else part[1]]):
+            if enter[0] == "step" and enter[1] > 0.0 and z < part[0]+NOSE-0.001:
+                continue
+            var light := 1.0
+            if leave[0] == "step" and z > part[1]-0.31:
+                light = 0.62 if leave[1] > 0.0 else (1.1 if z > part[1]-0.01 else 1.0)
+            path.append([z, Terrain.path_at(_parts, i, z), light])
+        for k in range(path.size()-1):
+            for strip in [[-PATH,-1.3,0.86,1.06],[-1.3,1.3,1.06,1.06],[1.3,PATH,1.06,0.86]]:
+                _flat(floor_tool, path[k], path[k+1], [strip[0],0.0,strip[2]], [strip[1],0.0,strip[3]])
+        # The land beside the route runs through a step as a gentle slope.
+        var ramp := _ramp(part, enter, leave)
+        var shelf := []
+        for z: float in Terrain.cuts(rows+[part[0]+ramp.x/3.0, part[0]+ramp.x*2.0/3.0, part[0]+ramp.x, part[1]-ramp.y/3.0, part[1]-ramp.y*2.0/3.0, part[1]-ramp.y]):
+            shelf.append([z, _land_on(i, z), 1.0])
         for side: float in [-1.0, 1.0]:
-            for k in range(LAND.size()-1):
-                _flat(land_tool, part, [LAND[k][0]*side,LIP+LAND[k][1],LAND[k][2]], [LAND[k+1][0]*side,LIP+LAND[k+1][1],LAND[k+1][2]], grown)
-            _kerb(trim, part, side)
-        var before: Array = parts[i-1] if i > 0 else []
-        if not before.is_empty() and (before[1] < part[0]-0.01 or part[2]-before[3] > 0.05):
+            for r in range(shelf.size()-1):
+                for k in range(LAND.size()-1):
+                    _flat(land_tool, shelf[r], shelf[r+1], [LAND[k][0]*side,LIP+LAND[k][1],LAND[k][2]], [LAND[k+1][0]*side,LIP+LAND[k+1][1],LAND[k+1][2]], grown)
+        var wall := []
+        for z: float in Terrain.cuts(rows+[part[0]+(CHEEK if enter[0] == "step" and enter[1] < 0.0 else 0.0), part[1]-(CHEEK if leave[0] == "step" and leave[1] > 0.0 else 0.0)]):
+            var over := 0.0
+            if enter[0] == "step" and enter[1] < 0.0:
+                over = -enter[1]*clampf(1.0-(z-part[0])/CHEEK, 0.0, 1.0)
+            if leave[0] == "step" and leave[1] > 0.0:
+                over = maxf(over, leave[1]*clampf(1.0-(part[1]-z)/CHEEK, 0.0, 1.0))
+            wall.append([z, Terrain.path_at(_parts, i, z), over])
+        for side: float in [-1.0, 1.0]:
+            for k in range(wall.size()-1):
+                _kerb(trim, floor_tool, wall[k], wall[k+1], side)
+        if enter[0] == "gap":
             _bank(floor_tool, trim, part[0], part[2])
+        elif enter[0] == "step" and enter[1] > 0.0:
+            _step(floor_tool, part[0], part[2], enter[1])
         var middle := Node3D.new()
         middle.name = "SceneGround%d" % i
         add_child(middle)
@@ -148,31 +209,77 @@ func _ground(terrain: Array, land: Material, grown: bool) -> void:
         _mesh(middle, land_tool, land, "LandscapeShelf")
         _mesh(middle, trim, cutout("caps"), "SceneKerb")
 
-# A strip along the route between two [x, height over the walkway, light].
-func _flat(tool: SurfaceTool, part: Array, a: Array, b: Array, grown := false) -> void:
+# Lengths of the slopes that carry the land up behind and down before a step.
+static func _ramp(part: Array, enter: Array, leave: Array) -> Vector2:
+    var up: bool = enter[0] == "step" and enter[1] > 0.0
+    var down: bool = leave[0] == "step" and leave[1] < 0.0
+    var most: float = minf(RAMP, (part[1]-part[0])*(0.48 if up and down else 0.95))
+    return Vector2(most if up else 0.0, most if down else 0.0)
+
+func _land_on(i: int, z: float) -> float:
+    var part: Array = _parts[i]
+    var enter := Terrain.joint(_parts, i)
+    var leave := Terrain.joint(_parts, i+1)
+    var ramp := _ramp(part, enter, leave)
+    var height := Terrain.path_at(_parts, i, z)
+    if ramp.x > 0.0:
+        height -= enter[1]*(1.0-smoothstep(0.0, ramp.x, z-part[0]))
+    if ramp.y > 0.0:
+        height += leave[1]*(1.0-smoothstep(0.0, ramp.y, part[1]-z))
+    return height
+
+# Height of the land right beside the kerb.
+func land_at(z: float) -> float:
+    for i in range(_parts.size()):
+        if z >= _parts[i][0] and z <= _parts[i][1]:
+            return _land_on(i, z)+LIP
+    return Course.height_at(_course, z)+LIP
+
+# A strip along the route between two rows [z, height, light], from one
+# [x, height over the row, light] to the other.
+func _flat(tool: SurfaceTool, near: Array, far: Array, a: Array, b: Array, grown := false) -> void:
     var corners := []
-    for pick in [[a,0],[a,1],[b,1],[b,0]]:
+    for pick in [[a,near],[a,far],[b,far],[b,near]]:
         var at: Array = pick[0]
-        var z: float = part[pick[1]]
-        corners.append([Vector3(at[0], part[2+pick[1]]+at[1], z), Vector2(-at[0],-z)/SOIL_SIZE if grown else Vector2(z/_along, at[0]/_down), at[2]])
+        var z: float = pick[1][0]
+        corners.append([Vector3(at[0], pick[1][1]+at[1], z), Vector2(-at[0],-z)/SOIL_SIZE if grown else Vector2(z/_along, at[0]/_down), at[2]*pick[1][2]])
     _quad(tool, corners, Vector3.UP)
+
+# The stones of the walkway bend up over a step: hollow foot, rounded edge.
+func _step(tool: SurfaceTool, z: float, top: float, rise: float) -> void:
+    var rows := [[z+NOSE,top,1.0], [z+0.02,top-0.03,1.12], [z-0.07,top-0.16,0.98], [z-0.11,top-rise+0.22,0.74], [z-0.3,top-rise+0.01,0.6]]
+    var along := z+NOSE
+    for k in range(rows.size()-1):
+        var next: float = along-Vector2(rows[k][0]-rows[k+1][0], rows[k][1]-rows[k+1][1]).length()
+        for strip in [[-PATH,-1.3,0.86,1.06],[-1.3,1.3,1.06,1.06],[1.3,PATH,1.06,0.86]]:
+            var corners := []
+            for pick in [[0,0],[1,0],[1,1],[0,1]]:
+                var row: Array = rows[k+pick[1]]
+                corners.append([Vector3(strip[pick[0]], row[1], row[0]), Vector2((next if pick[1] else along)/_along, strip[pick[0]]/_down), row[2]*strip[2+pick[0]]])
+            _quad(tool, corners, Vector3.FORWARD)
+        along = next
 
 static func _quad(tool: SurfaceTool, corners: Array, normal: Vector3) -> void:
     tool.set_normal(normal)
     Pit._quad(tool, corners)
 
 # The painted cap stones with their tufts stand along both sides of the route.
-func _kerb(tool: SurfaceTool, part: Array, side: float) -> void:
+# Beside a step they climb ahead of it, on a cheek of the walkway's stone.
+func _kerb(tool: SurfaceTool, stones: SurfaceTool, near: Array, far: Array, side: float) -> void:
     var tall: float = Paint.world["rise"]+Paint.world["cap"]
     var low := tall/(tall+Paint.CAP_TAIL)
     var height: float = LIP*tall/Paint.world["cap"]
     var corners := []
-    for pick in [[0,1],[1,1],[1,0],[0,0]]:
-        var z: float = part[pick[0]]
-        corners.append([Vector3(PATH*side, part[2+pick[0]]+height*pick[1], z), Vector2(z/Paint.world["span"], 0.02 if pick[1] else low), 0.96])
+    var cheek := []
+    for pick in [[near,1],[far,1],[far,0],[near,0]]:
+        var row: Array = pick[0]
+        corners.append([Vector3(PATH*side, row[1]+row[2]+height*pick[1], row[0]), Vector2(row[0]/Paint.world["span"], 0.02 if pick[1] else low), 0.96])
+        cheek.append([Vector3(PATH*side, row[1]+row[2]*pick[1], row[0]), Vector2(row[0]/_along, (PATH-row[2]*pick[1])/_down), 0.86 if pick[1] else 0.7])
     _quad(tool, corners, Vector3(-side,0,0))
+    if near[2] > 0.01 or far[2] > 0.01:
+        _quad(stones, cheek, Vector3(-side,0,0))
 
-# The face of a far bank or of a step up, across the whole land.
+# The face of the far bank of a gap, across the whole land.
 func _bank(tool: SurfaceTool, trim: SurfaceTool, z: float, top: float) -> void:
     var edge: float = Paint.world["cap"]+Paint.CAP_TAIL
     var rise: float = Paint.world["rise"]
@@ -199,7 +306,7 @@ func _bank(tool: SurfaceTool, trim: SurfaceTool, z: float, top: float) -> void:
 
 # Queues a picture facing the 3D camera; `at` is the middle of its lower edge.
 # `part` is the share of the picture's width that is shown.
-func _stand(id: String, at: Vector3, size: Vector2, flip: bool, tint := Color.WHITE, part := Vector2(0,1)) -> void:
+func _stand(id: String, at: Vector3, size: Vector2, flip: bool, tint := Color.WHITE, part := Vector2(0,1), sway := 0.0) -> void:
     var key := [id, int(floor(at.z/CHUNK))]
     if not _bins.has(key):
         _bins[key] = _tool()
@@ -208,6 +315,7 @@ func _stand(id: String, at: Vector3, size: Vector2, flip: bool, tint := Color.WH
     for pick in [[1,1,0.0],[-1,1,1.0],[-1,0,1.0],[1,1,0.0],[-1,0,1.0],[1,0,0.0]]:
         tool.set_color(tint)
         tool.set_uv(Vector2(clampf(lerpf(part.x,part.y,pick[2]),0.004,0.996), 0.996 if pick[1] == 0 else 0.004))
+        tool.set_uv2(Vector2(size.y if size.y > UPRIGHT and not _burning.has(id) else 0.0, sway)*pick[1])
         tool.add_vertex(at+Vector3(half*pick[0], size.y*pick[1], 0))
 
 # Queues the soft shade under a picture; all of them share one material.
@@ -224,21 +332,22 @@ func _flush() -> void:
     soft.shader = preload("res://assets/materials/painted_shade.gdshader")
     for key: Array in _bins:
         var mesh := _mesh(self, _bins[key], soft if key[0] == "shade" else cutout(key[0]), "Scene_%s_%d" % [str(key[0]).trim_prefix("common/"), key[1]])
-        mesh.visibility_range_end = SIGHT+CHUNK*0.5
+        mesh.visibility_range_end = (TUFT_SIGHT if str(key[0]).contains("tufts") else SIGHT)+CHUNK*0.5
+        mesh.extra_cull_margin = 4.0 # The upright pictures lean out of their box.
     _bins.clear()
 
 func _dressing(number: int, side: float, rng: RandomNumberGenerator) -> void:
     var props: Dictionary = Yard.sizes() if number == 1 else Dressing.pictures()
-    var flames: Dictionary = {"brazier": 0.95, "fire_bowl": 0.85} if number == 1 else Worlds.WORLDS[number]["flames"]
+    _burning = {"brazier": 0.95, "fire_bowl": 0.85} if number == 1 else Worlds.WORLDS[number]["flames"]
     for item: Array in Yard.standing(_course, rng) if number == 1 else Dressing.standing(_course, props, rng):
         var size: Array = props[item[0]]
         var half: float = size[1]*0.5
         var at := Vector3(side*(PATH+0.35+half+(rng.randf_range(0.5,1.2) if size[2] == "tall" else rng.randf_range(0.0,0.4))),
-            Course.height_at(_course, item[1])+LIP-0.05, item[1])
+            land_at(item[1])-0.05, item[1])
         _stand(item[0], at, Vector2(size[1], size[0]), item[0] in (Yard.MIRRORED if number == 1 else Dressing.MIRRORED) and rng.randf() < 0.5)
         _shade(at, size[1]*1.35, 1.5)
-        if flames.has(item[0]):
-            Pit.flame(self, at+Vector3(0, size[0]-0.22, -0.03), flames[item[0]], rng.randf())
+        if _burning.has(item[0]):
+            Pit.flame(self, at+Vector3(0, size[0]-0.22, -0.03), _burning[item[0]], rng.randf())
             face(get_child(-1))
 
 # Clumps of the world's own bushes, flowers or rubble cover the land between
@@ -252,18 +361,63 @@ func _growth(side: float, rng: RandomNumberGenerator) -> void:
             var x: float = rng.randf_range(row[0].x, row[0].y)+wide*0.5
             if not _over_gap(z):
                 var kind := rng.randi_range(0, 3)
-                var at := Vector3(side*x, Course.height_at(_course, z)+LIP+_rise(x)-0.04*wide, z)
+                var at := Vector3(side*x, land_at(z)+_rise(x)-0.04*wide, z)
                 _stand("undergrowth", at, Vector2(wide, wide*rng.randf_range(0.52,0.66)), rng.randf() < 0.5, Color.WHITE*rng.randf_range(0.86,1.06), Vector2(kind+0.01,kind+0.99)*0.25)
                 if wide > 1.0:
                     _shade(at+Vector3(0,0.04*wide,-0.1), wide*1.2, 1.2)
             z += rng.randf_range(row[2], row[3])
+
+# Tufts of grass, dry stalks or frosted blades stand out of the painted land.
+# The rows beside the route come first; the outer ones share what is left of
+# the triangles, so that a long course costs no more on the screen than a short one.
+func _tufts(land: Array, rng: RandomNumberGenerator) -> void:
+    var end: float = _course["terrain"][-1][1]
+    var kinds: Array = TUFTS[land[0]]
+    var left := maxi(0, int((TRIANGLES-_triangles())*0.5))
+    for row: Array in TUFT_ROWS:
+        var step: float = (row[2]+row[3])*0.5
+        var wanted: float = 2.0*(end+42.0)/step*kinds[2]
+        # At most half of what is left, so that no row stays bare.
+        var share := minf(1.0, left*(0.5 if row != TUFT_ROWS[-1] else 0.92)/wanted)
+        for side: float in [-1.0, 1.0]:
+            var z := -12.0+rng.randf_range(0.0, row[2])
+            while z < end+30.0:
+                var wide: float = rng.randf_range(row[1].x, row[1].y)*lerpf(1.35, 1.0, share)
+                var x: float = rng.randf_range(row[0].x, row[0].y)+wide*0.25
+                if rng.randf() < kinds[2] and not _over_gap(z):
+                    # Mostly plain blades; every fifth tuft or so is in flower.
+                    var kind := rng.randi_range(0, 1)*2+(1 if rng.randf() < 0.2 else 0)
+                    var tint: Color = land[1]*(land[2]*kinds[1]*rng.randf_range(0.82,1.1))
+                    _stand("common/"+kinds[0], Vector3(side*x, land_at(z)+_rise(x)-0.02, z), Vector2(wide, wide*rng.randf_range(0.7,1.0)),
+                        rng.randf() < 0.5, tint, Vector2(kind+0.01,kind+0.99)*0.25, 0.035)
+                    left -= 1
+                z += rng.randf_range(row[2], row[3])/share
+    # A few more grow in the corner at the foot of every step.
+    for i in range(1, _parts.size()):
+        var joint := Terrain.joint(_parts, i)
+        if joint[0] == "step" and joint[1] > 0.0:
+            for k in range(6):
+                var kind := rng.randi_range(0, 1)*2
+                var x := (PATH-0.15-pow(rng.randf(), 2.0)*2.4)*(1.0 if k % 2 else -1.0)
+                _stand("common/"+kinds[0], Vector3(x, _parts[i][2]-joint[1]-0.01, _parts[i][0]-0.32), Vector2(0.55,0.3)*rng.randf_range(0.8,1.3), rng.randf() < 0.5,
+                    land[1]*(land[2]*kinds[1]*0.85), Vector2(kind+0.01,kind+0.99)*0.25, 0.02)
+
+# Triangles of everything laid out so far, the queued pictures included.
+func _triangles() -> int:
+    var count := 0
+    for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+        for i in range(mesh.mesh.get_surface_count()):
+            count += mesh.mesh.surface_get_array_len(i)/3
+    for tool: SurfaceTool in _bins.values():
+        count += tool.commit_to_arrays()[Mesh.ARRAY_VERTEX].size()/3
+    return count
 
 # The painted places line the route like the wings of a stage, in the order
 # in which the side view travels through them.
 func _wings(id: String, side: float, inner: float, wide: float, step: Vector2, tint: Color, rng: RandomNumberGenerator) -> void:
     var places: int = Paint.world["places"]
     var end: float = _course["terrain"][-1][1]
-    var z := -14.0+rng.randf_range(0.0, step.x)
+    var z := -14.0+rng.randf_range(0.0, minf(step.x, 14.0)) # Never a bare start.
     while z < end+BEYOND*0.8:
         var place := clampi(int(z/end*places), 0, places-1)
         if Paint.world.has("mixed"): # One garden all along: its pictures alternate.
@@ -281,7 +435,7 @@ func _wings(id: String, side: float, inner: float, wide: float, step: Vector2, t
         var height := width*pixels.y/pixels.x
         if not _over_gap(z):
             var x := inner+width*0.5+rng.randf_range(0.0, 2.0)
-            var ground := Course.height_at(_course, z)+LIP+_rise(inner+1.0)
+            var ground := land_at(z)+_rise(inner+1.0)
             _stand(picture, Vector3(side*x, ground-(Worlds.sink(Paint.stage, picture)+0.02)*height, z), Vector2(width, height), rng.randf() < 0.5, tint)
             if id == "near":
                 _shade(Vector3(side*x, ground, z-0.5), width*1.05, 5.0)

@@ -2,6 +2,7 @@ extends RefCounted
 # Painted side-view skin of stage one. The 2D course shows no modelled scenery:
 # walkway, obstacles, water and greenery are painted pictures
 # (tools/build_side_paint.py), unshaded and side view only.
+const Terrain = preload("res://scripts/side_terrain.gd")
 const ART := "res://assets/backgrounds/side_stage01/%s.webp"
 const LAYER := 4 # Render layer 3: side camera only.
 const FACE_X := -2.72
@@ -34,38 +35,44 @@ static func material(id: String, repeat := false) -> StandardMaterial3D:
     materials[id] = mat
     return mat
 
-# One straight or sloped run of walkway from z0 to z1 (parent space). An open
-# end closes with rounded corner stones, so wall and caps stop just inside it.
-static func run(parent: Node3D, z0: float, z1: float, y0: float, y1: float, open_start: bool, open_end: bool) -> void:
-    var a := z0+(0.2 if open_start else 0.0)
-    var b := z1-(0.2 if open_end else 0.0)
-    var top := func(z: float) -> float: return lerpf(y0, y1, (z-z0)/(z1-z0))
+# The walkway on part `i` of `parts` (side_terrain.gd). At a jump gap it closes
+# with rounded corner stones, so wall and caps stop just inside its end.
+static func run(parent: Node3D, parts: Array, i: int) -> void:
+    var part: Array = parts[i]
+    var open_start: bool = Terrain.joint(parts, i)[0] == "gap"
+    var open_end: bool = Terrain.joint(parts, i+1)[0] == "gap"
+    var a: float = part[0]+(0.2 if open_start else 0.0)
+    var b: float = part[1]-(0.2 if open_end else 0.0)
+    var cuts := Terrain.cuts(Terrain.rows(parts, i)+[a, b], a, b)
+    var top := func(z: float) -> float: return Terrain.path_at(parts, i, z)
     # [distance below the top, brightness]: contact shadow, sunlit face, dusk.
-    _wall(parent, a, b, top, FACE_X, [[0.3,0.5],[CAP_HEIGHT-0.04,0.5],[CAP_HEIGHT+0.16,0.84],[CAP_HEIGHT+0.5,0.95],[2.6,0.76],[DEPTH,0.4]])
-    var caps := SurfaceTool.new()
-    caps.begin(Mesh.PRIMITIVE_TRIANGLES)
-    var first := _first_joint(roundi(z1-z0))
-    var cap := []
-    for pick in [[a,0],[b,0],[b,1],[a,1]]:
-        var at := Vector3(FACE_X-0.02, top.call(pick[0])+CAP_RISE-pick[1]*CAP_HEIGHT, pick[0])
-        cap.append([at, Vector2((first+pick[0]-z0)/SPAN, pick[1]), 1.0])
-    _quad(caps, cap)
-    _add(parent, caps.commit(), material("caps", true), "PaintedCaps")
+    _wall(parent, cuts, top, FACE_X, [[0.3,0.5],[CAP_HEIGHT-0.04,0.5],[CAP_HEIGHT+0.16,0.84],[CAP_HEIGHT+0.5,0.95],[2.6,0.76],[DEPTH,0.4]])
+    var first := _first_joint(roundi(part[1]-part[0]))
+    for k in range(cuts.size()-1):
+        var caps := SurfaceTool.new()
+        caps.begin(Mesh.PRIMITIVE_TRIANGLES)
+        var cap := []
+        for pick in [[cuts[k],0],[cuts[k+1],0],[cuts[k+1],1],[cuts[k],1]]:
+            var at := Vector3(FACE_X-0.02, top.call(pick[0])+CAP_RISE-pick[1]*CAP_HEIGHT, pick[0])
+            cap.append([at, Vector2((first+pick[0]-part[0])/SPAN, pick[1]), 1.0])
+        _quad(caps, cap)
+        _add(parent, caps.commit(), material("caps", true), "PaintedCaps")
     if open_start:
-        _corner(parent, z0, y0, false)
+        _corner(parent, part[0], part[2], false)
     if open_end:
-        _corner(parent, z1, y1, true)
+        _corner(parent, part[1], part[3], true)
 
-static func _wall(parent: Node3D, z0: float, z1: float, top: Callable, x: float, rows: Array) -> void:
+static func _wall(parent: Node3D, cuts: Array, top: Callable, x: float, rows: Array) -> void:
     var wall := SurfaceTool.new()
     wall.begin(Mesh.PRIMITIVE_TRIANGLES)
-    for r in range(rows.size()-1):
-        var corners := []
-        for pick in [[z0,r],[z1,r],[z1,r+1],[z0,r+1]]:
-            var at := Vector3(x, top.call(pick[0])-rows[pick[1]][0], pick[0])
-            var world := parent.position+at
-            corners.append([at, Vector2(world.z/WALL_SPAN, (0.7-world.y)/WALL_REPEAT), rows[pick[1]][1]])
-        _quad(wall, corners)
+    for k in range(cuts.size()-1):
+        for r in range(rows.size()-1):
+            var corners := []
+            for pick in [[cuts[k],r],[cuts[k+1],r],[cuts[k+1],r+1],[cuts[k],r+1]]:
+                var at := Vector3(x, top.call(pick[0])-rows[pick[1]][0], pick[0])
+                var world := parent.position+at
+                corners.append([at, Vector2(world.z/WALL_SPAN, (0.7-world.y)/WALL_REPEAT), rows[pick[1]][1]])
+            _quad(wall, corners)
     _add(parent, wall.commit(), material("wall", true), "PaintedWall")
 
 static func _corner(parent: Node3D, edge: float, top: float, flip: bool) -> void:
@@ -86,7 +93,7 @@ static func block(parent: Node3D, top: float) -> void:
     var x := FACE_X-0.1
     if top > SLAB_HEIGHT:
         var rows := [[SLAB_HEIGHT-0.1,0.55],[SLAB_HEIGHT+0.03,0.55],[minf(SLAB_HEIGHT+0.35, top),0.92],[maxf(top, SLAB_HEIGHT+0.36),0.86]]
-        _wall(parent, -0.92, 0.92, func(_z: float) -> float: return top, x, rows)
+        _wall(parent, [-0.92, 0.92], func(_z: float) -> float: return top, x, rows)
     var slab := card(parent, "slab", Vector3(x-0.02, top+0.02-SLAB_HEIGHT, 0), SLAB_HEIGHT)
     slab.name = "PaintedSlab"
 
@@ -131,13 +138,19 @@ static func pit(parent: Node3D, z0: float, z1: float, top: float) -> void:
             var row: Array = rows[pick[1]]
             tool.set_color(Color(0.05, 0.07, 0.13, row[1]))
             tool.add_vertex(Vector3(4.5, top-row[0], pick[0]))
-    var mat := StandardMaterial3D.new()
-    mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-    mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-    mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-    mat.vertex_color_use_as_albedo = true
-    mat.vertex_color_is_srgb = true
-    _add(parent, tool.commit(), mat, "PaintedPit")
+    _add(parent, tool.commit(), dusk(), "PaintedPit")
+
+# Plain shade; its colour and strength come from the corners.
+static func dusk() -> StandardMaterial3D:
+    if not materials.has("dusk"):
+        var mat := StandardMaterial3D.new()
+        mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+        mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+        mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        mat.vertex_color_use_as_albedo = true
+        mat.vertex_color_is_srgb = true
+        materials["dusk"] = mat
+    return materials["dusk"]
 
 static func _first_joint(length: int) -> int:
     for start: int in JOINTS:
@@ -145,9 +158,11 @@ static func _first_joint(length: int) -> int:
             return start
     return 0
 
+# Corners: [place, spot of the picture, brightness, how opaque (optional)].
 static func _quad(tool: SurfaceTool, corners: Array) -> void:
     for index in [0,1,2,0,2,3]:
-        tool.set_color(Color(corners[index][2], corners[index][2], corners[index][2]))
+        var light: float = corners[index][2]
+        tool.set_color(Color(light, light, light, corners[index][3] if corners[index].size() > 3 else 1.0))
         tool.set_uv(corners[index][1])
         tool.add_vertex(corners[index][0])
 

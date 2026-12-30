@@ -8,6 +8,8 @@ const TRAP_SPIKES = preload("res://assets/models/trap_spikes.glb")
 const TRAP_SAW_BASE = preload("res://assets/models/trap_saw_base.glb")
 const TRAP_SAW_BLADE = preload("res://assets/models/trap_saw_blade.glb")
 const TRAP_FIRE = preload("res://assets/models/trap_fire.glb")
+const STONY := ["Limestone", "Gold"] # Parts of the models that belong to the ground.
+const SOCKETS := {"spikes": 0.3, "saw": 0.36, "fire": 0.25} # Their upper edge in the models.
 var kind := "spikes"
 var damage := 18
 var period := 3.5
@@ -108,14 +110,7 @@ func _ready() -> void:
 func paint_side_view() -> void:
     for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
         mesh.layers = 2
-    # Its bed is laid of the same stones as the walkway around it.
-    var bed := StandardMaterial3D.new()
-    bed.albedo_texture = WorldPaint.texture("wall")
-    bed.albedo_color = Color(0.62,0.6,0.62)
-    bed.uv1_triplanar = true
-    bed.uv1_scale = Vector3.ONE*0.25
-    bed.roughness = 1.0
-    pad.material_override = bed
+    _stone_frame()
     if flames != null:
         # The 3D view burns with the same painted flames as the side view.
         for cone: Node3D in flames.get_children():
@@ -135,15 +130,59 @@ func paint_side_view() -> void:
         var size: Vector3 = painted_rail.get_aabb().size
         painted_rail.scale = Vector3.ONE*(4.4/size.z)
         painted_rail.position.y = ground-0.1
+        _stone_rim(painted_rail)
         return
     if kind == "fire":
         painted_fire = WorldPaint.fire(self, Vector3(0.95, ground+0.05, 0), 2.6, fposmod(phase, 1.0))
         var grate := WorldPaint.card(self, "common/grate", Vector3(0.9, 0, 0), 1.0)
         grate.scale = Vector3.ONE*(2.0/grate.get_aabb().size.z)
         grate.position.y = ground-0.1
+        _stone_rim(grate)
         return
     painted_spikes = Paint.card(self, "spikes", Vector3(0.95, _painted_y(0.12), 0), Paint.SPIKES.x)
-    Paint.card(self, "spike_pad", Vector3(0.9, _painted_y(1.0), 0), Paint.SPIKES.y)
+    _stone_rim(Paint.card(self, "spike_pad", Vector3(0.9, _painted_y(1.0), 0), Paint.SPIKES.y))
+
+# Bed and trim of the models are laid of the stones of the walkway around
+# them; the steel of spikes and blades keeps its colour.
+func _stone_frame() -> void:
+    var world: Dictionary = WorldPaint.world
+    var frame := ShaderMaterial.new()
+    frame.shader = preload("res://assets/materials/painted_frame.gdshader")
+    frame.set_shader_parameter("paint", WorldPaint.texture("wall"))
+    frame.set_shader_parameter("size", _wall_size())
+    var air: Array = world["air"]
+    frame.set_shader_parameter("air", Color(air[0], air[1], air[2]).lightened(0.12))
+    frame.set_shader_parameter("rides", kind == "saw")
+    if WorldPaint.stage == 1: # As the walkway itself, see side_world_scene3d.gd.
+        frame.set_shader_parameter("wash", Color(0.9,0.93,1.0))
+        frame.set_shader_parameter("gain", 0.84)
+    pad.material_override = frame
+    # The plates and sockets the steel stands in get a coat of the same stone.
+    var coat: ShaderMaterial = frame.duplicate()
+    coat.set_shader_parameter("below", SOCKETS[kind])
+    for mesh: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
+        for i in range(mesh.mesh.get_surface_count()):
+            var own := mesh.mesh.surface_get_material(i)
+            if own == null:
+                continue
+            if own.resource_name in STONY:
+                mesh.set_surface_override_material(i, frame)
+            elif own.resource_name == "Steel" and mesh.name != "SawBlade":
+                var steel: Material = own.duplicate()
+                steel.next_pass = coat
+                mesh.set_surface_override_material(i, steel)
+
+func _stone_rim(card: MeshInstance3D) -> void:
+    var rim := ShaderMaterial.new()
+    rim.shader = preload("res://assets/materials/painted_rim.gdshader")
+    var picture: Texture2D = card.material_override.albedo_texture
+    rim.set_shader_parameter("paint", picture)
+    rim.set_shader_parameter("wall", WorldPaint.texture("wall"))
+    rim.set_shader_parameter("size", _wall_size())
+    card.material_override = rim
+
+func _wall_size() -> Vector2:
+    return Vector2(WorldPaint.world.get("wall_span", WorldPaint.world["span"]), WorldPaint.world.get("wall_repeat", WorldPaint.WALL_REPEAT))
 
 func _painted_y(target: float) -> float:
     return -dimensions.y*0.5-0.12-(1.0-target)*0.62

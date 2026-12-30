@@ -19,19 +19,24 @@
 - Felvehető tárgyak (`pickup.gd`): 4 fajta, 4–12 db pályánként.
 - Győzelem csak a zászlónál; végképernyő gombjai középen; díszletek
   egyenes talppal.
-- **Muse 1. pályás képei bent 2D-ben és 3D-ben**: 8 tárgy, várkapus kulissza,
-  virágos előtér (`tools/build_muse_props.py`).
-- 10 smoke zöld helyben, a `side_worlds` 9 pályán × 3 nehézségen.
+- **Muse képei mind a 10 pályán, 2D-ben és 3D-ben**
+  (`tools/build_muse_props.py`).
+- **Talajkör**: festett fű/föld/hó, fűcsomók; lekerekített lépcsők és lejtők
+  2D-ben és 3D-ben; a csapdák kerete a járda kövét viseli, a tüske nem.
+- Háromszögkorlát (20 000) NEHÉZ hosszon is teljesül mind a 10 pályán.
+- 10 smoke hibátlan helyben (assert-hiba 0), `side_worlds` minden pályán.
 
 ## Következő
-1. Levi telefonos próbája: FPS, tempó, ütés, 3D kinézet.
-2. Muse képei a 2–10. pályához (`docs/muse-kepek/`) → beépítés 2D-be, 3D-be.
-   A mockupképek a listák mellé külön mennek, nincsenek a repóban.
-3. Játékötletek, Levi választ: kombó, ellenőrzőpont-gyógyulás, jól
+1. Levi telefonos próbája (v25): FPS, talaj, lépcsők, csapdák.
+2. 3D fénykör a trükklista alapján (fény, árnyék, pára, felületek); a 2D
+   külön kezelve.
+3. Karakterek javítása 2D-ben és 3D-ben. APK-méret (185 MB).
+4. Játékötletek, Levi választ: kombó, ellenőrzőpont-gyógyulás, jól
    időzített védés, érmék, pályánkénti ellenfelek, főellenfél.
 
 ## Tudni kell
 - `tools/ground_side_props.py` egyszer futott le a képeken, újra NE.
+- A smoke „OK"-t írhat bukott assert mellett is: a SCRIPT ERROR számít.
 - Ugrás: `LEAP_CARRY` 1,2 a pályán, a gyorsítással nem adódik össze.
 - `side_worlds_smoke` és `pickup_smoke` nincs a CI-ben. A CI igényli a
   `courtyard_environment.gltf` meglétét, bár a játék már nem használja.

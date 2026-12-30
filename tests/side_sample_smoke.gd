@@ -99,13 +99,18 @@ func _dressing(seed_value: int) -> void:
         var open := gaps.any(func(gap: Vector2): return z>gap.x and z<gap.y)
         var under := false
         for mesh: MeshInstance3D in stones:
-            var points: PackedVector3Array = mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-            # The first four corners are one strip of the walkway from end to end.
-            var from := points[0]
-            var to := points[1]
-            if z>minf(from.z,to.z) and z<maxf(from.z,to.z):
-                under = true
-                assert(absf(lerpf(from.y,to.y,(z-from.z)/(to.z-from.z))-stage.side_ground_height(z))<0.05,"3D walkway off the collision at %s" % z)
+            var arrays := mesh.mesh.surface_get_arrays(0)
+            var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+            # Four corners make one strip of the walkway; it may be cut along the way.
+            # The upright faces beside a step are walls, not ground.
+            for first in range(0,points.size(),6):
+                if arrays[Mesh.ARRAY_NORMAL][first].y<0.5:
+                    continue
+                var from := points[first]
+                var to := points[first+1]
+                if z>minf(from.z,to.z) and z<maxf(from.z,to.z):
+                    under = true
+                    assert(absf(lerpf(from.y,to.y,(z-from.z)/(to.z-from.z))-stage.side_ground_height(z))<0.05,"3D walkway off the collision at %s" % z)
         assert(under!=open,"3D walkway and jump gaps disagree at %s" % z)
     stage.queue_free()
     await process_frame

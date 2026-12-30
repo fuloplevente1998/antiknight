@@ -10,10 +10,8 @@ static func build(game: Node3D, terrain: Array) -> void:
     game.add_child(root)
     var first: Array = terrain[0]
     var last: Array = terrain[-1]
-    Paint.run(root, first[0]-APRON, first[0], first[2], first[2], false, false)
-    Paint.run(root, last[1], last[1]+APRON, last[3], last[3], false, false)
-    for i in range(terrain.size()):
-        var part: Array = terrain[i]
-        Paint.run(root, part[0], part[1], part[2], part[3], i > 0 and terrain[i-1][1] < part[0], i+1 < terrain.size() and terrain[i+1][0] > part[1])
-        if i > 0 and terrain[i-1][1] < part[0]:
-            Paint.pit(root, terrain[i-1][1], part[0], minf(terrain[i-1][3], part[2]))
+    var parts := [[first[0]-APRON, first[0], first[2], first[2]]]+terrain+[[last[1], last[1]+APRON, last[3], last[3]]]
+    for i in range(parts.size()):
+        Paint.run(root, parts, i)
+        if i > 0 and parts[i-1][1] < parts[i][0]:
+            Paint.pit(root, parts[i-1][1], parts[i][0], minf(parts[i-1][3], parts[i][2]))

@@ -122,9 +122,10 @@ static func _checkpoint(game: Node3D, z: float, first: bool) -> void:
     # The painted banner is furled until the player reaches it.
     var furled := [Paint.card(area,"checkpoint_off",Vector3(1.75,-1.14,0),2.9)]
     var open := [Paint.card(area,"checkpoint_on",Vector3(1.75,-1.14,0),2.9)]
+    var land: float = game.get_node("SideScene3D").land_at(z)-spawn.y+1.1
     for side: float in [-1.0,1.0]: # A pair of banners frames the route in 3D.
-        furled.append(Scene3D.face(Paint.card(area,"checkpoint_off",Vector3(side*3.3,Scene3D.LIP-1.14,0),2.9,side < 0.0)))
-        open.append(Scene3D.face(Paint.card(area,"checkpoint_on",Vector3(side*3.3,Scene3D.LIP-1.14,0),2.9,side < 0.0)))
+        furled.append(Scene3D.face(Paint.card(area,"checkpoint_off",Vector3(side*3.3,land-1.14,0),2.9,side < 0.0)))
+        open.append(Scene3D.face(Paint.card(area,"checkpoint_on",Vector3(side*3.3,land-1.14,0),2.9,side < 0.0)))
     for card: Node3D in open:
         card.visible = false
     game.add_child(area)
@@ -200,4 +201,4 @@ static func _finish_flag(game: Node3D, scene: Scene3D) -> void:
     var flag := Paint.card(game,"finish",Vector3(1.9,height_at(z)-0.04,z),4.4)
     flag.name = "SideFinishFlag"
     for side: float in [-1.0,1.0]:
-        Scene3D.face(Paint.card(scene,"finish",Vector3(side*3.4,height_at(z)+Scene3D.LIP-0.04,z),4.4,side < 0.0))
+        Scene3D.face(Paint.card(scene,"finish",Vector3(side*3.4,scene.land_at(z)-0.04,z),4.4,side < 0.0))

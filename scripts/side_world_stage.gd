@@ -60,7 +60,7 @@ static func build(game: Node3D, number: int) -> void:
     game.set_meta("side_course", course)
     Paint.card(game, "finish", Vector3(1.9, -0.04, end-2.6), 4.4).name = "SideFinishFlag"
     for side: float in [-1.0, 1.0]:
-        Scene3D.face(Paint.card(scene, "finish", Vector3(side*3.4, Scene3D.LIP-0.04, end-2.6), 4.4, side < 0.0))
+        Scene3D.face(Paint.card(scene, "finish", Vector3(side*3.4, scene.land_at(end-2.6)-0.04, end-2.6), 4.4, side < 0.0))
     Dressing.build(game, number, course)
     Pickup.scatter(game, course, func(z: float) -> float: return Course.height_at(course, z), end)
 
@@ -84,19 +84,13 @@ static func _walkway(game: Node3D, terrain: Array) -> void:
     var root := Node3D.new()
     root.name = "SideWalkway"
     game.add_child(root)
-    var first: float = terrain[0][0]
-    var last: float = terrain[-1][1]
-    Paint.run(root, first-APRON, first, terrain[0][2], terrain[0][2], false, false)
-    Paint.run(root, last, last+APRON, terrain[-1][3], terrain[-1][3], false, false)
-    for i in range(terrain.size()):
-        var part: Array = terrain[i]
-        var before: Array = terrain[i-1] if i > 0 else [first, first, part[2], part[2]]
-        var after: Array = terrain[i+1] if i < terrain.size()-1 else [last, last, part[3], part[3]]
-        # The higher side of a step shows its corner stones as well.
-        Paint.run(root, part[0], part[1], part[2], part[3],
-            before[1] < part[0] or part[2]-before[3] > 0.1, after[0] > part[1] or part[3]-after[2] > 0.1)
-        if before[1] < part[0]:
-            Pit.pit(root, before[1], part[0], minf(before[3], part[2]))
+    var first: Array = terrain[0]
+    var last: Array = terrain[-1]
+    var parts := [[first[0]-APRON, first[0], first[2], first[2]]]+terrain+[[last[1], last[1]+APRON, last[3], last[3]]]
+    for i in range(parts.size()):
+        Paint.run(root, parts, i)
+        if i > 0 and parts[i-1][1] < parts[i][0]:
+            Pit.pit(root, parts[i-1][1], parts[i][0], minf(parts[i-1][3], parts[i][2]))
 
 static func _block(game: Node3D, z: float, height: float, scene: Scene3D) -> void:
     var body := StaticBody3D.new()
@@ -197,9 +191,10 @@ static func _checkpoint(game: Node3D, z: float, first: bool) -> void:
     # The painted banner is furled until the player reaches it.
     var furled := [Paint.card(area, "checkpoint_off", Vector3(1.75,-1.14,0), 3.0)]
     var open := [Paint.card(area, "checkpoint_on", Vector3(1.75,-1.14,0), 3.0)]
+    var land: float = game.get_node("SideScene3D").land_at(z)-spawn.y+1.1
     for side: float in [-1.0, 1.0]: # A pair of banners frames the route in 3D.
-        furled.append(Scene3D.face(Paint.card(area, "checkpoint_off", Vector3(side*3.3,Scene3D.LIP-1.14,0), 3.0, side < 0.0)))
-        open.append(Scene3D.face(Paint.card(area, "checkpoint_on", Vector3(side*3.3,Scene3D.LIP-1.14,0), 3.0, side < 0.0)))
+        furled.append(Scene3D.face(Paint.card(area, "checkpoint_off", Vector3(side*3.3,land-1.14,0), 3.0, side < 0.0)))
+        open.append(Scene3D.face(Paint.card(area, "checkpoint_on", Vector3(side*3.3,land-1.14,0), 3.0, side < 0.0)))
     for card: Node3D in open:
         card.visible = false
     game.add_child(area)

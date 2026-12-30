@@ -2,6 +2,7 @@ extends RefCounted
 # Painted side-view skin of stages 2-10. One set of pictures per world, cut to
 # a fixed scale by tools/build_side_worlds.py; the sizes are in SideWorldData.
 const Paint = preload("res://scripts/side_paint.gd")
+const Terrain = preload("res://scripts/side_terrain.gd")
 const Data = preload("res://scripts/side_world_data.gd")
 const WORLD_ART := "res://assets/backgrounds/side_stage%02d/%s.webp"
 const COMMON_ART := "res://assets/backgrounds/side_common/%s.webp"
@@ -11,6 +12,7 @@ const WALL_REPEAT := 3.2
 const CAP_TAIL := 0.8 # Wall painted into the lower part of the cap picture.
 const CORNER_WIDTH := 2.0
 const CORNER_TAIL := 4.0
+const BLEND := 2.5 # Beside a step the wall takes on the shade of the lower side.
 const SLAB_WIDTH := 2.06
 const BRIDGE_WIDTH := 2.5
 const FIRE_CELL := 116.0/256.0 # Width to height of one painted flame.
@@ -48,62 +50,130 @@ static func material(id: String, repeat := false) -> StandardMaterial3D:
     materials[id] = mat
     return mat
 
-# One run of walkway from z0 to z1. An open end (jump gap or a drop to a lower
-# terrace) closes with corner stones.
-static func run(parent: Node3D, z0: float, z1: float, y0: float, y1: float, open_start: bool, open_end: bool) -> void:
-    var a := z0+(0.4 if open_start else 0.0)
-    var b := z1-(0.4 if open_end else 0.0)
-    var top := func(z: float) -> float: return lerpf(y0, y1, (z-z0)/(z1-z0))
+# The walkway on part `i` of `parts` (side_terrain.gd). A jump gap and the
+# higher side of a step close with corner stones.
+static func run(parent: Node3D, parts: Array, i: int) -> void:
+    var part: Array = parts[i]
+    var enter := Terrain.joint(parts, i)
+    var leave := Terrain.joint(parts, i+1)
+    # Height of the step this part ends in on either side, 0 without one.
+    var steps := Vector2(maxf(0.0, enter[1]) if enter[0] == "step" else 0.0, maxf(0.0, -leave[1]) if leave[0] == "step" else 0.0)
+    var open_start: bool = enter[0] == "gap" or steps.x > 0.0
+    var open_end: bool = leave[0] == "gap" or steps.y > 0.0
+    var a: float = part[0]+(0.4 if open_start else 0.0)
+    var b: float = part[1]-(0.4 if open_end else 0.0)
+    var rows := Terrain.rows(parts, i)+[a, b]
+    var top := func(z: float) -> float: return Terrain.path_at(parts, i, z)
     var edge: float = world["cap"]+CAP_TAIL
-    _wall(parent, a, b, top, FACE_X, [[0.3,1.0],[edge,1.0],[edge+0.9,0.9],[edge+2.4,0.66],[DEPTH,0.36]])
-    var tool := SurfaceTool.new()
-    tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-    var corners := []
-    for pick in [[a,0],[b,0],[b,1],[a,1]]:
-        var y: float = top.call(pick[0])+(world["rise"] if pick[1] == 0 else -edge)
-        # Inset: the repeating picture must not wrap over its own upper edge.
-        corners.append([Vector3(FACE_X-0.02, y, pick[0]), Vector2(pick[0]/world["span"], 0.985 if pick[1] == 1 else 0.02), 1.0])
-    Paint._quad(tool, corners)
-    Paint._add(parent, tool.commit(), material("caps", true), "PaintedCaps")
-    var width := minf(CORNER_WIDTH, (z1-z0)*(0.5 if open_start and open_end else 1.0))
+    var shades := [[0.3,1.0],[edge,1.0],[edge+0.9,0.9],[edge+2.4,0.66],[DEPTH,0.36]]
+    var sunk := func(z: float) -> float:
+        return steps.x*(1.0-smoothstep(0.0, BLEND, z-part[0]))+steps.y*(1.0-smoothstep(0.0, BLEND, part[1]-z))
+    _wall(parent, Terrain.cuts(rows+([part[0]+BLEND*0.5, part[0]+BLEND] if steps.x > 0.0 else [])+([part[1]-BLEND*0.5, part[1]-BLEND] if steps.y > 0.0 else []), a, b),
+        top, FACE_X, shades, sunk)
+    # Behind the corner stones of a step the wall of the lower side goes on.
+    shades[0] = [0.12,1.0]
+    if steps.x > 0.0:
+        _wall(parent, [part[0], a], func(_z: float) -> float: return part[2]-steps.x, FACE_X, shades)
+    if steps.y > 0.0:
+        _wall(parent, [b, part[1]], func(_z: float) -> float: return part[3]-steps.y, FACE_X, shades)
+    # The wall under the cap stones is painted for a level run: on a slope and
+    # beside a step it fades into the wall behind it.
+    var sloped := absf(part[3]-part[2]) > 0.05
+    var fades := [enter[0] in ["step","bend"], leave[0] in ["step","bend"]]
+    var tail := func(z: float) -> float:
+        if sloped:
+            return 0.0
+        return minf(clampf((z-a)/BLEND, 0.0, 1.0) if fades[0] else 1.0, clampf((b-z)/BLEND, 0.0, 1.0) if fades[1] else 1.0)
+    var cuts := Terrain.cuts(rows+([a+minf(BLEND, (b-a)*0.5)] if fades[0] and not sloped else [])+([b-minf(BLEND, (b-a)*0.5)] if fades[1] and not sloped else []), a, b)
+    for k in range(cuts.size()-1):
+        _caps(parent, cuts[k], cuts[k+1], top, tail)
+    var width := minf(CORNER_WIDTH, (part[1]-part[0])*(0.5 if open_start and open_end else 1.0))
     if open_start:
-        _corner(parent, z0, z0+width, y0)
+        _corner(parent, part[0], part[0]+width, part[2], steps.x)
     if open_end:
-        _corner(parent, z1, z1-width, y1)
+        _corner(parent, part[1], part[1]-width, part[3], steps.y)
+    if enter[0] == "step" and enter[1] < 0.0:
+        _nook(parent, part[0], 1.0, part[2], i)
+    if leave[0] == "step" and leave[1] > 0.0:
+        _nook(parent, part[1], -1.0, part[3], i)
 
-static func _wall(parent: Node3D, z0: float, z1: float, top: Callable, x: float, rows: Array) -> void:
+static func _caps(parent: Node3D, z0: float, z1: float, top: Callable, tail: Callable) -> void:
     var tool := SurfaceTool.new()
     tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var edge: float = world["cap"]+CAP_TAIL
+    var rows := [-world["rise"], world["cap"]+0.05, world["cap"]+0.35, edge]
     for r in range(rows.size()-1):
         var corners := []
         for pick in [[z0,r],[z1,r],[z1,r+1],[z0,r+1]]:
-            var at := Vector3(x, top.call(pick[0])-rows[pick[1]][0], pick[0])
-            var spot := parent.position+at
-            corners.append([at, Vector2(spot.z/world["span"], (-world["cap"]-CAP_TAIL-spot.y)/WALL_REPEAT), rows[pick[1]][1]])
+            # Inset: the repeating picture must not wrap over its own upper edge.
+            var down: float = (rows[pick[1]]+world["rise"])/(edge+world["rise"])
+            corners.append([Vector3(FACE_X-0.02, top.call(pick[0])-rows[pick[1]], pick[0]), Vector2(pick[0]/world["span"], lerpf(0.02, 0.985, down)),
+                1.0, tail.call(pick[0]) if pick[1] > 1 else 1.0])
         Paint._quad(tool, corners)
+    Paint._add(parent, tool.commit(), material("caps", true), "PaintedCaps")
+
+# `sunk` lowers the shading of the wall, all but its upper edge, at a place.
+static func _wall(parent: Node3D, cuts: Array, top: Callable, x: float, rows: Array, sunk := Callable()) -> void:
+    var tool := SurfaceTool.new()
+    tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for k in range(cuts.size()-1):
+        for r in range(rows.size()-1):
+            var corners := []
+            for pick in [[cuts[k],r],[cuts[k+1],r],[cuts[k+1],r+1],[cuts[k],r+1]]:
+                var at := Vector3(x, top.call(pick[0])-rows[pick[1]][0], pick[0])
+                if pick[1] > 0 and sunk.is_valid():
+                    at.y -= sunk.call(pick[0])
+                var spot := parent.position+at
+                corners.append([at, Vector2(spot.z/world["span"], (-world["cap"]-CAP_TAIL-spot.y)/WALL_REPEAT), rows[pick[1]][1]])
+            Paint._quad(tool, corners)
     Paint._add(parent, tool.commit(), material("wall", true), "PaintedWall")
 
-static func _corner(parent: Node3D, edge: float, inner: float, top: float) -> void:
+# Corner stones at the end of a run. Over a step of the height `step` they
+# reach down to the lower side only and fade into its wall.
+static func _corner(parent: Node3D, edge: float, inner: float, top: float, step := 0.0) -> void:
     var tool := SurfaceTool.new()
     tool.begin(Mesh.PRIMITIVE_TRIANGLES)
     var height: float = world["rise"]+world["cap"]+CORNER_TAIL
     var reach := absf(inner-edge)/CORNER_WIDTH
     var knee: float = world["rise"]+world["cap"]+CAP_TAIL
     var rows := [[0.0,1.0],[knee,1.0],[knee+0.9,0.9],[knee+2.4,0.66],[height,0.56]]
+    if step > 0.0:
+        var foot: float = world["rise"]+step
+        rows = [[0.0,1.0],[foot+0.05,1.0],[foot+0.75,1.0,0.0]]
     for r in range(rows.size()-1):
         var corners := []
         for pick in [[0,r],[1,r],[1,r+1],[0,r+1]]:
-            var down: float = rows[pick[1]][0]
-            corners.append([Vector3(FACE_X-0.04, top+world["rise"]-down, inner if pick[0] else edge), Vector2(pick[0]*reach, down/height), rows[pick[1]][1]])
+            var row: Array = rows[pick[1]]
+            corners.append([Vector3(FACE_X-0.04, top+world["rise"]-row[0], inner if pick[0] else edge), Vector2(pick[0]*reach, row[0]/height), row[1], row[2] if row.size() > 2 else 1.0])
         Paint._quad(tool, corners)
     Paint._add(parent, tool.commit(), material("corner"), "PaintedCorner")
+
+# The corner at the foot of a step: soft shade on the cap stones and a clump of
+# the world's own growth. `away` points from the step to the lower side.
+static func _nook(parent: Node3D, z: float, away: float, top: float, seed: int) -> void:
+    var tool := SurfaceTool.new()
+    tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var rows := [[0.0,0.5],[world["cap"],0.42],[world["cap"]+CAP_TAIL,0.0]]
+    for r in range(rows.size()-1):
+        for pick in [[0,r],[1,r],[1,r+1],[0,r],[1,r+1],[0,r+1]]:
+            tool.set_color(Color(0.05, 0.05, 0.09, 0.0 if pick[0] else rows[pick[1]][1]))
+            tool.add_vertex(Vector3(FACE_X-0.05, top-rows[pick[1]][0], z+away*0.9*pick[0]))
+    Paint._add(parent, tool.commit(), Paint.dusk(), "PaintedNook")
+    var kind := posmod(seed*7, 4)
+    tool = SurfaceTool.new()
+    tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var corners := []
+    for pick in [[0,1],[1,1],[1,0],[0,0]]:
+        corners.append([Vector3(FACE_X-0.06, top-0.1+0.62*pick[1], z+away*(-0.12+1.15*pick[0])), Vector2((kind+0.01+0.98*pick[0])*0.25, 0.99-0.98*pick[1]), 0.95])
+    Paint._quad(tool, corners)
+    Paint._add(parent, tool.commit(), material("undergrowth"), "PaintedClump")
 
 # A jump block: the world's cut stone slab on a narrower core of its wall.
 static func block(parent: Node3D, top: float) -> void:
     var x := FACE_X-0.1
     var slab: float = world["slab"]
     if top > slab:
-        _wall(parent, -0.92, 0.92, func(_z: float) -> float: return top, x,
+        _wall(parent, [-0.92, 0.92], func(_z: float) -> float: return top, x,
             [[slab-0.12,0.5],[slab+0.03,0.55],[minf(slab+0.35, top-0.01),0.95],[top,0.84]])
     card(parent, "slab", Vector3(x-0.02, top+0.03-slab, 0), slab).name = "PaintedSlab"
 

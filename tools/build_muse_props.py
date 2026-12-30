@@ -160,6 +160,17 @@ def matched(image):
     return image.crop((best[1], 0, best[2], image.height))
 
 
+def mist(image):
+    """Dissolve the straight upper cut of a panorama into the haze behind it."""
+    pixels = np.asarray(image.convert("RGBA")).astype(float)
+    height, width = pixels.shape[:2]
+    x = np.arange(width) / width
+    depth = 0.42 + 0.06 * np.sin(x * 19 + 1) + 0.04 * np.sin(x * 47)
+    part = np.clip(np.arange(height)[:, None] / height / depth[None, :], 0, 1)
+    pixels[:, :, 3] *= part * part * (3 - 2 * part)
+    return Image.fromarray(pixels.round().astype("uint8"), "RGBA")
+
+
 def world(stage):
     source = ROOT / f"art/references/muse-2d/{stage}-palya"
     out = ROOT / f"assets/backgrounds/side_stage{stage:02d}"
@@ -174,6 +185,8 @@ def world(stage):
         worlds.save(resize(image, size), out, name, True)
         sizes[name] = [height, round(size[0] / worlds.PX, 3), kind]
     scene = worlds.crown(worlds.shoulders(cut(rim(load(source, f"p{stage:02d}_kulissza")))))
+    if stage == 9:
+        scene = mist(scene)
     worlds.save(resize(scene, (1280, round(1280 * scene.height / scene.width))), out, "scene", True)
     front = cut(rim(load(source, f"p{stage:02d}_eloter")))
     if stage == 3:

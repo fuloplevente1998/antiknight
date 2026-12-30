@@ -9,7 +9,7 @@
   egyszerű felületekre sütve. A 3D-t Claude készíti, a képeket Muse.
 
 ## Kiadás
-- main: 0.1.0 (kód 27), CI zöld. Munkaág: 0.1.3 (kód 30), teszt-APK.
+- main = munkaág: 0.1.3 (kód 30). A repó új neve: `antiknight`.
 - Play-csomag: `store/play/`. Aláíró titkok a GitHubon, a `.jks` Levinél.
 
 ## Kész (ág: claude/eloquent-edison-olh2bd)
@@ -55,4 +55,4 @@
 - Pályánkénti ellenféltípusok (jégőr, kovács, csontváz, árnyékőr).
 
 ## Szabály
-Push/merge/Play csak Levi szavára. Jelentés: kész/folyamatban/hibás külön.
+Push/merge/Play csak Levi szavára. Feltöltés előtt mindig friss `main`-ből indulj, régi másolatból NE. Jelentés: kész/folyamatban/hibás külön.

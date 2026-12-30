@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AntiKnight · Action platformer for Android</title>
+<meta name="description" content="You are the dark knight: storm the castle! 10 stages, side view or 3D.">
+<meta name="theme-color" content="#120e16">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="AntiKnight · Action platformer for Android">
+<meta property="og:description" content="You are the dark knight: storm the castle! 10 stages, side view or 3D.">
+<meta property="og:url" content="https://fuloplevente1998.github.io/antiknight/en.html">
+<meta property="og:image" content="https://fuloplevente1998.github.io/antiknight/img/og.jpg">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="500">
+<link rel="icon" type="image/webp" href="img/favicon.webp">
+<link rel="alternate" hreflang="hu" href="index.html">
+<style>
+:root{--bg:#120e16;--panel:#1d1721;--line:#4a3a33;--cream:#f6ecd6;--muted:#cfc2ae;--gold:#f3d48b;--edge:#c9a45a;--red:#c8232f;--wine:#7d0f1b;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;background:radial-gradient(120% 60rem at 50% 0,#3a1a2b 0,#1c1220 45%,var(--bg) 100%) no-repeat var(--bg);color:var(--cream);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.6;overflow-wrap:break-word}
+a{color:var(--gold);text-underline-offset:3px}
+a:focus-visible{outline:3px solid #fff3c4;outline-offset:3px;border-radius:4px}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;line-height:1.2;text-wrap:balance}
+.skip{position:absolute;left:-999px;top:8px;background:var(--gold);color:#241409;padding:8px 14px;border-radius:8px;z-index:9;font-weight:700}
+.skip:focus{left:8px}
+.lang{display:inline-block;background:rgba(18,14,22,.88);border:1px solid var(--edge);border-radius:99px;padding:6px 14px;font-size:14px;font-weight:700;text-decoration:none}
+.lang:hover{background:#3a1a2b}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px;text-align:center;padding:24px 18px 34px}
+footer p{margin:4px 0}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+.wrap{max-width:1180px;margin:0 auto}
+.hero{position:relative}
+.hero>.lang{position:absolute;top:12px;right:12px;z-index:2}
+.art{position:relative}
+.art img{display:block;width:100%;height:clamp(250px,70vw,340px);object-fit:cover;object-position:24% 30%}
+.art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(60,14,40,.28),rgba(125,15,27,.12) 45%,rgba(18,14,22,.35) 68%,#1c1220 100%),radial-gradient(130% 100% at 50% 30%,transparent 55%,rgba(18,14,22,.7))}
+.title{position:relative;margin-top:-54px;text-align:center;padding:0 18px}
+.title .icon{width:84px;height:84px;border-radius:20px;border:2px solid var(--edge);box-shadow:0 8px 28px rgba(0,0,0,.6)}
+.badge{margin:12px 0 0;color:var(--gold);font-size:12px;font-weight:700;letter-spacing:.12em}
+h1{margin:4px 0 0;font-size:clamp(40px,11vw,76px);color:var(--gold);letter-spacing:.03em;text-shadow:0 3px 0 var(--wine),0 6px 24px rgba(0,0,0,.7)}
+.lead{margin:10px auto 0;max-width:38em;font-size:clamp(16px,2.4vw,20px)}
+.ctas{display:flex;flex-direction:column;align-items:center;gap:8px;margin:22px 18px 8px}
+.soon{display:block;width:100%;max-width:380px;text-align:center;padding:14px 20px;border-radius:14px;font-weight:700;background:#2b252c;border:2px dashed #8d7a55;color:#d8ccb5;cursor:default}
+.ctas small{color:var(--muted);font-size:14px}
+section{padding:14px 18px 8px}
+h2{font-size:clamp(24px,4vw,32px);color:var(--gold);margin:22px 0 14px;text-align:center}
+h2::after{content:"";display:block;width:72px;height:3px;margin:10px auto 0;background:linear-gradient(90deg,var(--wine),var(--red),var(--wine));border-radius:2px}
+.text{max-width:46em;margin:0 auto;text-align:center}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px 0 0;padding:0;list-style:none}
+.chips li{border:1px solid var(--edge);background:#2a1d25;border-radius:99px;padding:5px 14px;font-size:14px;font-weight:600}
+.grid{display:grid;grid-template-columns:1fr;gap:18px}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+figure img{display:block;width:100%;height:auto}
+figcaption{padding:10px 14px;font-size:14.5px;color:var(--muted)}
+figcaption b{color:var(--gold)}
+.tall{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:860px;margin:0 auto}
+.tall figcaption{padding:8px;font-size:13px;text-align:center}
+.stages{list-style:none;margin:0;padding:0;counter-reset:s;display:grid;grid-template-columns:1fr;gap:10px}
+.stages li{counter-increment:s;display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.stages li::before{content:counter(s);flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--wine);border:2px solid var(--edge);font-weight:700}
+.stages b{display:block;line-height:1.3}
+.stages span{color:var(--muted);font-size:14px;display:block;line-height:1.35}
+.cards{display:grid;grid-template-columns:1fr;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--edge);border-radius:14px;padding:14px 18px}
+.card h3{margin:0 0 6px;font-size:19px;color:var(--gold)}
+.card p{margin:0;font-size:15px}
+.note{margin-top:14px;color:var(--muted)}
+footer{margin-top:28px}
+@media (min-width:600px){.grid,.cards,.stages{grid-template-columns:repeat(2,minmax(0,1fr))}.tall{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}}
+@media (min-width:900px){
+.art img{height:auto;aspect-ratio:1024/500;object-position:center}
+.art{border-radius:0 0 22px 22px;overflow:hidden}
+.title{margin-top:-120px}
+.title .icon{width:104px;height:104px}
+section{padding-left:28px;padding-right:28px}
+.grid.more,.cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap">
+<header class="hero">
+<a class="lang" href="index.html" lang="hu" hreflang="hu">Magyar</a>
+<div class="art"><img src="img/hero.webp" width="1024" height="500" fetchpriority="high" alt="The dark knight in a red cape, with sword and shield, facing the castle gate"></div>
+<div class="title">
+<img class="icon" src="img/icon.webp" width="192" height="192" fetchpriority="high" alt="">
+<p class="badge">ANDROID · OFFLINE · MAGYAR + ENGLISH</p>
+<h1>AntiKnight</h1>
+<p class="lead">You are the dark knight: storm the castle! 10 stages, side view or 3D.</p>
+</div>
+</header>
+<main id="main">
+<div class="ctas">
+<!-- Megjelenés után a lenti <span> cseréje linkre:
+     https://play.google.com/store/apps/details?id=com.fultechstudios.antiknight
+     Tesztgomb (most rejtve):
+     https://play.google.com/apps/testing/com.fultechstudios.antiknight -->
+<span class="soon">Coming soon to Google Play</span>
+<small>Early version: the game is still growing.</small>
+</div>
+<section>
+<h2>About the game</h2>
+<p class="text">This time it is not the hero who storms the castle, but you: the dark knight. Run, jump and cut your way through the guards, from the castle courtyard to the Citadel of the Crown.</p>
+<ul class="chips"><li>10 stages</li><li>Side view and 3D</li><li>3 difficulty levels</li><li>Magyar + English</li><li>Works offline</li><li>No ads</li></ul>
+</section>
+<section>
+<h2>Two views, one game</h2>
+<p class="text">Switch with a single button between the classic side view and a 3D camera that follows the knight, even mid-run.</p>
+<div class="grid" style="margin-top:18px">
+<figure><img src="img/3-citadella-3d.webp" width="1120" height="630" loading="lazy" decoding="async" alt="3D view in the Citadel of the Crown: the dark knight from behind, facing a hammer-wielding giant"><figcaption><b>3D view</b> – the camera follows the knight</figcaption></figure>
+<figure><img src="img/4-citadella-2d.webp" width="1120" height="630" loading="lazy" decoding="async" alt="Side view in the Citadel of the Crown: the dark knight holding a sword"><figcaption><b>Side view</b> – the classic platformer</figcaption></figure>
+</div>
+</section>
+<section>
+<h2>Screenshots</h2>
+<div class="grid more">
+<figure><img src="img/1-varudvar-3d.webp" width="1120" height="630" loading="lazy" decoding="async" alt="3D view: the dark knight on the paved road of the castle courtyard, between banners"><figcaption><b>Castle courtyard</b> – 3D view</figcaption></figure>
+<figure><img src="img/2-dermedt-bastya-2d.webp" width="1120" height="630" loading="lazy" decoding="async" alt="Side view: a snowy, icy bastion with a shield-bearing guard ahead"><figcaption><b>Frozen bastion</b> – side view</figcaption></figure>
+<figure><img src="img/5-szelmalom-volgy-3d.webp" width="1120" height="630" loading="lazy" decoding="async" alt="3D view: a village road with windmills and saw traps in the foreground"><figcaption><b>Windmill valley</b> – 3D view</figcaption></figure>
+<figure><img src="img/6-kiralyi-kertek-2d.webp" width="1120" height="630" loading="lazy" decoding="async" alt="Side view: a blooming royal garden with statues, the knight surrounded by a shield"><figcaption><b>The royal gardens</b> – side view</figcaption></figure>
+<figure><img src="img/7-fomenu.webp" width="1120" height="630" loading="lazy" decoding="async" alt="The main menu with the AntiKnight title and the castle"><figcaption><b>Main menu</b></figcaption></figure>
+<figure><img src="img/8-palyavalaszto.webp" width="1120" height="630" loading="lazy" decoding="async" alt="Stage select screen with the ten stages"><figcaption><b>Stage select</b></figcaption></figure>
+</div>
+</section>
+<section>
+<h2>Portrait mode too</h2>
+<div class="grid tall">
+<figure><img src="img/allo-3d.webp" width="480" height="853" loading="lazy" decoding="async" alt="Portrait mode, 3D view in the courtyard"><figcaption><b>3D view</b></figcaption></figure>
+<figure><img src="img/allo-2d.webp" width="480" height="853" loading="lazy" decoding="async" alt="Portrait mode, side view in the windmill valley"><figcaption><b>Side view</b></figcaption></figure>
+<figure><img src="img/allo-menu.webp" width="480" height="853" loading="lazy" decoding="async" alt="Portrait mode, main menu"><figcaption><b>Main menu</b></figcaption></figure>
+</div>
+</section>
+<section>
+<h2>Ten stages, ten worlds</h2>
+<ol class="stages">
+<li><div><b>Castle courtyard</b><span>The inner gate</span></div></li>
+<li><div><b>The royal gardens</b><span>The lost path</span></div></li>
+<li><div><b>Eagle Crag</b><span>Over the abyss</span></div></li>
+<li><div><b>Frozen bastion</b><span>The ice gate</span></div></li>
+<li><div><b>Iron foundry</b><span>The fire quarter</span></div></li>
+<li><div><b>Windmill valley</b><span>Before the siege</span></div></li>
+<li><div><b>The forgotten catacombs</b><span>The road of the dead</span></div></li>
+<li><div><b>Shadow gorge</b><span>The broken bridge</span></div></li>
+<li><div><b>Blackwood fortress</b><span>The last watch</span></div></li>
+<li><div><b>Citadel of the Crown</b><span>The final siege</span></div></li>
+</ol>
+</section>
+<section>
+<h2>Features</h2>
+<div class="cards">
+<div class="card"><h3>Sword and shield</h3><p>Attack, or block the blow.</p></div>
+<div class="card"><h3>Enemies</h3><p>Guards, scouts, archers, hammer-wielding giants and the captain.</p></div>
+<div class="card"><h3>Traps</h3><p>Spikes, saws, fire traps, chasms, water and lava.</p></div>
+<div class="card"><h3>Pickups</h3><p>Healing, stronger strikes, a shield, winged boots.</p></div>
+<div class="card"><h3>Every run is different</h3><p>The sections of a stage are shuffled on every start, so even the same stage never plays the same way twice.</p></div>
+<div class="card"><h3>Three difficulty levels</h3><p>Easy, normal and hard. Higher levels bring longer stages, more enemies and more obstacles.</p></div>
+</div>
+<p class="text note">Play in landscape or portrait, with or without an internet connection. No ads and no in-app purchases.</p>
+</section>
+<section>
+<h2>Privacy in short</h2>
+<p class="text">The game collects no data and asks for no permissions on your phone. The stage you reached and the chosen difficulty stay on your device.<br><a href="privacy.html">Privacy Policy</a></p>
+</section>
+</main>
+<footer>
+<p>FulTechStudios · Contact: <a href="mailto:fultechstudios@gmail.com">fultechstudios@gmail.com</a></p>
+<p><a href="adatkezeles.html" lang="hu">Adatvédelmi szabályzat</a> · <a href="privacy.html" lang="en">Privacy Policy</a></p>
+</footer>
+</div>
+</body>
+</html>

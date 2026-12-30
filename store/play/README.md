@@ -8,7 +8,7 @@
 | `hu-HU/telefon/1–8` | Telefonos képernyőképek (1920×1080) |
 | `hu-HU/` és `en-US/`: `cim.txt`, `rovid_leiras.txt`, `teljes_leiras.txt` | Áruházi adatlap, nyelvenként (a képek közösek) |
 | `kiadasi_megjegyzes.txt`, mindkét nyelven | A kiadás „Újdonságok” mezője |
-| `ADATVEDELEM.md` | Adatvédelmi szabályzat (nyilvános link kell hozzá) |
+| `ADATVEDELEM.md` | Adatvédelmi szabályzat; link: https://fuloplevente1998.github.io/antiknight/adatkezeles.html (angolul: …/privacy.html) |
 | `KONZOL-VALASZOK.md` | Adatbiztonság, korhatár, célközönség |
 
 ## Aláírás: GitHub-titkok

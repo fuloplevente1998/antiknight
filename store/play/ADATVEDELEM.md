@@ -15,4 +15,4 @@ Hatályos: a közzététel napjától. Alkalmazás: `com.fultechstudios.antiknig
 
 Ha ez változik, a szabályzat a frissítés kiadása előtt módosul.
 
-Kapcsolat: **[IDE ÍRD A NYILVÁNOS ELÉRHETŐSÉGET]**
+Kapcsolat: fultechstudios@gmail.com

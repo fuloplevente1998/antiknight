@@ -7,11 +7,9 @@
 - 2D nézet teljesen oldalnézetes. A 3D kevés háromszög: a 2D festett képei
   egyszerű felületekre sütve. A 3D-t Claude készíti, a képeket Muse.
 
-## 0.1.0 (kód 27)
-- Workflow: „Build and test”, párhuzamos, cache-elt; debug APK, aláírt APK + AAB.
-- Play-csomag: `store/play/` (szöveg, képek, ikon, válaszok, lépések).
-- Appikon kész. Aláíró titkok a GitHubon (Levi tette be); a `.jks` Levinél.
-- CI teljesen zöld a mainen (f8887ec), APK 132 MB, AAB 131 MB.
+## Kiadás
+- main: 0.1.0 (kód 27), CI zöld. Munkaág: 0.1.2 (kód 29), teszt-APK.
+- Play-csomag: `store/play/`. Aláíró titkok a GitHubon, a `.jks` Levinél.
 
 ## Kész (ág: claude/eloquent-edison-olh2bd)
 - 2D: mind a 10 pálya, kevert (minden indulás új pálya).
@@ -23,12 +21,10 @@
   csak a zászlónál.
 - **Muse képei mind a 10 pályán, 2D-ben és 3D-ben**
   (`tools/build_muse_props.py`).
-- Festett talaj, lekerekített lépcsők; 3D fények, víz, láva, tűz
-  (`painted_*.gdshader`), kamera a várudvar-mockup szerint, álló mód.
+- Festett talaj, 3D fények, víz, láva, tűz (`painted_*.gdshader`), álló mód.
 - **Új modellek** saját Blender-scriptből (`tools/blender/build_*.py`):
   hős, 5 ellenfél (`hero_*`, `foe_*`), fűrész, tüske (`snare_*`).
-- 3D: legfeljebb 1080 sor; tartósan 42 FPS alatt a felbontás csökken.
-- Díszletkorlát 40 000 háromszög (Levi emelte), a teszté 60 000; NEHÉZ hosszon is teljesül mind a 10 pályán.
+- Díszletkorlát 40 000 háromszög (Levi emelte), a teszté 60 000.
 - **Bővítés 1. fázis**: 3 csillag, összesítő, mentés (`progress.gd`,
   `stage_result.gd`).
 - **2. fázis**: felső út az 1. pályán (`upper_way.gd`), 3D-ben terasz.
@@ -53,7 +49,6 @@
 - A smoke „OK"-t írhat bukott assert mellett is: a SCRIPT ERROR számít.
 - Ugrás: `LEAP_CARRY` 1,2 a pályán, a gyorsítással nem adódik össze.
 - Régi yard-GLTF, terasz-GLB-k, `enemy_*`, `trap_saw_*` nem használtak; az export kihagyja.
-- A régi streameres út csak a tesztben él (`StageGenerator.streamed`).
 - Mentés: `user://reverse_platformer_progress.cfg`, kompatibilis marad.
 
 ## Hiányzik

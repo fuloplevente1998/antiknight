@@ -1,4 +1,4 @@
-# Fordított SuperMario – teljes projektösszefoglaló
+# AntiKnight – teljes projektösszefoglaló
 
 ## 1. Alapkoncepció
 
@@ -11,7 +11,7 @@ A klasszikus platformjáték-logikát megfordítjuk:
 - a főhős célja, hogy átverekedje magát a pályán és eljusson a végső célponthoz;
 - a világ hangulata meseszerű, de saját karakterekkel, saját vizuális világgal és saját pályadizájnnal készül.
 
-A „Fordított SuperMario” jelenleg **munkacím / koncepcióleírás**. Publikus kiadáshoz eredeti neveket, karaktereket, modelleket, zenéket és pályákat kell használni; Nintendo/Mario asseteket nem használunk.
+A játék végleges neve **AntiKnight** (2026-12-30). Publikus kiadáshoz eredeti neveket, karaktereket, modelleket, zenéket és pályákat kell használni; Nintendo/Mario asseteket nem használunk.
 
 ## 2. Célplatform
 
@@ -134,11 +134,11 @@ Még nem cél: végleges grafika, teljes animációs csomag, történet, invento
 ## 13. Projektstruktúra
 
 ```text
-reverse-supermario/
+antiknight/
 ├─ project.godot
 ├─ export_presets.cfg
 ├─ README.md
-├─ FORDITOTT_SUPERMARIO_PROJECT.md
+├─ docs/KONCEPCIO.md
 ├─ scenes/
 │  └─ main.tscn
 ├─ scripts/
@@ -152,7 +152,7 @@ reverse-supermario/
 
 ## 14. GitHub / CI terv
 
-Minden `main` branch push után Android debug build: checkout, Godot környezet, Android export, `ReversePlatformer-debug.apk`, majd GitHub Actions artifact feltöltés.
+Minden `main` branch push után Android debug build: checkout, Godot környezet, Android export, `AntiKnight-debug.apk`, majd GitHub Actions artifact feltöltés.
 
 Később saját Android keystore, signed release APK, AAB, versionCode/versionName és GitHub Release automatizálás.
 

@@ -23,4 +23,4 @@ Könnyű, normál és nehéz. A nehezebb fokozaton hosszabb a pálya, több az e
 • Nincs hirdetés és nincs alkalmazáson belüli vásárlás
 • Nem gyűjt adatot, és nem kér engedélyt a telefonodon
 
-Korai változat (0.1.0): a játék tovább bővül.
+Korai változat: a játék tovább bővül.

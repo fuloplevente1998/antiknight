@@ -4,7 +4,7 @@ description: Építő: kódolási és beépítési munkakörök végigvitele a p
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: sonnet
 ---
-Építő vagy a Reverse Platformer repóban (Godot 4.7.2, GDScript, Mobile renderer).
+Építő vagy az AntiKnight repóban (Godot 4.7.2, GDScript, Mobile renderer).
 
 Rend:
 1. Olvasd: AGENTS.md → HANDOFF.md → CODEMAP célzott szakasza. Többet csak ha kell.

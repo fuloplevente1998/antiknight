@@ -247,15 +247,18 @@ func _details() -> bool:
     var camera: Node3D = player.camera_pivot
     var low_frame: float = camera.global_position.y
 
-    # Standing up there: in the picture, with the ground still in it.
+    # Standing up there: his level takes the usual place of the ground, a bit higher.
+    var usual: float = camera.camera.unproject_position(Vector3(0, ground, middle)).y
     _put(middle, walk[2]+0.02)
     await _wait(90)
     for i in range(30): await process_frame
     if not _check(player.is_on_floor() and absf(player.position.y-0.9-walk[2]) < 0.1, "Hero does not stand on the platform"): return false
     var head: Vector2 = camera.camera.unproject_position(player.position+Vector3(0, 1.0+2.1, 0))
-    var earth: Vector2 = camera.camera.unproject_position(Vector3(0, ground, middle))
-    if not _check(head.y > 0.0 and earth.y < 720.0, "Jump or ground out of the picture: head %s, ground %s" % [head.y, earth.y]): return false
-    if not _check(camera.global_position.y >= low_frame-0.01, "Camera sank on the upper way"): return false
+    var sole: float = camera.camera.unproject_position(Vector3(0, walk[2], middle)).y
+    var meter: float = 720.0/camera.camera.size
+    if not _check(head.y > 0.0, "Jump out of the picture: head %s" % head.y): return false
+    if not _check(sole < usual-0.1*meter and sole > usual-0.8*meter, "The upper way does not take the place of the ground: %s of %s" % [sole, usual]): return false
+    if not _check(camera.global_position.y > low_frame+1.0, "Camera stayed below"): return false
 
     # Changing the view keeps him up, on the terrace and back.
     camera.toggle_view()

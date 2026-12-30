@@ -31,7 +31,11 @@ const TURN := 0.34
 var _turned := 0.0
 var _pace := Vector3.ZERO
 var _lift := 0.0
-var _upper := 0.0 # Side view: how far the picture has risen for the upper way.
+# Side view: the level the hero is on sits where the main way usually does, the
+# one he left slides out of the picture. A small rest tells he is off the way.
+const OFF_SHARE := 0.2
+const OFF_MOST := 0.7
+var _shift := 0.0 # Side view: how far the picture has moved to another level.
 @onready var camera: Camera3D = $Camera3D
 
 func _ready() -> void:
@@ -61,7 +65,7 @@ func set_view(enabled: bool) -> void:
     side_view = enabled
     target.get_parent().call("set_side_view", enabled)
     look_ahead = LOOK_AHEAD
-    _upper = _upper_need()
+    _shift = _shift_need()
     global_position = _focus()
     _turned = 0.0
     _pace = Vector3.ZERO
@@ -71,7 +75,7 @@ func set_view(enabled: bool) -> void:
 func _process(delta: float) -> void:
     if side_view and absf(target.velocity.z) > 0.2:
         look_ahead = lerpf(look_ahead, signf(target.velocity.z) * LOOK_AHEAD * (1.0 - 0.55 * upright()), 1.0 - exp(-1.5 * delta))
-    _upper = lerpf(_upper, _upper_need(), 1.0 - exp(-4.0 * delta))
+    _shift = lerpf(_shift, _shift_need(), 1.0 - exp(-4.0 * delta))
     var focus := _focus()
     if not side_view:
         _follow(focus, delta)
@@ -122,17 +126,17 @@ func _focus() -> Vector3:
         var ground: float = target.get_parent().side_ground_height(hero.z)
         var floor_center: float = COURSE_FLOOR_CENTER if target.get_parent().on_side_course() else SIDE_FLOOR_CENTER
         floor_center = lerpf(floor_center, side_size() * TALL_FLOOR, upright())
-        return Vector3(0, ground + floor_center + maxf(_upper, hero.y - ground - 4.8), hero.z + look_ahead)
+        return Vector3(0, ground + floor_center + maxf(_shift, hero.y - ground - 4.8), hero.z + look_ahead)
     return hero
 
-# Standing on a high platform raises the side view; the ground stays in it.
-# An upright phone already sees high enough.
-func _upper_need() -> float:
+# From the main way to the level he last stood on, above or below it.
+func _shift_need() -> float:
     var way: Node3D = target.get_parent().get("upper_way")
     if way == null or way.standing_top == -INF:
         return 0.0
     var ground: float = target.get_parent().side_ground_height(target.global_position.z)
-    return clampf(way.standing_top - ground - 2.8, 0.0, 2.2) * (1.0 - upright())
+    var level: float = way.standing_top - ground
+    return level - clampf(level * OFF_SHARE, -OFF_MOST, OFF_MOST)
 
 func _place_camera() -> void:
     camera.projection = Camera3D.PROJECTION_ORTHOGONAL if side_view else Camera3D.PROJECTION_PERSPECTIVE

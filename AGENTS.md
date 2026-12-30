@@ -1,11 +1,11 @@
-# AGENTS.md — Reverse Platformer munkaszabályok
+# AGENTS.md — AntiKnight munkaszabályok
 
 Minden munkamenet ezzel indul: AGENTS.md → CODEMAP.md (csak a feladathoz tartozó
 szakasz) → HANDOFF.md → utána a konkrét fájlok. Ne olvass végig nagy fájlokat,
 ha a CODEMAP célzottan odavisz.
 
 ## Projekt
-- Fordított SuperMario (munkacím): eredeti, Nintendo-mentes 3D platform-akció, Android.
+- AntiKnight: eredeti, Nintendo-mentes 3D platform-akció, Android.
 - A játékos az antihős; ellenfelei a „jók". Két nézet: side view + third-person.
 - Motor: Godot 4.7.2 stable, GDScript, Mobile renderer. Nem Unreal, nem Three.js.
 - Irány: issue #9 — Godot generator rebuild (10 biome, 700–1300 m pályák,

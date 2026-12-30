@@ -1,6 +1,6 @@
-# Átadó: Reverse Platformer, 1. pálya újraépítése
+# Átadó: AntiKnight, 1. pálya újraépítése
 
-Repó: `fuloplevente1998/reverse-supermario`.
+Repó: `fuloplevente1998/antiknight`.
 
 ## Feladat
 Az 1. pálya **első 100 m-e** (z = −15…85) legyen mockup-minőségű 2D oldalnézetben (igazi platformer) és 3D third-personben, **egy közös 3D assetkészlettel**; külön csak a parallax hátterek és a HUD. A megmaradó rész: motor (Godot 4.7.2, Mobile), irányítás, ellenfelek, mentés (`user://reverse_platformer_progress.cfg` kompatibilis marad), tesztek, APK-folyamat. A többi 9 pálya csak Levi jóváhagyása után. Push, merge, Play csak Levi szavára.

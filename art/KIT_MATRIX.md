@@ -1,6 +1,6 @@
-# Reverse Platformer · környezeti készletek
+# AntiKnight · környezeti készletek
 
-A számozás a [tíz mockup](https://github.com/fuloplevente1998/reverse-supermario/tree/407f7ca256d0e8f7b7c5870141f88f030c853c70/art/references/stage-mockups-2026-10-01) képcímeit követi. A kódnevek forrása a main 00fdc9f verziójában a scripts/stage_generator.gd STAGES tömbje. A készletek Blender-látványtervek és importálható modellek. A kódbeli pályanevek változatlanok.
+A számozás a [tíz mockup](https://github.com/fuloplevente1998/antiknight/tree/407f7ca256d0e8f7b7c5870141f88f030c853c70/art/references/stage-mockups-2026-10-01) képcímeit követi. A kódnevek forrása a main 00fdc9f verziójában a scripts/stage_generator.gd STAGES tömbje. A készletek Blender-látványtervek és importálható modellek. A kódbeli pályanevek változatlanok.
 
 | Mockup | Kód | 1. Közös váz | 2. Bőr és rátét | 3. Saját elemek |
 |---|---|---|---|---|
@@ -296,7 +296,7 @@ A rács sorrendje oszlop × sor. A lejátszás a bal felső sarokban kezdődik, 
 
 ## 5. Pályánkénti beépítés
 
-Az audit a [tíz kötelező mockupot](https://github.com/fuloplevente1998/reverse-supermario/tree/407f7ca256d0e8f7b7c5870141f88f030c853c70/art/references/stage-mockups-2026-10-01) és a [készletjeleneteket](#jelenetek) veti össze. A két kamera Blenderben mutatja a javasolt beépítést. Az elrendezések a helyszínhez igazodnak. A karakterek változatlanok.
+Az audit a [tíz kötelező mockupot](https://github.com/fuloplevente1998/antiknight/tree/407f7ca256d0e8f7b7c5870141f88f030c853c70/art/references/stage-mockups-2026-10-01) és a [készletjeleneteket](#jelenetek) veti össze. A két kamera Blenderben mutatja a javasolt beépítést. Az elrendezések a helyszínhez igazodnak. A karakterek változatlanok.
 
 **Közös illesztés.** A méret X × Y × Z méterben értendő. Egységnyi méretarány, +Y felfelé, −Z előre. A bank modulok 4 m-enként követik a hosszanti peremet. A szakasz két oldalán a díszes előlap nézzen kifelé, a helyi X tengely a pályával párhuzamos legyen. Az alsó középpont Y = járószint − 2,02 m. A mélység fele mínusz 0,12 m kerüljön a peremen túlra a szoknyával való átfedéshez. Csak folytonos, sík talajnál használd. A rés, mozgó platform és híd alatt hagyd ki. A díszítéshez szükséges oldalsó talajt ellenőrizd. Azonos mintát 1–2 példány után szakíts meg a meglévő falakkal. A százalék a pálya hosszára vonatkozik. A már kiosztott nagy elemeket tartsd meg egy példányban.
 

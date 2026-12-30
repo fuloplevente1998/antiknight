@@ -1,6 +1,6 @@
-# Adatvédelmi szabályzat – Reverse Platformer
+# Adatvédelmi szabályzat – AntiKnight
 
-Hatályos: a közzététel napjától. Alkalmazás: `com.fuloplevente.reverseplatformer`
+Hatályos: a közzététel napjától. Alkalmazás: `com.fultechstudios.antiknight`
 
 - **Nem gyűjtünk adatot.** Az alkalmazás nem gyűjt, nem továbbít és nem ad át
   személyes vagy használati adatot sem nekünk, sem másnak.

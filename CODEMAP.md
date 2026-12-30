@@ -1,4 +1,4 @@
-# CODEMAP — Reverse Platformer (main, ab0b509 alapján, 2026-12-29)
+# CODEMAP — AntiKnight (main, ab0b509 alapján, 2026-12-29)
 
 Csak célzott olvasáshoz. Sorok = fájlméret a mainen.
 

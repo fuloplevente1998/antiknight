@@ -1,4 +1,4 @@
-# Reverse Platformer – folytatási és tervezési leírás
+# AntiKnight – folytatási és tervezési leírás
 Állapot: 0.1.8-art-sample, 2026-09-30. Aktív fejlesztési ág: `art/blender-knight-study`.
 
 A legfrissebb grafikai mintaszakasz döntései, forrásai, tesztjei és korlátai: [SIDE_SAMPLE_0.1.8.md](SIDE_SAMPLE_0.1.8.md).\nA 2026-10-01-i, referencia-közeli oldalnézeti folytatás rögzített célja és lépéssora: [SIDE_VIEW_REFERENCE_ROADMAP_2026-10-01.md](SIDE_VIEW_REFERENCE_ROADMAP_2026-10-01.md).
@@ -34,7 +34,7 @@ Az APK által használt új háttér viszont verziózott fájl: `assets/backgrou
 | Szerkeszthető modellek | `art/source/`, `art/source/world/*.blend` |
 | Generálás és udvaroptimalizálás | `tools/blender/`, `tools/verify_courtyard_runtime.py` |
 | Korábbi karakter- és környezettervek | `art/BLENDER_STUDY.md`, `art/WORLD_ART.md` |
-| Kezdeti koncepció – történeti dokumentum | `FORDITOTT_SUPERMARIO_PROJECT.md` |
+| Kezdeti koncepció – történeti dokumentum | `docs/KONCEPCIO.md` |
 | Android build, ellenőrzések és export | `.github/workflows/android-build.yml` |
 
 ## Az első pálya konkrét felépítése

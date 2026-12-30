@@ -23,4 +23,4 @@ Easy, normal and hard. Higher levels bring longer stages, more enemies and more 
 • No ads and no in-app purchases
 • Collects no data and asks for no permissions on your phone
 
-Early version (0.1.0): the game is still growing.
+Early version: the game is still growing.

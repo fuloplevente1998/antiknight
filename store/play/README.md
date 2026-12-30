@@ -1,4 +1,4 @@
-# Google Play csomag – Reverse Platformer 0.1.0
+# Google Play csomag – AntiKnight
 
 ## Mi van itt
 | Fájl | Hova kell |
@@ -25,15 +25,15 @@ Eredmény a futás oldalán, az *Artifacts* résznél:
 
 | Artifact | Mire jó |
 | --- | --- |
-| `ReversePlatformer-play-aab` | Ezt kell a Play Console-ba feltölteni |
-| `ReversePlatformer-release-apk` | Ugyanaz, közvetlen telepítéshez |
-| `ReversePlatformer-debug-apk` | Tesztváltozat, a kiadás mellé települ |
+| `AntiKnight-play-aab` | Ezt kell a Play Console-ba feltölteni |
+| `AntiKnight-release-apk` | Ugyanaz, közvetlen telepítéshez |
+| `AntiKnight-debug-apk` | Tesztváltozat, a kiadás mellé települ |
 
 A workflow **nem** tölt fel semmit a Playre.
 
 ## Első feltöltés
 1. [ ] Play Console-fiók, a személyazonosság ellenőrzésével.
-2. [ ] Végleges név és csomagnév. A `com.fuloplevente.reverseplatformer` az
+2. [x] Végleges név és csomagnév (AntiKnight). A `com.fultechstudios.antiknight` az
        első feltöltés után **nem változtatható**.
 3. [ ] Alkalmazás létrehozása, Play App Signing bekapcsolva.
 4. [ ] `ADATVEDELEM.md`: elérhetőség beírása, nyilvános link megadása.
@@ -48,4 +48,4 @@ A workflow **nem** tölt fel semmit a Playre.
 ## Következő kiadás
 Minden feltöltéshez nagyobb `version/code` kell, mindhárom presetben
 (`export_presets.cfg`), a `version/name` és a `project.godot`
-`config/version` pedig együtt változik. Most: 0.1.0, kód 27.
+`config/version` pedig együtt változik. Most: 0.1.3, kód 30.

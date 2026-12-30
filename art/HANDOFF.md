@@ -1,4 +1,4 @@
-# Reverse Platformer · Astra 5
+# AntiKnight · Astra 5
 
 Az `art/astra-stage-complete` ág alapja `237d255`. A pályák külön commitokban követik egymást.
 

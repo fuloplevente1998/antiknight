@@ -1,4 +1,4 @@
-# ASSET_CONTRACT — Reverse Platformer (Godot 4.7.2)
+# ASSET_CONTRACT — AntiKnight (Godot 4.7.2)
 
 Készült: 2026-12-29. Forrás: `regi-assetek/` leltár (glTF JSON-parse), `scripts/` és
 `scenes/` méretek, HANDOFF.md régi-ág összefoglalója (a

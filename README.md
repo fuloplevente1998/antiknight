@@ -1,4 +1,4 @@
-# Reverse Platformer
+# AntiKnight
 
 Magyar nyelvű akció-platformer Androidra: te vagy a sötét lovag, aki betör a
 várba. Tíz pálya, minden induláskor újrakevert szakaszokkal, és egyetlen
@@ -50,9 +50,9 @@ változásra magától fut, kézzel a *Run workflow* gombbal indul.
 
 | Artifact | Mi ez |
 | --- | --- |
-| `ReversePlatformer-debug-apk` | Tesztváltozat (`….preview` csomag), a kiadás mellé települ |
-| `ReversePlatformer-release-apk` | Aláírt kiadás, közvetlen telepítéshez |
-| `ReversePlatformer-play-aab` | Aláírt csomag a Play Console-ba |
+| `AntiKnight-debug-apk` | Tesztváltozat (`….preview` csomag), a kiadás mellé települ |
+| `AntiKnight-release-apk` | Aláírt kiadás, közvetlen telepítéshez |
+| `AntiKnight-play-aab` | Aláírt csomag a Play Console-ba |
 
 Az aláírt fájlokhoz három GitHub-titok kell; ez és a teljes Google Play
 csomag (szövegek, képek, lépések): [store/play/README.md](store/play/README.md).

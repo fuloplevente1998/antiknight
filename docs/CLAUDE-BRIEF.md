@@ -1,4 +1,4 @@
-# Átadási brief — Reverse Platformer (Claude részére)
+# Átadási brief — AntiKnight (Claude részére)
 
 Tulajdonos: Fülöp Levente (Levi). Kommunikáció: magyarul, röviden, pontosan.
 A munka rendje: `CLAUDE.md` + `.claude/` környezet (Sonnet 5.6 munka, Opus 5.6 grafika-subagent).

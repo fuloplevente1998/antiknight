@@ -51,11 +51,11 @@ func _build_menu() -> void:
     _shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(_shade)
     _heading = Label.new()
-    _heading.text = tr("K O R O N A   Á R N Y É K A")
+    _heading.text = tr("A   V Á R   K A P U J Á I G")
     _heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     UiKit.style_label(_heading, 21, Color("#fbe7b4"))
     add_child(_heading)
-    _title = UiKit.GoldTitle.new(tr("A VÁR KAPUJÁIG"))
+    _title = UiKit.GoldTitle.new("AntiKnight")
     add_child(_title)
     _play = _button(_start)
     UiKit.style_button(_play, 32, true, 16)
@@ -143,9 +143,9 @@ func _arrange() -> void:
     var title_size := int(clampf(safe.size.x * 0.0515, 60.0, 82.0))
     var title_width := title_size * 9.2
     var title_center := minf(center, safe.end.x - 40.0 - title_width * 0.5)
-    _heading.position = Vector2(title_center - 300, safe.position.y + 36)
+    _heading.position = Vector2(title_center - 300, safe.position.y + 40 + title_size * 1.25)
     _heading.size = Vector2(600, 30)
-    _title.arrange(Rect2(title_center - title_width * 0.5, safe.position.y + 60, title_width, title_size * 1.25), title_size)
+    _title.arrange(Rect2(title_center - title_width * 0.5, safe.position.y + 32, title_width, title_size * 1.25), title_size)
     var bottom := safe.end.y - 44.0
     _stages.position = Vector2(right - column, bottom - 62)
     _stages.size = Vector2(column * 0.5 - 10, 62)
@@ -170,9 +170,9 @@ func _arrange_upright(safe: Rect2) -> void:
     var center := safe.get_center().x
     var column := minf(safe.size.x-96.0, 580.0)
     var title_size := int(clampf(safe.size.x*0.096, 48.0, 76.0))
-    _heading.position = Vector2(center-300, safe.position.y+84)
+    _heading.position = Vector2(center-300, safe.position.y+88+title_size*1.25)
     _heading.size = Vector2(600, 30)
-    _title.arrange(Rect2(safe.position.x, safe.position.y+116, safe.size.x, title_size*1.25), title_size)
+    _title.arrange(Rect2(safe.position.x, safe.position.y+80, safe.size.x, title_size*1.25), title_size)
     var bottom := safe.end.y-96.0
     _stages.position = Vector2(center-column*0.5, bottom-70)
     _stages.size = Vector2(column*0.5-10, 70)

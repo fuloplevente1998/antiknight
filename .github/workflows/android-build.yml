@@ -179,18 +179,18 @@ jobs:
           STORE="$HOME/.local/share/reverse-platformer/preview-debug.keystore"
           if [ ! -f "$STORE" ]; then
             mkdir -p "$(dirname "$STORE")"
-            keytool -genkeypair -noprompt -keystore "$STORE" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Reverse Platformer Preview,O=FulTech Studios,C=HU"
+            keytool -genkeypair -noprompt -keystore "$STORE" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AntiKnight Preview,O=FulTech Studios,C=HU"
           fi
           export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$STORE"
           export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
-          bash .github/scripts/export_android.sh debug "Android Debug" ReversePlatformer-debug.apk
-          apksigner verify build/ReversePlatformer-debug.apk
+          bash .github/scripts/export_android.sh debug "Android Debug" AntiKnight-debug.apk
+          apksigner verify build/AntiKnight-debug.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ReversePlatformer-debug-apk
-          path: build/ReversePlatformer-debug.apk*
+          name: AntiKnight-debug-apk
+          path: build/AntiKnight-debug.apk*
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
@@ -245,23 +245,23 @@ jobs:
             echo "::error::The three signing secrets do not belong together (file, password or alias). See store/play/README.md."
             exit 1
           fi
-          bash .github/scripts/export_android.sh release "Android Release" ReversePlatformer.apk
-          bash .github/scripts/export_android.sh release "Android Play" ReversePlatformer.aab
-          apksigner verify --print-certs build/ReversePlatformer.apk | grep SHA-256
-          jarsigner -verify build/ReversePlatformer.aab | grep "jar verified"
+          bash .github/scripts/export_android.sh release "Android Release" AntiKnight.apk
+          bash .github/scripts/export_android.sh release "Android Play" AntiKnight.aab
+          apksigner verify --print-certs build/AntiKnight.apk | grep SHA-256
+          jarsigner -verify build/AntiKnight.aab | grep "jar verified"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ReversePlatformer-play-aab
-          path: build/ReversePlatformer.aab*
+          name: AntiKnight-play-aab
+          path: build/AntiKnight.aab*
           if-no-files-found: error
           compression-level: 0
           retention-days: 90
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ReversePlatformer-release-apk
-          path: build/ReversePlatformer.apk*
+          name: AntiKnight-release-apk
+          path: build/AntiKnight.apk*
           if-no-files-found: error
           compression-level: 0
           retention-days: 90

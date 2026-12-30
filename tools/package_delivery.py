@@ -16,7 +16,7 @@ paths = {p for p in tracked if p and (root / p).is_file()}
 paths.add("art/source/world/runtime_optimization.json")
 paths.update(str(p.relative_to(root)) for p in (root / "assets/models").glob("courtyard_environment_part*.bin"))
 
-project_zip = out / f"ReversePlatformer-{release_version}-project.zip"
+project_zip = out / f"AntiKnight-{release_version}-project.zip"
 with zipfile.ZipFile(project_zip, "w", zipfile.ZIP_DEFLATED) as archive:
     for name in sorted(paths):
         if (root / name).is_file():
@@ -33,8 +33,8 @@ with zipfile.ZipFile(project_zip, "w", zipfile.ZIP_DEFLATED) as archive:
         "reference_binaries": "Original chat attachments are documented but not stored in this build unless separately committed."
     }, indent=2))
 
-apk = out / f"ReversePlatformer-{release_version}-teszt.apk"
-shutil.copyfile(root / "artifact/ReversePlatformer-debug.apk", apk)
+apk = out / f"AntiKnight-{release_version}-teszt.apk"
+shutil.copyfile(root / "artifact/AntiKnight-debug.apk", apk)
 checksum = hashlib.sha256(apk.read_bytes()).hexdigest()
 (out / (apk.name + ".sha256")).write_text(checksum + "  " + apk.name + "\n")
 
@@ -66,7 +66,7 @@ if release_version == "0.1.9":
     )
 else:
     notes = (
-        f"# {release_version} – Reverse Platformer preview\n\n"
+        f"# {release_version} – AntiKnight preview\n\n"
         "CI által ellenőrzött fejlesztői build és forráscsomag.\n\n"
         f"Commit: {os.environ['GITHUB_SHA']}\n"
     )

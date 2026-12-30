@@ -1,4 +1,4 @@
-# Bővítési terv — érdekesebb és hosszabb Reverse Platformer
+# Bővítési terv — érdekesebb és hosszabb AntiKnight
 
 Készült: 2026-12-30 · Állapot: Levi döntéseivel véglegesítve (14. pont),
 a számok a mai kódhoz igazítva (0.1.0)

@@ -10,7 +10,7 @@ Szia! Ugyanahhoz az oldalnézetes platformjátékhoz kérek új festett képeket
 
 **További szabályok**
 3. Egy képen egy tárgy, középen, teljes egészében, kis margóval.
-4. Átlátszó PNG. Ha nem megy, egyszínű #FF00FF háttér, árnyék és átmenet nélkül. Zöld háttér ne legyen.
+4. Átlátszó PNG. Ha nem megy, egyszínű #FF00FF háttér, árnyék és átmenet nélkül. Zöld háttér ne legyen. Fénykör, ragyogás a tárgy körül ne legyen (a fényt a játék teszi rá).
 5. Karakter, felirat, vízjel, keret, játékgomb ne legyen rajta.
 6. A színek, az anyagok és a fény a pálya mockupját kövessék.
 7. Saját, eredeti rajz legyen. Nintendo vagy más védett figura, jel, tárgy tilos.

@@ -21,7 +21,7 @@ Hiányzó csillag, UGYANAZ az alak
 ### `ikon_liliom.png`
 Arany liliom (a pályán is ez a felvehető tárgy)
 
-> A golden fleur-de-lis, softly glowing.
+> A golden fleur-de-lis with a dark steel edge, clean hard cutout, no glow, no halo, no aura around it.
 
 ### `ikon_naplo.png`
 Naplóoldal (a pályán is ez)

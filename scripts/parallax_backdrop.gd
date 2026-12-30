@@ -75,6 +75,15 @@ const COURSE_SKY_TRIM := 6.0/1280.0
 const COURSE_SHORTEST := 340 # Image pixels before the strip may turn again.
 const COURSE_CAMERA := 40.0 # How far past both ends of the course the strips reach.
 const COURSE_MARGIN := 16.0 # Half a very wide phone screen, and some.
+# Extra pictures of stage one: castle gates before the middle layer, and
+# flowers along the bottom edge of the screen, well below the walkway.
+const COURSE_ART := "res://assets/backgrounds/side_stage01/%s.webp"
+const GATE_SIZE := Vector2(13.8, 5.0)
+const GATE_FOOT := -2.6
+const GATE_COLUMN := 585.0 # The park between the painted towers: never tower before tower.
+const GATE_APART := 26.0
+const BORDER_SIZE := Vector2(7.6, 1.48)
+const BORDER_TOP := -3.65
 var _course := false
 
 static func build(game: Node3D, number: int) -> Node3D:
@@ -123,6 +132,8 @@ func _build_side_layers(textures: Array, view_height: float, center_y: float) ->
         root.add_child(group)
         if _course and not COURSE_TURNS[i].is_empty():
             group.add_child(_course_strip(i, textures[i], view_height))
+            if i == 2:
+                _course_gates(group)
             _side_layers.append({"group": group, "factor": LAYER_FACTORS[i], "x": SIDE_X[i], "drop": COURSE_DROPS[i], "sink": COURSE_SINK[i], "strip": true})
             continue
         # The approved stage-one look has no foreground strip over the course.
@@ -151,20 +162,68 @@ func _build_side_layers(textures: Array, view_height: float, center_y: float) ->
             tile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             group.add_child(tile)
         _side_layers.append({"group": group, "factor": LAYER_FACTORS[i], "x": SIDE_X[i], "drop": COURSE_DROPS[i], "sink": COURSE_SINK[i]})
+    if _course:
+        _course_border(root)
+
+func _course_reach(factor: float) -> Vector2:
+    var course_end: float = get_parent().get_meta("side_course")["end"]
+    return Vector2(-COURSE_CAMERA*factor-COURSE_MARGIN, (course_end+COURSE_CAMERA)*factor+COURSE_MARGIN)
+
+# Every run of a layer's strip as [from and to column, from and to metre].
+func _course_run_places(layer: int) -> Array:
+    var reach := _course_reach(LAYER_FACTORS[layer])
+    var at := reach.x
+    var places := []
+    for run: Vector2 in course_runs(SideStageOne.course_seed+layer, COURSE_TURNS[layer], (reach.y-reach.x)/_tile_width*COURSE_IMAGE):
+        var next := at+absf(run.y-run.x)/COURSE_IMAGE*_tile_width
+        places.append([run, Vector2(at, next)])
+        at = next
+    return places
+
+func _course_card(group: Node3D, title: String, texture: Texture2D, size: Vector2, at: Vector3, tint: Color) -> MeshInstance3D:
+    var card := MeshInstance3D.new()
+    card.name = title
+    card.mesh = QuadMesh.new()
+    card.mesh.size = size
+    var mat := _layer_material(texture, true)
+    mat.albedo_color = tint
+    mat.texture_repeat = false
+    card.material_override = mat
+    card.position = at
+    card.rotation.y = -PI*0.5
+    card.layers = SIDE_RENDER_LAYER
+    card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    group.add_child(card, true)
+    return card
+
+func _course_gates(group: Node3D) -> void:
+    var last := -INF
+    for run: Array in _course_run_places(2):
+        var share: float = (GATE_COLUMN-run[0].x)/(run[0].y-run[0].x)
+        var z := lerpf(run[1].x, run[1].y, share)
+        if share > 0.0 and share < 1.0 and z-last >= GATE_APART:
+            _course_card(group, "CourseGate", load(COURSE_ART % "mid_c"), GATE_SIZE, Vector3(SIDE_X[2]-0.5, GATE_FOOT+GATE_SIZE.y*0.5, z), COURSE_TINTS[2])
+            last = z
+
+func _course_border(root: Node3D) -> void:
+    var group := Node3D.new()
+    group.name = "CourseBorder"
+    root.add_child(group)
+    var reach := _course_reach(LAYER_FACTORS[4])
+    var size := Vector2(reach.y-reach.x, BORDER_SIZE.y)
+    var card := _course_card(group, "CourseFlowers", load(COURSE_ART % "border"), size, Vector3(SIDE_X[4], BORDER_TOP-size.y*0.5, (reach.x+reach.y)*0.5), Color.WHITE)
+    card.material_override.texture_repeat = true
+    card.material_override.uv1_scale = Vector3(size.x/BORDER_SIZE.x, 0.98, 1)
+    card.material_override.uv1_offset.y = 0.01
+    _side_layers.append({"group": group, "factor": LAYER_FACTORS[4], "x": SIDE_X[4], "drop": 0.0, "sink": 0.0, "strip": true})
 
 func _course_strip(layer: int, texture: Texture2D, view_height: float) -> MeshInstance3D:
-    var factor: float = LAYER_FACTORS[layer]
-    var at := -COURSE_CAMERA*factor-COURSE_MARGIN
-    var course_end: float = get_parent().get_meta("side_course")["end"]
-    var end := (course_end+COURSE_CAMERA)*factor+COURSE_MARGIN
     var tool := SurfaceTool.new()
     tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-    for run: Vector2 in course_runs(SideStageOne.course_seed+layer, COURSE_TURNS[layer], (end-at)/_tile_width*COURSE_IMAGE):
-        var next := at+absf(run.y-run.x)/COURSE_IMAGE*_tile_width
+    for run: Array in _course_run_places(layer):
         for corner: Vector2 in [Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,0),Vector2(1,1),Vector2(0,1)]:
-            tool.set_uv(Vector2(lerpf(run.x, run.y, corner.x)/COURSE_IMAGE, corner.y))
-            tool.add_vertex(Vector3(SIDE_X[layer], (0.5-corner.y)*view_height, lerpf(at, next, corner.x)))
-        at = next
+            tool.set_uv(Vector2(lerpf(run[0].x, run[0].y, corner.x)/COURSE_IMAGE, corner.y))
+            tool.add_vertex(Vector3(SIDE_X[layer], (0.5-corner.y)*view_height, lerpf(run[1].x, run[1].y, corner.x)))
     var strip := MeshInstance3D.new()
     strip.name = "ParallaxSide%s" % LAYER_NAMES[layer]
     strip.mesh = tool.commit()

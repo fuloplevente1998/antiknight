@@ -19,11 +19,13 @@
 - Felvehető tárgyak (`pickup.gd`): 4 fajta, 4–12 db pályánként.
 - Győzelem csak a zászlónál; végképernyő gombjai középen; díszletek
   egyenes talppal.
+- **Muse 1. pályás képei bent 2D-ben és 3D-ben**: 8 tárgy, várkapus kulissza,
+  virágos előtér (`tools/build_muse_props.py`).
 - 10 smoke zöld helyben, a `side_worlds` 9 pályán × 3 nehézségen.
 
 ## Következő
 1. Levi telefonos próbája: FPS, tempó, ütés, 3D kinézet.
-2. Muse új képei (`docs/muse-kepek/`, 105 kép) → beépítés 2D-be és 3D-be.
+2. Muse képei a 2–10. pályához (`docs/muse-kepek/`) → beépítés 2D-be, 3D-be.
    A mockupképek a listák mellé külön mennek, nincsenek a repóban.
 3. Játékötletek, Levi választ: kombó, ellenőrzőpont-gyógyulás, jól
    időzített védés, érmék, pályánkénti ellenfelek, főellenfél.

@@ -12,19 +12,26 @@ const PICTURES := {
     "lamp": Vector2(2.7, 0.9), "brazier": Vector2(1.9, 1.12), "barrel": Vector2(1.1, 0.98),
     "crate": Vector2(1.0, 1.04), "balustrade": Vector2(0.95, 2.5), "roses": Vector2(1.15, 2.3),
     "signpost": Vector2(1.55, 1.06), "cypress_a": Vector2(3.6, 1.1), "cypress_b": Vector2(3.2, 1.3),
+    "lion": Vector2(2.4, 1.48), "fountain": Vector2(2.6, 3.56), "great_banner": Vector2(3.3, 1.77),
+    "flower_urn": Vector2(2.0, 1.29), "fire_bowl": Vector2(1.55, 0.82), "cargo": Vector2(1.55, 2.82),
+    "palisade": Vector2(1.3, 2.02), "arch": Vector2(3.1, 4.47),
 }
 const TREES := ["cypress_a", "cypress_b"]
-const MIRRORED := ["planter", "lamp", "barrel", "roses", "cypress_a", "cypress_b", "ivy_a", "ivy_b"]
+# Big sights stay rare: they only come with their own groups.
+const LANDMARKS := ["fountain", "arch"]
+# Burning pictures: size of the flame, and its foot as a share of the height.
+const FLAMES := {"brazier": Vector2(0.95, 0.9), "fire_bowl": Vector2(0.85, 0.96)}
+const MIRRORED := ["planter", "lamp", "barrel", "roses", "cypress_a", "cypress_b", "ivy_a", "ivy_b", "flower_urn", "palisade", "cargo"]
 # Each zone of the course gets one theme; a theme is a set of small groups
 # [picture, offset] and the free metres between groups.
 const THEMES := {
-    "garden": {"rest":[2.4,4.2], "groups":[[["roses",0.0],["cypress_b",2.3]], [["planter",0.0],["cypress_a",2.2]], [["urn",0.0],["balustrade",2.2],["planter",4.6]], [["statue",0.0],["roses",2.3]]]},
-    "grove": {"rest":[2.2,4.6], "groups":[[["cypress_a",0.0],["cypress_b",2.1]], [["cypress_b",0.0],["roses",2.1],["cypress_a",4.0]], [["signpost",0.0],["cypress_a",2.0]]]},
-    "yard": {"rest":[2.4,4.6], "groups":[[["barrel",0.0],["crate",1.8]], [["crate",0.0],["lamp",1.9]], [["signpost",0.0],["barrel",2.0]], [["brazier",0.0],["cypress_b",2.2]]]},
-    "terrace": {"rest":[3.4,5.6], "groups":[[["urn",0.0],["balustrade",2.1],["statue",4.2]], [["brazier",0.0],["balustrade",2.2]], [["lamp",0.0],["planter",2.0]], [["cypress_a",0.0],["urn",2.0]]]},
+    "garden": {"rest":[2.4,4.2], "groups":[[["roses",0.0],["cypress_b",2.3]], [["planter",0.0],["cypress_a",2.2]], [["urn",0.0],["balustrade",2.2],["planter",4.6]], [["statue",0.0],["roses",2.3]], [["flower_urn",0.0],["fountain",3.0],["flower_urn",6.0]], [["arch",0.0],["roses",4.0]]]},
+    "grove": {"rest":[2.2,4.6], "groups":[[["cypress_a",0.0],["cypress_b",2.1]], [["cypress_b",0.0],["roses",2.1],["cypress_a",4.0]], [["signpost",0.0],["cypress_a",2.0]], [["cypress_b",0.0],["arch",2.9],["cypress_a",5.8]], [["lion",0.0],["cypress_b",2.2]]]},
+    "yard": {"rest":[2.4,4.6], "groups":[[["barrel",0.0],["crate",1.8]], [["crate",0.0],["lamp",1.9]], [["signpost",0.0],["barrel",2.0]], [["brazier",0.0],["cypress_b",2.2]], [["cargo",0.0],["palisade",2.8]], [["palisade",0.0],["great_banner",2.3]], [["great_banner",0.0],["cargo",2.7]]]},
+    "terrace": {"rest":[3.4,5.6], "groups":[[["urn",0.0],["balustrade",2.1],["statue",4.2]], [["brazier",0.0],["balustrade",2.2]], [["lamp",0.0],["planter",2.0]], [["cypress_a",0.0],["urn",2.0]], [["fire_bowl",0.0],["lion",1.9],["fire_bowl",3.8]], [["great_banner",0.0],["flower_urn",2.2],["great_banner",4.4]]]},
 }
 const HANGING := ["ivy_a","ivy_b","banner"]
-const AT_LEAST := 3 # Of every picture, so no course looks bare.
+const AT_LEAST := 3 # Of every picture where the course is long enough.
 const BARE := 9.0 # Metres without a picture before one more is tried.
 
 static func build(game: Node3D, course: Dictionary) -> void:
@@ -37,8 +44,8 @@ static func build(game: Node3D, course: Dictionary) -> void:
         # Rooted slightly behind the cap stones, so no cut edge shows.
         var x := 3.4 if item[0] in TREES else 1.9
         var card := Paint.card(root, item[0], Vector3(x, game.side_ground_height(item[1])-0.04, item[1]), item[2], _mirror(item[0], rng))
-        if item[0] == "brazier":
-            Paint.flame(card, Vector3(0.02, item[2]*0.9, 0), 0.95, rng.randf())
+        if FLAMES.has(item[0]):
+            Paint.flame(card, Vector3(0.02, item[2]*FLAMES[item[0]].y, 0), FLAMES[item[0]].x, rng.randf())
     for item in _vines(course, rng):
         var height := _vine_size(item[0]).y
         Paint.card(root, item[0], Vector3(Paint.FACE_X-0.06, game.side_ground_height(item[1])+0.1-height, item[1]), height, _mirror(item[0], rng))
@@ -64,6 +71,9 @@ static func _props(course: Dictionary, ground: Callable, rng: RandomNumberGenera
     var props := []
     var zones: Array = [Vector2(-13.0, course["zones"][0].x)]
     zones.append_array(course["zones"])
+    # The widest pictures choose their level ground first.
+    for id: String in LANDMARKS+["cargo"]:
+        _ensure(id, 1, course, ground, rng, props)
     var names := []
     for zone: Vector2 in zones:
         if names.is_empty():
@@ -88,17 +98,37 @@ static func _props(course: Dictionary, ground: Callable, rng: RandomNumberGenera
     for id: String in TREES:
         if _fits(id, course["end"]-1.5, course, ground, props):
             props.append([id, course["end"]-1.5, 3.3])
-    for id: String in PICTURES:
-        var count := props.filter(func(item): return item[0] == id).size()
-        for attempt in range(400):
-            if count >= AT_LEAST:
-                break
-            var at := rng.randf_range(-12.0, course["end"]-1.0)
-            if _fits(id, at, course, ground, props):
-                props.append([id, at, _tall(id, rng)])
-                count += 1
+    # Round by round, so a short course still shows a little of everything.
+    for enough in range(1, AT_LEAST+1):
+        for id: String in PICTURES:
+            if id not in LANDMARKS:
+                _ensure(id, enough, course, ground, rng, props)
     _fill(course, ground, rng, props)
     return props
+
+# Adds copies at random places until the course has `enough` of a picture.
+static func _ensure(id: String, enough: int, course: Dictionary, ground: Callable, rng: RandomNumberGenerator, props: Array) -> void:
+    var count := props.filter(func(item): return item[0] == id).size()
+    for attempt in range(400):
+        if count >= enough:
+            return
+        var at := rng.randf_range(-12.0, course["end"]-1.0)
+        if _fits(id, at, course, ground, props):
+            props.append([id, at, _tall(id, rng)])
+            count += 1
+    # No room left: it takes the place of one of the many trees.
+    for i in range(props.size()-1, -1, -1):
+        if count >= enough:
+            return
+        var tree: Array = props[i]
+        if tree[0] not in TREES or props.filter(func(item): return item[0] == tree[0]).size() <= AT_LEAST:
+            continue
+        props.remove_at(i)
+        if _fits(id, tree[1], course, ground, props):
+            props.append([id, tree[1], _tall(id, rng)])
+            count += 1
+        else:
+            props.insert(i, tree)
 
 # One more picture in every long bare stretch where the route leaves room.
 static func _fill(course: Dictionary, ground: Callable, rng: RandomNumberGenerator, props: Array) -> void:
@@ -109,7 +139,7 @@ static func _fill(course: Dictionary, ground: Callable, rng: RandomNumberGenerat
             if other[1] <= z:
                 last = maxf(last, other[1])
         if z-last >= BARE*0.5 and not props.any(func(item): return item[1] > z and item[1] < last+BARE):
-            var ids := PICTURES.keys()
+            var ids := PICTURES.keys().filter(func(id): return id not in LANDMARKS)
             Course._shuffle(rng, ids)
             for id: String in ids:
                 if _fits(id, z, course, ground, props):

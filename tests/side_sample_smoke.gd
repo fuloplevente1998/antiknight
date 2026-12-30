@@ -48,6 +48,11 @@ func _dressing(seed_value: int) -> void:
         assert(counts.get(id,0)>=4,"Painted cut-out missing from the course: "+id)
     for id in ["planter","urn","statue","lamp","brazier","barrel","crate","balustrade","roses","signpost","cypress_a","cypress_b"]:
         assert(counts.get(id,0)>=3,"Painted cut-out missing from the course: "+id)
+    for id in ["lion","great_banner","flower_urn","fire_bowl","cargo","palisade","fountain","arch"]:
+        assert(counts.get(id,0)>=(1 if id in ["fountain","arch"] else 3),"Painted cut-out missing from the course: "+id)
+    var gates: Array = stage.find_children("CourseGate*","MeshInstance3D",true,false)
+    assert(gates.size()>=2,"Castle gates missing from the middle layer")
+    assert(stage.find_children("CourseFlowers","MeshInstance3D",true,false).size()==1,"Flower border missing")
     _painted_objects(stage)
     assert(last_z>220.0,"Dressing must reach the finish")
     props.sort()

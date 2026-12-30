@@ -43,6 +43,7 @@ var _mats := {}
 var _air := Color.WHITE
 var _course := {}
 var _last := {}
+const BORDER := Vector2(5.8, 1.13) # One repeat of stage one's flower border.
 var _along := 1.0 # Metres of one repeat of the wall picture, along and down.
 var _down := 1.0
 
@@ -224,7 +225,7 @@ func _flush() -> void:
 
 func _dressing(number: int, side: float, rng: RandomNumberGenerator) -> void:
     var props: Dictionary = Yard.sizes() if number == 1 else Paint.world["props"]
-    var flames: Dictionary = {"brazier": 0.95} if number == 1 else Worlds.WORLDS[number]["flames"]
+    var flames: Dictionary = {"brazier": 0.95, "fire_bowl": 0.85} if number == 1 else Worlds.WORLDS[number]["flames"]
     for item: Array in Yard.standing(_course, rng) if number == 1 else Dressing.standing(_course, props, rng):
         var size: Array = props[item[0]]
         var half: float = size[1]*0.5
@@ -262,7 +263,7 @@ func _wings(id: String, side: float, inner: float, wide: float, step: Vector2, t
     while z < end+BEYOND*0.8:
         var place := clampi(int(z/end*places), 0, places-1)
         if Paint.world.has("mixed"): # One garden all along: its pictures alternate.
-            var kinds := 3 if id == "near" else 2
+            var kinds := 3
             _last[id] = (_last.get(id, 0)+rng.randi_range(1, kinds-1)) % kinds
             place = _last[id]
         var picture := "%s_%s" % [id, "abcd"[place]]
@@ -276,7 +277,16 @@ func _wings(id: String, side: float, inner: float, wide: float, step: Vector2, t
             _stand(picture, Vector3(side*x, ground-(Worlds.sink(Paint.stage, picture)+0.02)*height, z), Vector2(width, height), rng.randf() < 0.5, tint)
             if id == "near":
                 _shade(Vector3(side*x, ground, z-0.5), width*1.05, 5.0)
+                if Paint.stage == 1:
+                    _border(side, x-width*0.5, Vector2(ground, z-0.7), rng)
         z += rng.randf_range(step.x, step.y)
+
+# A flower border hides the foot of a painted place; a bush closes its near end.
+func _border(side: float, inner: float, at: Vector2, rng: RandomNumberGenerator) -> void:
+    for i in range(2):
+        _stand("border", Vector3(side*(inner+BORDER.x*(i+0.5)), at.x-0.1, at.y), BORDER, false, Color.WHITE)
+    var kind := rng.randi_range(0, 3)
+    _stand("undergrowth", Vector3(side*inner, at.x-0.08, at.y-0.1), Vector2(2.6,1.5), rng.randf() < 0.5, Color.WHITE, Vector2(kind+0.01,kind+0.99)*0.25)
 
 func _over_gap(z: float) -> bool:
     return _course["gaps"].any(func(gap: Vector2): return z > gap.x-0.6 and z < gap.y+0.6)

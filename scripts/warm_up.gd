@@ -8,6 +8,8 @@ const Art = preload("res://scripts/art.gd")
 const Slash = preload("res://scripts/slash_arc.gd")
 const Shot = preload("res://scripts/projectile.gd")
 const Pickup = preload("res://scripts/pickup.gd")
+const GimmickArt = preload("res://scripts/gimmick_art.gd")
+const Secrets = preload("res://scripts/secrets.gd")
 const FRAMES := 10
 const SPECK := 0.01
 
@@ -53,6 +55,14 @@ func _fill(game: Node3D) -> void:
         card.texture = picture
         card.billboard = BaseMaterial3D.BILLBOARD_ENABLED
         add_child(card)
+    # The moving parts and the secrets, in whichever view the stage opens.
+    for soft: bool in [true, false]:
+        GimmickArt._node(self, "warm", QuadMesh.new(), GimmickArt.material("crumble", true, soft), 7)
+    for painted: bool in [true, false]:
+        var panel := MeshInstance3D.new()
+        panel.mesh = QuadMesh.new()
+        panel.material_override = Secrets.panel_skin(painted)
+        add_child(panel)
     var kinds := []
     for foe in game.get_tree().get_nodes_in_group("enemies"):
         if foe.archetype not in kinds and foe.visual_root:

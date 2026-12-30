@@ -21,6 +21,7 @@ const HEALTH_SHARE := [50, 70, 90] # Percent of health left at the goal.
 const PAR_SPEED := [1.44, 2.0, 2.55] # Par is the course length at this speed, m/s.
 
 const LILIES := 5 # On a stage, on hard; the easier levels have the first 3 or 4.
+const SECRETS := 3 # On hard; the easier levels have the first two.
 const CAPE_AT := [10, 20] # Lilies for the black cape and for the one hemmed in gold.
 
 # Set while the self test plays: these keys replace the saved ones and nothing
@@ -62,6 +63,9 @@ static func total_stars() -> int:
 static func lily_count(level: int) -> int:
     return LILIES - 2 + level
 
+static func secret_count(level: int) -> int:
+    return SECRETS if level == LEVELS - 1 else SECRETS - 1
+
 static func total_lilies() -> int:
     var total := 0
     for mask: int in read()["lilies"]:
@@ -85,6 +89,9 @@ static func keep(number: int, kind: String, slot: int) -> bool:
             state["pages"].append(number)
             state["pages"].sort()
         file.set_value(SECTION, "pages", state["pages"])
+    elif kind == "secret":
+        state["secrets"][number - 1] |= 1 << slot
+        file.set_value(SECTION, "secrets", state["secrets"])
     else:
         state["lilies"][number - 1] |= 1 << slot
         file.set_value(SECTION, "lilies", state["lilies"])
@@ -94,7 +101,11 @@ static func keep(number: int, kind: String, slot: int) -> bool:
 static func keepsakes(number: int, level: int) -> Dictionary:
     var state := read()
     var there := lily_count(level)
-    return {"lilies": _ones(state["lilies"][number - 1] & ((1 << there) - 1)), "lily_total": there, "page": number in state["pages"]}
+    var hidden := secret_count(level)
+    return {
+        "lilies": _ones(state["lilies"][number - 1] & ((1 << there) - 1)), "lily_total": there, "page": number in state["pages"],
+        "secrets": _ones(state["secrets"][number - 1] & ((1 << hidden) - 1)), "secret_total": hidden,
+    }
 
 static func _ones(mask: int) -> int:
     var count := 0
@@ -220,7 +231,7 @@ static func _parse(file: ConfigFile) -> Dictionary:
         "side_view": not (file.get_value(SECTION, "side_view", true) is bool) or file.get_value(SECTION, "side_view", true),
         "sound": not (file.get_value(SECTION, "sound", true) is bool) or file.get_value(SECTION, "sound", true),
         "stars": [], "star3_time": [], "star3_flawless": [], "best_times": [],
-        "lilies": [], "pages": [],
+        "lilies": [], "pages": [], "secrets": [],
     }
     var furthest := clampi(int(_number(file.get_value(SECTION, "unlocked_stage", 1), 1)), 1, STAGES)
     var masks = file.get_value(SECTION, "stars", [])
@@ -229,9 +240,12 @@ static func _parse(file: ConfigFile) -> Dictionary:
     var times = file.get_value(SECTION, "best_times", [])
     var lilies = file.get_value(SECTION, "lilies", [])
     var found = file.get_value(SECTION, "pages", [])
+    var secrets = file.get_value(SECTION, "secrets", [])
     for index in range(STAGES):
         var flowers = _item(lilies, index)
         state["lilies"].append(flowers & ((1 << LILIES) - 1) if flowers is int else 0)
+        var hidden = _item(secrets, index)
+        state["secrets"].append(hidden & ((1 << SECRETS) - 1) if hidden is int else 0)
         if found is Array and found.any(func(page): return page is int and page == index + 1):
             state["pages"].append(index + 1)
         var mask = _item(masks, index)

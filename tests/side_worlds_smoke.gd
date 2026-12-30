@@ -134,6 +134,7 @@ func _walk(number: int, seed_value: int, level: int) -> bool:
     Stage.course_seed = seed_value
     Stage.course = {"stage":number}
     Stage.keep_course = true
+    Stage.bare = true # The road itself; gimmicks_smoke.gd walks it with its moving parts.
     var stage = load("res://scenes/stage%d.tscn" % number).instantiate()
     root.add_child(stage)
     for i in range(3): await physics_frame

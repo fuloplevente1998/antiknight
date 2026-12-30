@@ -265,7 +265,7 @@ func _physics_process(delta: float) -> void:
         _stuck += delta
     if gap != Vector2.INF and place.y - 0.9 < _stage.side_ground_height(gap.x - 0.5) - 1.5:
         _carry(gap.y + 1.0)
-    elif _stuck > 2.5:
+    elif _stuck > (6.0 if _gate_ahead(place) else 2.5): # A gate opens in time.
         _carry(place.z + 3.0)
     var onward := 0.0 if halt else 1.0
     if _stage.side_view:
@@ -279,6 +279,12 @@ func _foe_ahead(place: Vector3) -> Node3D:
         if way.z > -0.8 and way.z < 2.4 and absf(way.y) < 1.5:
             return foe
     return null
+
+func _gate_ahead(place: Vector3) -> bool:
+    for part: Node3D in get_tree().get_nodes_in_group("gimmicks"):
+        if part.kind == "gate" and absf(part.global_position.z - place.z) < 2.5:
+            return true
+    return false
 
 func _carry(z: float) -> void:
     var player: CharacterBody3D = _stage.player

@@ -10,6 +10,7 @@ const SIDE_PACE := 0.55
 @export var attack_range := 1.7
 @export var attack_cooldown := 0.9
 @export var aggro_range := 22.0
+var sight := 1.0 # Mist and bushes shorten how far it sees (gimmicks.gd).
 
 @export var archetype := "guard"
 const Projectile = preload("res://scripts/projectile.gd")
@@ -66,14 +67,14 @@ func _physics_process(delta: float) -> void:
     var distance := flat.length()
     var direction := flat.normalized()
     var desired := Vector3.ZERO
-    if distance <= aggro_range:
+    if distance <= aggro_range*sight:
         rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), minf(1.0, delta * 8.0))
         if archetype == "archer":
             if distance > 9.0:
                 desired = direction * move_speed
             elif distance < 4.0:
                 desired = -direction * move_speed
-            if distance <= 12.0 and _can_see_player():
+            if distance <= 12.0*sight and _can_see_player():
                 _try_attack()
         elif distance > attack_range:
             desired = direction * move_speed
@@ -124,7 +125,7 @@ func _hold_post(delta: float) -> void:
     var offset := player.global_position - global_position
     var distance := Vector2(offset.x, offset.z).length()
     rotation.y = atan2(offset.x, offset.z)
-    if distance <= 12.0 and offset.y > -1.6 and _can_see_player():
+    if distance <= 12.0*sight and offset.y > -1.6 and _can_see_player():
         _try_attack()
     if detail_animation:
         detail_attack_time = maxf(0.0, detail_attack_time - delta)

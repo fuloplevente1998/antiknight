@@ -22,6 +22,8 @@ const STEP := Vector2(34.0, 46.0)
 var kind := "heal"
 var slot := 0 # Which lily of the stage.
 var had := false # Collected on an earlier run: only its shade is left.
+var secret := false # Out of a hiding place (secrets.gd).
+var taken := false
 var upper := false # Lies on the upper way, taken only from up there.
 var _age := 0.0
 var _icon: Sprite3D
@@ -57,13 +59,15 @@ static func _clear_spot(course: Dictionary, z: float) -> float:
             clear = clear and absf(z-float(block[2] if block.size() > 2 else block[0])) > 2.4
         for trap in course.get("traps", [])+course.get("spikes", []):
             clear = clear and absf(z-float(trap[1] if trap is Array else trap)) > 3.0
+        for part: Dictionary in course.get("gimmicks", []):
+            clear = clear and (z < part["z0"]-1.8 or z > part["z1"]+1.8)
         if clear:
             return z
         z += 0.5
     return z
 
 func _ready() -> void:
-    add_to_group("keepsakes" if kind in ["lily", "page"] else "upper_pickups" if upper else "pickups")
+    add_to_group("keepsakes" if kind in ["lily", "page"] else "secret_prizes" if secret else "upper_pickups" if upper else "pickups")
     var shape := CollisionShape3D.new()
     var ball := SphereShape3D.new()
     ball.radius = 0.8
@@ -102,6 +106,7 @@ func _on_body_entered(body: Node3D) -> void:
         return
     if upper and body.global_position.y < global_position.y-0.7:
         return # A leap from below does not reach it.
+    taken = true
     set_deferred("monitoring", false)
     set_process(false)
     body.grant(kind, slot)

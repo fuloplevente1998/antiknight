@@ -10,6 +10,7 @@ const Paint = preload("res://scripts/side_paint.gd")
 const Course = preload("res://scripts/side_course.gd")
 const Pickup = preload("res://scripts/pickup.gd")
 const UpperWay = preload("res://scripts/upper_way.gd")
+const Secrets = preload("res://scripts/secrets.gd")
 const Keepsakes = preload("res://scripts/keepsakes.gd")
 const HALF_WIDTH := 2.6
 # The course now standing, drawn from course_seed. Every new start shuffles it;
@@ -63,6 +64,7 @@ static func build(game: Node3D) -> void:
     Pickup.scatter(game,course,height_at,end)
     UpperWay.build(game,course)
     Keepsakes.scatter(game,course,height_at,end)
+    Secrets.build(game,course,height_at,end)
 
 static func _terrain(game: Node3D, segment: Array, index: int) -> void:
     var z0: float = segment[0]

@@ -95,6 +95,20 @@ jobs:
               language_smoke
               sound_smoke
               picture_smoke
+          - name: moving parts
+            tests: |
+              secrets_smoke 1 2 3
+              secrets_smoke 4 5 6 7
+              secrets_smoke 8 9 10
+              gimmicks_smoke 2 level=0
+              gimmicks_smoke 3 level=1
+              gimmicks_smoke 4 level=2
+              gimmicks_smoke 5 level=0
+              gimmicks_smoke 6 level=2
+              gimmicks_smoke 7 level=1
+              gimmicks_smoke 8 level=2
+              gimmicks_smoke 9 level=0
+              gimmicks_smoke 10 level=1
           - name: stages 2-5
             tests: |
               side_worlds_smoke 2 level=0

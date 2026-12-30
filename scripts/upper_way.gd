@@ -54,20 +54,29 @@ static func build(host: Node3D, course: Dictionary) -> Node3D:
     way._loot(course["seed"])
     return way
 
+# A platform beyond the pictured ones (secrets.gd draws it).
+func add_part(part: Array) -> void:
+    parts.append(part)
+    _platform(part)
+    _shape()
+
 func _platforms() -> void:
     for part: Array in parts:
-        var body := StaticBody3D.new()
-        body.name = "UpperPlatform%d" % bodies.size()
-        body.add_to_group("upper_platforms")
-        body.collision_layer = 0
-        body.collision_mask = 0
-        var shape := CollisionShape3D.new()
-        shape.shape = BoxShape3D.new()
-        body.add_child(shape)
-        body.position = Vector3(0, part[2]-THICK*0.5, (part[0]+part[1])*0.5)
-        add_child(body)
-        bodies.append(body)
+        _platform(part)
     _shape()
+
+func _platform(part: Array) -> void:
+    var body := StaticBody3D.new()
+    body.name = "UpperPlatform%d" % bodies.size()
+    body.add_to_group("upper_platforms")
+    body.collision_layer = 0
+    body.collision_mask = 0
+    var shape := CollisionShape3D.new()
+    shape.shape = BoxShape3D.new()
+    body.add_child(shape)
+    body.position = Vector3(0, part[2]-THICK*0.5, (part[0]+part[1])*0.5)
+    add_child(body)
+    bodies.append(body)
 
 func _shape() -> void:
     for i in range(parts.size()):

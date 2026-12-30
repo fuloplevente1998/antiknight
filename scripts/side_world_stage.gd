@@ -13,6 +13,8 @@ const Keepsakes = preload("res://scripts/keepsakes.gd")
 const Course = preload("res://scripts/side_world_course.gd")
 const Dressing = preload("res://scripts/side_world_dressing.gd")
 const Pickup = preload("res://scripts/pickup.gd")
+const Secrets = preload("res://scripts/secrets.gd")
+const Gimmicks = preload("res://scripts/gimmicks.gd")
 const Scene3D = preload("res://scripts/side_world_scene3d.gd")
 const WIDTH := 5.2
 const HALF_WIDTH := WIDTH*0.5
@@ -22,6 +24,7 @@ const FERRY := Vector3(WIDTH, 0.4, 2.5)
 static var course := {}
 static var course_seed := 0
 static var keep_course := false # Set when the player retries the same course.
+static var bare := false # Tests of the plain road leave the moving parts out.
 
 static func height_at(number: int, z: float) -> float:
     return Course.height_at(course, z) if course.get("stage", 0) == number else 0.0
@@ -48,7 +51,11 @@ static func build(game: Node3D, number: int) -> void:
         _block(game, item[0], item[1], scene)
     for item: Array in course["traps"]:
         _trap(game, item[0], item[1])
+    var parts: Array = [] if bare else course["gimmicks"]
     for i in range(course["ferries"].size()):
+        var over: float = course["ferries"][i][0]
+        if parts.any(func(item: Dictionary) -> bool: return item["kind"] == "wheel" and item["z0"] < over and item["z1"] > over):
+            continue # The mill wheel carries the hero across instead.
         _ferry(game, course["ferries"][i], i, scene)
     for i in range(course["checkpoints"].size()):
         _checkpoint(game, course["checkpoints"][i], i == 0)
@@ -64,10 +71,14 @@ static func build(game: Node3D, number: int) -> void:
     for side: float in [-1.0, 1.0]:
         Scene3D.face(Paint.card(scene, "finish", Vector3(side*3.4, scene.land_at(end-2.6)-0.04, end-2.6), 4.4, side < 0.0))
     Dressing.build(game, number, course)
+    if not bare:
+        Gimmicks.build(game, course)
     var land := func(z: float) -> float: return Course.height_at(course, z)
     Pickup.scatter(game, course, land, end)
     UpperWay.build(game, course)
     Keepsakes.scatter(game, course, land, end)
+    if not bare:
+        Secrets.build(game, course, land, end)
 
 static func _terrain(game: Node3D, segment: Array, index: int) -> void:
     var points := PackedVector3Array()

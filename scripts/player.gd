@@ -34,6 +34,7 @@ const BOONS := {"heal": 40, "shield": 3, "power": 12.0, "haste": 10.0}
 const POWER_FACTOR := 2.0
 const HASTE_FACTOR := 1.25
 var surface_acceleration := 1.0
+var wind := 0.0 # Metres a second along the course, felt only in the air.
 var grace := 0.0
 var shield_hits := 0
 var power_time := 0.0
@@ -151,6 +152,8 @@ func _physics_process(delta: float) -> void:
         touch_attack = false
         attack()
 
+    if wind != 0.0 and not is_on_floor():
+        move_and_collide(Vector3(0.0, 0.0, wind*delta))
     move_and_slide()
     if on_center_line:
         position.x = 0.0

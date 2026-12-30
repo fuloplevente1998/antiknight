@@ -66,6 +66,8 @@ func setup(heading: String, stage_name: String, run: Dictionary) -> void:
     if result.has("lilies"):
         var count := "%d / %d" % [result["lilies"], result["lily_total"]]
         _row("Lilies", tr("ARANY LILIOM"), tr("NAPLÓOLDAL   •   %s") % count if result["page"] else count)
+    if result.has("secrets"):
+        _row("Secrets", tr("TITKOK"), "%d / %d" % [result["secrets"], result["secret_total"]])
     _chip("TimeGoal", CLOCK, tr("IDŐCÉL"), result["time_done"])
     _chip("FlawlessGoal", UNHURT, tr("LEGALÁBB %d%% ÉLET") % Progress.HEALTH_SHARE[result["level"]], result["flawless_done"])
 

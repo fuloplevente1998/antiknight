@@ -8,6 +8,7 @@ extends RefCounted
 # ferries: [z, travel, height]; blocks: [z, [possible heights]]; traps: [z].
 # foes stand at least five metres from every edge.
 const Worlds = preload("res://scripts/side_worlds.gd")
+const GimmickPlan = preload("res://scripts/gimmick_plan.gd")
 const Upper = preload("res://scripts/upper_course.gd")
 const START := -35.0
 const OPENING_END := 16.0
@@ -108,6 +109,7 @@ static func compose(number: int, seed_value: int, level: int) -> Dictionary:
     course["checkpoints"].sort()
     # The captain waits on open ground.
     Upper.draw(course, height_at, START, end-THRONE if number == 10 else end-7.0)
+    course["gimmicks"] = GimmickPlan.draw(course)
     return course
 
 # The easy mix stretched to the longer road, the odd pieces going to the groups

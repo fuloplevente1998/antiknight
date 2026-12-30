@@ -713,7 +713,7 @@ static func face(card: Node3D) -> Node3D:
 
 # --- Terrace --------------------------------------------------------------
 
-# The upper way of stage one (upper_way.gd) as a narrow terrace along the far
+# The upper way (upper_way.gd) as a narrow terrace along the far
 # edge: a thin deck on posts, merlons on its outer side, solid stepping stones.
 func _terrace(parts: Array) -> void:
     var stones := _tool()

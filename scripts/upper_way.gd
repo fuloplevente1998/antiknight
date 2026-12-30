@@ -1,9 +1,9 @@
 extends Node3D
-# The second route of stage one (course["upper"], side_course.gd): one-way
+# The second route of a stage (course["upper"], upper_course.gd): one-way
 # platforms, their side-view picture, the archers standing on them and the
 # helpers lying up there. Godot 3D has no one-way bodies, so one node switches
 # every platform on only while the hero's soles are above it.
-const Pit = preload("res://scripts/side_paint.gd")
+const Paint = preload("res://scripts/side_world_paint.gd")
 const Enemy = preload("res://scripts/enemy.gd")
 const Pickup = preload("res://scripts/pickup.gd")
 
@@ -14,8 +14,21 @@ const SIDE_WIDTH := 5.2
 # In 3D the same platforms are a terrace along the +X edge, away from the camera.
 const TERRACE := Vector2(1.2, 2.75)
 const TERRACE_X := 1.85
-# Pictures still to be painted; a file here replaces the drawn stone.
-const PICTURES := {"walk": "p01_fel_jaro", "tower": "p01_fel_torony", "step": "p01_fel_letra"}
+# Metres of the pictures tools/build_upper_art.py cuts for every stage:
+# up_walk is laid end to end, up_tower closes a long run, up_step leads up.
+const TILE := 3.0
+const LADDER := 0.9
+# Where a stage differs. "line": the share of the walk picture above the feet.
+# "hang": the closing picture hangs on chains, [width, line]. "under": it
+# carries the walk from below, by so many metres. "lift": a cage on chains
+# instead of a ladder, [width, line].
+const LOOKS := {
+    3: {"ladder": 0.7},
+    6: {"line": 0.02},
+    7: {"line": 0.07, "hang": [1.5, 0.375], "ladder": 0.7},
+    8: {"lift": [1.8, 0.55]},
+    10: {"under": 0.3, "lift": [1.8, 0.84]},
+}
 const BACK := 0.75 # Side view: the platforms stand right behind the route.
 
 var game: Node3D
@@ -161,77 +174,62 @@ func _picture() -> void:
 
 # The one place that decides what a platform looks like from the side.
 func draw_part(root: Node3D, z0: float, z1: float, top: float, kind: String) -> void:
-    var path := "res://assets/backgrounds/side_stage01/%s.webp" % PICTURES[kind]
-    if ResourceLoader.exists(path):
-        var height: float = 0.9 if kind == "walk" else (2.4 if kind == "tower" else top-game.side_ground_height((z0+z1)*0.5))
-        var copies := maxi(1, roundi((z1-z0)/3.0))
-        for i in range(copies):
-            var card := Pit.card(root, PICTURES[kind], Vector3(BACK, top-height, lerpf(z0, z1, (i+0.5)/copies)), height)
-            card.scale.z = (z1-z0)/copies/(card.mesh.get_aabb().size.z)
-        return
-    var ground: float = minf(game.side_ground_height(z0), game.side_ground_height(z1))
-    var wall := _tool()
-    var lines := _tool()
+    var look: Dictionary = LOOKS.get(Paint.stage, {})
+    var line: float = look.get("line", 0.0)
     if kind == "step":
-        # A stone post carrying one slab.
-        _stone(wall, z0+0.35, z1-0.35, top-0.2, ground-0.1, 1.1, 0.72, 0.42)
-        _stone(wall, z0+0.15, z1-0.15, top-0.3, top-0.6, 1.0, 0.8, 0.6)
-    else:
-        # Piers far back carry the long runs.
-        var span := z1-z0-(3.4 if kind == "tower" else 0.0)
-        var count := maxi(1 if kind == "walk" else 0, roundi(span/4.0))
-        for i in range(count):
-            var at := z0+span*(i+0.5)/count
-            _stone(wall, at-0.3, at+0.3, top-0.8, game.side_ground_height(at)-0.1, 2.45, 0.55, 0.36)
-        if kind == "tower":
-            # A watch tower under the far end: arrow slit, merlons behind the walk.
-            var a := maxf(z0+0.15, z1-3.4)
-            var b := z1-0.15
-            _stone(wall, a, b, top-0.3, ground-0.1, 2.35, 0.72, 0.42)
-            var mid := (a+b)*0.5
-            _flat(lines, mid-0.09, mid+0.09, top-1.55, top-2.15, 2.33, Color(0.12,0.08,0.08,0.85))
-            _stone(wall, mid-0.3, mid+0.3, top-1.38, top-1.55, 2.32, 0.95, 0.85)
-            for i in range(3):
-                var at := lerpf(a, b-0.6, i/2.0)
-                _stone(wall, at, at+0.6, top+0.6, top-0.1, 2.3, 0.92, 0.7)
-                _flat(lines, at, at+0.6, top+0.65, top+0.57, 2.28, Color(1.0,0.9,0.68,0.95))
-        # The wall walk: a shallow frieze on corbels.
-        _stone(wall, z0, z1, top-0.35, top-0.85, BACK+0.1, 0.78, 0.6)
-        var corbels := maxi(2, roundi((z1-z0)/1.5)+1)
-        for i in range(corbels):
-            var at := lerpf(z0+0.3, z1-0.3, float(i)/(corbels-1))
-            _stone(wall, at-0.2, at+0.2, top-0.85, top-1.1, BACK+0.12, 0.66, 0.54)
-            _stone(wall, at-0.12, at+0.12, top-1.1, top-1.32, BACK+0.14, 0.52, 0.4)
-    _flat(lines, z0, z1, top-0.85 if kind != "step" else top-0.6, top-1.05 if kind != "step" else top-0.78, BACK+0.09, Color(0.05,0.05,0.1,0.25))
-    Pit._add(root, wall.commit(), Pit.material("wall", true), "UpperStone")
-    # The walkable face: light cap stones with a bright, clean edge.
-    var caps := _tool()
-    var corners := []
-    for pick in [[z0,0.0],[z1,0.0],[z1,1.0],[z0,1.0]]:
-        corners.append([Vector3(BACK, top+0.04-pick[1]*0.55, pick[0]), Vector2(pick[0]/Pit.SPAN, pick[1]*0.72), 1.08])
-    Pit._quad(caps, corners)
-    Pit._add(root, caps.commit(), Pit.material("caps", true), "UpperCap")
-    _flat(lines, z0-0.03, z1+0.03, top+0.07, top-0.03, BACK-0.02, Color(1.0,0.93,0.74,1.0))
-    for z: float in [z0, z1]:
-        _flat(lines, z-0.04, z+0.04, top+0.07, top-0.55, BACK-0.03, Color(0.16,0.11,0.1,0.85))
-    Pit._add(root, lines.commit(), Pit.dusk(), "UpperEdge")
+        var mid := (z0+z1)*0.5
+        if look.has("lift"):
+            _picture_row(root, "up_step", mid-look["lift"][0]*0.5, mid+look["lift"][0]*0.5, top, look["lift"][1], 1, BACK)
+            return
+        # The ladder ends in the ground, whatever its picture's length.
+        var half: float = look.get("ladder", LADDER)*0.5
+        var ground: float = minf(game.side_ground_height(z0), game.side_ground_height(z1))
+        _ladder(root, mid-half, mid+half, top-0.12, ground-0.1)
+        _picture_row(root, "up_walk", z0, z1, top, line, 1, BACK)
+        return
+    var close := 0.0
+    if kind == "tower":
+        close = minf(TILE, z1-z0)
+        if look.has("hang"):
+            var wide: float = look["hang"][0]
+            _picture_row(root, "up_tower", z1-close, z1, top, look["hang"][1], maxi(1, roundi(close/wide)), BACK)
+        elif look.has("under"):
+            _picture_row(root, "up_tower", z1-close, z1, top-look["under"], 0.0, 1, BACK+0.06)
+            close = 0.0
+        else:
+            _picture_row(root, "up_tower", z1-close, z1, top, 0.0, 1, BACK)
+    if z1-close-z0 > 0.4:
+        _picture_row(root, "up_walk", z0, z1-close, top, line, maxi(1, roundi((z1-close-z0)/TILE)), BACK)
+
+# `copies` of a picture from z0 to z1 whose walking line lies at `top`.
+func _picture_row(root: Node3D, id: String, z0: float, z1: float, top: float, line: float, copies: int, x: float) -> void:
+    var size := Paint.texture(id).get_size()
+    var width := (z1-z0)/copies
+    var height := width*size.y/size.x
+    var tool := _tool()
+    for i in range(copies):
+        # Every other one is mirrored: neighbours always share the same edge.
+        _cut(tool, z0+width*i, z0+width*(i+1), top+height*line, top-height*(1.0-line), x, 1.0, i % 2 == 1)
+    Paint.Paint._add(root, tool.commit(), Paint.material(id), "Upper_"+id)
+
+func _ladder(root: Node3D, z0: float, z1: float, top: float, bottom: float) -> void:
+    var size := Paint.texture("up_step").get_size()
+    var height := (z1-z0)*size.y/size.x
+    var tool := _tool()
+    var y := top
+    while y > bottom+0.02:
+        var piece := minf(height, y-bottom)
+        _cut(tool, z0, z1, y, y-piece, BACK+0.04, piece/height, false)
+        y -= piece
+    Paint.Paint._add(root, tool.commit(), Paint.material("up_step"), "UpperLadder")
 
 static func _tool() -> SurfaceTool:
     var tool := SurfaceTool.new()
     tool.begin(Mesh.PRIMITIVE_TRIANGLES)
     return tool
 
-# A wall of brick from `top` down to `bottom`, shaded from one to the other.
-static func _stone(tool: SurfaceTool, z0: float, z1: float, top: float, bottom: float, x: float, lit: float, dark: float) -> void:
-    if top <= bottom:
-        return
-    var corners := []
-    for pick in [[z0,top,lit],[z1,top,lit],[z1,bottom,dark],[z0,bottom,dark]]:
-        corners.append([Vector3(x, pick[1], pick[0]), Vector2(pick[0]/Pit.WALL_SPAN, (0.7-pick[1])/Pit.WALL_REPEAT), pick[2]])
-    Pit._quad(tool, corners)
-
-static func _flat(tool: SurfaceTool, z0: float, z1: float, top: float, bottom: float, x: float, color: Color) -> void:
-    var spots := [Vector3(x,top,z0), Vector3(x,top,z1), Vector3(x,bottom,z1), Vector3(x,bottom,z0)]
-    for i in [0,1,2,0,2,3]:
-        tool.set_color(color)
-        tool.add_vertex(spots[i])
+# One upright picture, or its upper `share`.
+static func _cut(tool: SurfaceTool, z0: float, z1: float, top: float, bottom: float, x: float, share: float, flip: bool) -> void:
+    var left := 1.0 if flip else 0.0
+    Paint.Paint._quad(tool, [[Vector3(x,top,z0),Vector2(left,0),1.0], [Vector3(x,top,z1),Vector2(1.0-left,0),1.0],
+        [Vector3(x,bottom,z1),Vector2(1.0-left,share),1.0], [Vector3(x,bottom,z0),Vector2(left,share),1.0]])

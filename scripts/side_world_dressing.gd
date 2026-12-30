@@ -2,6 +2,7 @@ extends RefCounted
 # Dressing of stages 2-10: painted cut-outs behind the route (+X) and hangings
 # on the walkway face (-X). Nothing here collides, and nothing stands where it
 # could hide a trap, a gap, a banner or the start of a climb.
+const Upper = preload("res://scripts/upper_course.gd")
 const Paint = preload("res://scripts/side_world_paint.gd")
 const Pit = preload("res://scripts/side_paint.gd")
 const Worlds = preload("res://scripts/side_worlds.gd")
@@ -54,7 +55,7 @@ static func standing(course: Dictionary, props: Dictionary, rng: RandomNumberGen
         var pool: Array = tall if share < TREE_SHARE else (big if share < TREE_SHARE+BIG_SHARE else low)
         # The least seen picture first, chance breaks the ties.
         var ranked := pool.duplicate()
-        Course._shuffle(rng, ranked)
+        Upper.shuffle(rng, ranked)
         ranked.sort_custom(func(a, b): return used.get(a, 0) < used.get(b, 0))
         var chosen := ""
         for id: String in ranked:
@@ -82,7 +83,7 @@ static func standing(course: Dictionary, props: Dictionary, rng: RandomNumberGen
 static func _ensure(id: String, course: Dictionary, props: Dictionary, rng: RandomNumberGenerator, placed: Array) -> void:
     var half: float = props[id][1]*0.5
     var spots := range(-18, int(course["terrain"][-1][1]*2.0))
-    Course._shuffle(rng, spots)
+    Upper.shuffle(rng, spots)
     var fewest := 100
     var best := 0.0
     for spot: int in spots:

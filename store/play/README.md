@@ -6,8 +6,8 @@
 | `hu-HU/ikon_512.png` | Alkalmazásikon |
 | `hu-HU/kiemelt_grafika_1024x500.png` | Kiemelt grafika |
 | `hu-HU/telefon/1–8` | Telefonos képernyőképek (1920×1080) |
-| `hu-HU/cim.txt`, `rovid_leiras.txt`, `teljes_leiras.txt` | Áruházi adatlap |
-| `hu-HU/kiadasi_megjegyzes.txt` | A kiadás „Újdonságok” mezője |
+| `hu-HU/` és `en-US/`: `cim.txt`, `rovid_leiras.txt`, `teljes_leiras.txt` | Áruházi adatlap, nyelvenként (a képek közösek) |
+| `kiadasi_megjegyzes.txt`, mindkét nyelven | A kiadás „Újdonságok” mezője |
 | `ADATVEDELEM.md` | Adatvédelmi szabályzat (nyilvános link kell hozzá) |
 | `KONZOL-VALASZOK.md` | Adatbiztonság, korhatár, célközönség |
 
@@ -48,4 +48,4 @@ A workflow **nem** tölt fel semmit a Playre.
 ## Következő kiadás
 Minden feltöltéshez nagyobb `version/code` kell, mindhárom presetben
 (`export_presets.cfg`), a `version/name` és a `project.godot`
-`config/version` pedig együtt változik. Most: 0.1.3, kód 30.
+`config/version` pedig együtt változik. Most: 0.1.5, kód 32.

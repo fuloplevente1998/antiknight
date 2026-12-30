@@ -8,6 +8,7 @@ extends RefCounted
 # ferries: [z, travel, height]; blocks: [z, [possible heights]]; traps: [z].
 # foes stand at least five metres from every edge.
 const Worlds = preload("res://scripts/side_worlds.gd")
+const Upper = preload("res://scripts/upper_course.gd")
 const START := -35.0
 const OPENING_END := 16.0
 const FINISH := 26.0
@@ -87,8 +88,8 @@ static func compose(number: int, seed_value: int, level: int) -> Dictionary:
         for gap: Vector2 in course["gaps"]:
             course["water"].append(Vector3(gap.x, gap.y, minf(_bank(course, gap.x), _bank(course, gap.y))))
     var foes := crowd(number, level)
-    _shuffle(rng, foes)
-    _shuffle(rng, spots)
+    Upper.shuffle(rng, foes)
+    Upper.shuffle(rng, spots)
     for kind: String in foes:
         course["foes"].append([kind, spots.pop_back()])
     if number == 10:
@@ -105,6 +106,8 @@ static func compose(number: int, seed_value: int, level: int) -> Dictionary:
         joints.erase(best)
         course["checkpoints"].append(best-1.5)
     course["checkpoints"].sort()
+    # The captain waits on open ground.
+    Upper.draw(course, height_at, START, end-THRONE if number == 10 else end-7.0)
     return course
 
 # The easy mix stretched to the longer road, the odd pieces going to the groups
@@ -166,7 +169,7 @@ static func _pick(rng: RandomNumberGenerator, mix: Dictionary, room: float) -> A
         var total := 0.0
         for group: String in mix:
             var pool := PIECES.keys().filter(func(id): return PIECES[id]["group"] == group)
-            _shuffle(rng, pool)
+            Upper.shuffle(rng, pool)
             for i in range(mix[group]):
                 picked.append(pool[i % pool.size()])
         for id: String in picked:
@@ -183,7 +186,7 @@ static func _pick(rng: RandomNumberGenerator, mix: Dictionary, room: float) -> A
 # a row would read as one long chasm. Empty when a family fills over half.
 static func arrange(rng: RandomNumberGenerator, items: Array, family_of: Callable) -> Array:
     var left := items.duplicate()
-    _shuffle(rng, left)
+    Upper.shuffle(rng, left)
     var result := []
     var last := ""
     while not left.is_empty():
@@ -236,10 +239,3 @@ static func _land(course: Dictionary, z0: float, z1: float, y0: float, y1: float
             last[1] = z1 # One long flat instead of a seam.
             return
     terrain.append([z0, z1, y0, y1])
-
-static func _shuffle(rng: RandomNumberGenerator, items: Array) -> void:
-    for i in range(items.size()-1, 0, -1):
-        var j := rng.randi_range(0, i)
-        var held = items[i]
-        items[i] = items[j]
-        items[j] = held

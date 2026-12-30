@@ -57,7 +57,7 @@ var difficulty_index := 1
 var checkpoint_position := Vector3(0, 1.1, -10)
 var side_view := false
 var warmed := {} # Views already prepared by warm_up.gd.
-var upper_way: Node3D # Second route, stage one only (upper_way.gd).
+var upper_way: Node3D # Second route (upper_way.gd).
 
 func set_side_view(enabled: bool) -> void:
     if side_view == enabled:

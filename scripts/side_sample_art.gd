@@ -2,6 +2,7 @@ extends RefCounted
 # Side-view dressing of stage one: flat painted cut-outs.
 # Everything stands behind the route (+X) or hangs on the walkway face (-X);
 # nothing adds collision.
+const Upper = preload("res://scripts/upper_course.gd")
 const Paint = preload("res://scripts/side_paint.gd")
 const Course = preload("res://scripts/side_course.gd")
 const WorldCourse = preload("res://scripts/side_world_course.gd")
@@ -78,7 +79,7 @@ static func _props(course: Dictionary, ground: Callable, rng: RandomNumberGenera
     for zone: Vector2 in zones:
         if names.is_empty():
             names = THEMES.keys()
-            Course._shuffle(rng, names)
+            Upper.shuffle(rng, names)
         var theme: Dictionary = THEMES[names.pop_back()]
         var z := zone.x+rng.randf_range(0.6, 2.0)
         var last := -1
@@ -140,7 +141,7 @@ static func _fill(course: Dictionary, ground: Callable, rng: RandomNumberGenerat
                 last = maxf(last, other[1])
         if z-last >= BARE*0.5 and not props.any(func(item): return item[1] > z and item[1] < last+BARE):
             var ids := PICTURES.keys().filter(func(id): return id not in LANDMARKS)
-            Course._shuffle(rng, ids)
+            Upper.shuffle(rng, ids)
             for id: String in ids:
                 if _fits(id, z, course, ground, props):
                     props.append([id, z, _tall(id, rng)])

@@ -1,4 +1,4 @@
-# Válaszok a Play Console kérdéseire (0.1.0)
+# Válaszok a Play Console kérdéseire (0.1.5)
 
 A kódhoz igazítva. Ha hirdetés, vásárlás, ranglista vagy hálózat kerül a
 játékba, ezeket újra kell tölteni.
@@ -7,7 +7,7 @@ játékba, ezeket újra kell tölteni.
 | --- | --- |
 | Alkalmazás vagy játék | Játék, kategória: Akció |
 | Ingyenes / fizetős | Ingyenes (ingyenesből később nem lehet fizetős) |
-| Alapértelmezett nyelv | Magyar (hu-HU); a játék felirata csak magyar |
+| Alapértelmezett nyelv | Magyar (hu-HU), második nyelv: angol (en-US); a játék mindkettőt tudja |
 | Hozzáférés | Minden funkció elérhető bejelentkezés nélkül |
 | Hirdetések | Nincs |
 | Adatbiztonság: gyűjt vagy megoszt adatot? | Nem |

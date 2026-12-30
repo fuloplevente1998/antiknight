@@ -207,6 +207,12 @@ jobs:
         with:
           templates: "true"
 
+      # Godot's Gradle template does not run on the newer Java of the runner.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
       - name: Set up the Android SDK
         run: bash .github/scripts/android_settings.sh
 

@@ -8,7 +8,7 @@ label="$(echo "$name $*" | tr -c 'A-Za-z0-9\n' '_')"
 mkdir -p logs
 log="logs/$label.log"
 
-XDG_DATA_HOME="$RUNNER_TEMP/user_$label" timeout 600s godot --headless --audio-driver Dummy --path . \
+XDG_DATA_HOME="$RUNNER_TEMP/user_$label" timeout 600s godot --headless --audio-driver Dummy --language hu --path . \
     --script "res://tests/$name.gd" -- "$@" > "$log" 2>&1
 code=$?
 

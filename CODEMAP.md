@@ -24,6 +24,7 @@ Csak célzott olvasáshoz. Sorok = fájlméret a mainen.
   `_is_stage_unlocked`, `_unlock_stage`), nehézség (`_load_difficulty`, `_apply_difficulty`),
   HUD/státusz, checkpoint/goal/trap események, játékos- és ellenfél-jelzések bekötése.
 - `scripts/progress.gd` — a mentés egyetlen helye (útvonal, betöltés/mentés, csillag-szabályok, `par_time` időcél); `scripts/stage_result.gd` — pálya végi összesítő (a gombokat a `game.gd` `_layout_result` rendezi). Teszt: `tests/progress_smoke.gd`.
+- Nyelv (hu/en): `assets/text/words.csv` (`keys,hu,en`; a kulcs a magyar szöveg), kódban `tr()` / statikusban `TranslationServer.translate`; választás: `title.gd` gomb, mentés `progress.gd` `language`. CSV-módosítás után import, a `.translation` fájlok is commitolandók. Teszt: `tests/language_smoke.gd`.
 - `scripts/stage_generator.gd` (245) — a pályaépítő. `STAGES` konstans: 10 authored recept
   (név, szélesség, gap-ek, színek, ellenfél-elhelyezés [típus, x, z]).
   `build(game, number)`: padló/gap/híd építés, `_layout` (pályánkénti egyedi akadályok),
@@ -49,6 +50,7 @@ Csak célzott olvasáshoz. Sorok = fájlméret a mainen.
 - `scripts/side_world_stage.gd` — a 2–10. pálya oldalnézeti útja (ütközők, csapdák, kompok, zászlók); `side_worlds.gd` pályánkénti hossz/keverés/ellenfelek, nehézségi szorzók (LENGTHS, CROWDS); `side_world_course.gd` magból rakja össze (PIECES, `compose`); `side_world_paint.gd` festett képek, `side_world_dressing.gd` díszlet, `side_world_backdrop.gd` háttérrétegek; `side_world_data.gd` generált (`tools/build_side_worlds.py`). A Muse-képek (8 tárgy, `scene`, `border` pályánként; `WORLDS[n].muse`) forrása `art/references/muse-2d/N-palya/`, készíti `tools/build_muse_props.py`. Teszt: `tests/side_worlds_smoke.gd` (`-- 2 3` = csak ezek a pályák).
 - `scripts/side_world_scene3d.gd` — a 3D nézet díszlete mind a 10 pályán (`_ground`, `_kerb`, `_wings`, `_growth`, `liquid`, `block`); a 2D képeit süti egyszerű felületekre; csak a `layers` 2-n látszik. A cél mögötti kapu pályánként más (`GATES`, `gateway`). Árnyalók: `assets/materials/painted_*.gdshader`. Az 1. pálya képeit `tools/cut_stage1_scene.py`, a talajt `paint_ground_tiles.py`, az aljnövényzetet `cut_undergrowth.py` készíti. `_tufts` a fűcsomókat a `TRIANGLES` maradékából szórja; `land_at(z)` a füves talaj magassága; talaj: `painted_land.gdshader` (`side_common/ground_*`, `ground_cover`, `tufts_*`).
 - `scripts/side_terrain.gd` — közös lépcső/lejtő-illesztés 2D-nek és 3D-nek (`joint`, `rows`, `cuts`, `path_at`).
+- `scripts/sound.gd` — minden hang (zene, háttérzaj, effekt, ki/be), a gyökér alatt él; `scripts/stage_sound.gd` — a pálya figyelője (pálya → zene/lépéshang táblázat). Hanganyag: `tools/build_sounds.py` → `assets/audio/`. Teszt: `tests/sound_smoke.gd`.
 - `scripts/pickup.gd` — felvehető tárgyak (4 fajta, `player.grant`), kijelzés: `boon_bar.gd`; képek: `tools/paint_pickups.py`. Teszt: `tests/pickup_smoke.gd`.
 - `scripts/stride.gd` lépésciklus, `scripts/slash_arc.gd` az ütés íve.
 - `scripts/camera_rig.gd` — két nézet, fekvő és álló méretek (`TRAIL`, `LEAD`, `TALL_*`) (hátulról / oldal), `toggle_view`, C billentyű.

@@ -3,6 +3,7 @@ extends Control
 # third star. The end buttons stay with the game, outside this panel.
 
 const Progress = preload("res://scripts/progress.gd")
+const Sound = preload("res://scripts/sound.gd")
 const STAR := preload("res://assets/ui/hud/icon_star.png")
 const STAR_EMPTY := preload("res://assets/ui/hud/icon_star_empty.png")
 const WIDE := 880.0
@@ -39,7 +40,7 @@ func setup(heading: String, stage_name: String, run: Dictionary) -> void:
     var long := heading.contains(" — ")
     _heading = _label("Heading", heading.replace(" — ", "\n"), 29 if long else 36, UiKit.GOLD, UiKit.TITLE)
     _name = _label("StageName", stage_name, 21, UiKit.CREAM)
-    var goals := ["PÁLYA TELJESÍTVE", "MINDEN ŐR", "IDŐ ÉS SÉRTETLEN"]
+    var goals := [tr("PÁLYA TELJESÍTVE"), tr("MINDEN ŐR"), tr("IDŐ ÉS SÉRTETLEN")]
     for index in range(3):
         var earned: bool = result["stars"] & (1 << index) != 0
         var star := UiKit.image_rect(STAR if earned else STAR_EMPTY)
@@ -50,12 +51,12 @@ func setup(heading: String, stage_name: String, run: Dictionary) -> void:
         panel.add_child(star)
         _stars.append(star)
         _captions.append(_label("Goal%d" % (index + 1), goals[index], 17, UiKit.CREAM if earned else Color("#a89b84")))
-    _row("Time", "IDŐ", clock(result["time"]) + ("   ÚJ REKORD!" if result["record"] else ""))
-    _row("Par", "IDŐCÉL", clock(result["par"]))
-    _row("Best", "LEGJOBB IDŐ", clock(result["best"]))
-    _row("Guards", "ŐRÖK", "%d / %d" % [result["defeated"], result["total"]])
-    _chip("TimeGoal", "IDŐCÉL", result["time_done"])
-    _chip("FlawlessGoal", "SEBZÉS NÉLKÜL", result["flawless_done"])
+    _row("Time", tr("IDŐ"), tr("%s   ÚJ REKORD!") % clock(result["time"]) if result["record"] else clock(result["time"]))
+    _row("Par", tr("IDŐCÉL"), clock(result["par"]))
+    _row("Best", tr("LEGJOBB IDŐ"), clock(result["best"]))
+    _row("Guards", tr("ŐRÖK"), "%d / %d" % [result["defeated"], result["total"]])
+    _chip("TimeGoal", tr("IDŐCÉL"), result["time_done"])
+    _chip("FlawlessGoal", tr("SEBZÉS NÉLKÜL"), result["flawless_done"])
 
 # The newly won stars pop in; nothing here takes a touch from the buttons.
 func _ready() -> void:
@@ -65,6 +66,7 @@ func _ready() -> void:
             star.scale = Vector2.ZERO
             var tween := create_tween()
             tween.tween_interval(0.15 + 0.22 * index)
+            tween.tween_callback(Sound.play.bind("star", -3.0, 1.0 + 0.12 * index))
             tween.tween_property(star, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 # Fits the panel into `area`, shrinking it if the screen is tighter than planned.
@@ -123,6 +125,6 @@ func _chip(node_name: String, caption: String, met: bool) -> void:
     chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
     chip.add_theme_stylebox_override("panel", UiFrame.make(Color("#22301f") if met else Color("#2c2224"), Color("#141a12") if met else Color("#191315"), MET if met else Color("#8a5a52"), 12))
     panel.add_child(chip)
-    var label := _label("Text", "%s: %s" % [caption, "MEGVAN" if met else "HIÁNYZIK"], 19, MET if met else MISSING, UiKit.STRONG, chip)
+    var label := _label("Text", (tr("%s: MEGVAN") if met else tr("%s: HIÁNYZIK")) % caption, 19, MET if met else MISSING, UiKit.STRONG, chip)
     label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     _chips.append(chip)

@@ -44,7 +44,7 @@ static func style_label(label: Label, font_size: int, tint := CREAM, font: Font 
 
 # What the difficulty button says: the level and what it brings.
 static func difficulty_text(level: int) -> String:
-    return "NEHÉZSÉG: %s" % ["KÖNNYŰ\nrövid pálya", "NORMÁL\nhosszabb, több ellenfél", "NEHÉZ\na leghosszabb, sok ellenfél"][level]
+    return str([TranslationServer.translate("NEHÉZSÉG: KÖNNYŰ\nrövid pálya"), TranslationServer.translate("NEHÉZSÉG: NORMÁL\nhosszabb, több ellenfél"), TranslationServer.translate("NEHÉZSÉG: NEHÉZ\na leghosszabb, sok ellenfél")][level])
 
 static func style_button(button: Button, font_size := 20, primary := false, corner := 14) -> void:
     button.focus_mode = Control.FOCUS_NONE
@@ -131,6 +131,10 @@ class GoldTitle extends Control:
     func arrange(area: Rect2, font_size: int) -> void:
         position = area.position
         size = area.size
+        # A longer translation shrinks instead of spilling out.
+        var wide := TITLE.get_string_size(front.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+        if wide > area.size.x:
+            font_size = int(font_size * area.size.x / wide)
         for label: Label in [back, front]:
             label.add_theme_font_size_override("font_size", font_size)
             label.position = Vector2(0, 3) if label == back else Vector2.ZERO

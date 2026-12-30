@@ -32,14 +32,14 @@ static func on_side_course(number: int) -> bool:
     return number == 1 or not streamed
 
 static func title(number: int) -> String:
-    return str(STAGES[number - 1]["name"])
+    return str(TranslationServer.translate(STAGES[number - 1]["name"]))
 
 # The heading on the screen: "3. PÁLYA: SAS-SZIRT – A MÉLYSÉG FELETT".
 static func heading(number: int) -> String:
-    return "%d. PÁLYA: %s – %s" % [number, title(number), STAGES[number - 1]["part"]]
+    return str(TranslationServer.translate("%d. PÁLYA: %s – %s")) % [number, title(number), TranslationServer.translate(STAGES[number - 1]["part"])]
 
 static func aim(number: int) -> String:
-    return str(STAGES[number - 1]["aim"])
+    return str(TranslationServer.translate(STAGES[number - 1]["aim"]))
 
 static func width(number: int) -> float:
     if on_side_course(number):

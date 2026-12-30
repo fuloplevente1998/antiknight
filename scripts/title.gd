@@ -1,6 +1,7 @@
 extends Control
 
 const Progress = preload("res://scripts/progress.gd")
+const Sound = preload("res://scripts/sound.gd")
 
 const KNIGHT := 0.27 # Where he stands in the picture, as a share of its width.
 
@@ -16,11 +17,20 @@ var _play: Button
 var _stages: Button
 var _studio: Label
 var _star_total: PanelContainer
+var language_button: Button
+var sound_button: Button
+
+const CORNER := Vector2(176, 52)
 
 func _ready() -> void:
+    var saved := Progress.language()
+    if saved != "":
+        TranslationServer.set_locale(saved)
     difficulty_index = Progress.difficulty()
     unlocked_stage = Progress.unlocked_stage()
     _build_menu()
+    Sound.music("menu")
+    Sound.air("")
     resized.connect(_arrange)
     _arrange()
 
@@ -41,18 +51,18 @@ func _build_menu() -> void:
     _shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(_shade)
     _heading = Label.new()
-    _heading.text = "K O R O N A   Á R N Y É K A"
+    _heading.text = tr("K O R O N A   Á R N Y É K A")
     _heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     UiKit.style_label(_heading, 21, Color("#fbe7b4"))
     add_child(_heading)
-    _title = UiKit.GoldTitle.new("A VÁR KAPUJÁIG")
+    _title = UiKit.GoldTitle.new(tr("A VÁR KAPUJÁIG"))
     add_child(_title)
     _play = _button(_start)
     UiKit.style_button(_play, 32, true, 16)
-    _play.text = "FOLYTATÁS: %d. PÁLYA" % unlocked_stage if unlocked_stage > 1 else "JÁTÉK INDÍTÁSA"
+    _play.text = tr("FOLYTATÁS: %d. PÁLYA") % unlocked_stage if unlocked_stage > 1 else tr("JÁTÉK INDÍTÁSA")
     _stages = _button(_open_stages)
     UiKit.style_button(_stages)
-    UiKit.set_content(_stages, preload("res://assets/ui/hud/hud_terkep.png"), "PÁLYÁK", 30, 20)
+    UiKit.set_content(_stages, preload("res://assets/ui/hud/hud_terkep.png"), tr("PÁLYÁK"), 30, 20)
     difficulty_button = _button(_cycle_difficulty)
     UiKit.style_button(difficulty_button, 17)
     difficulty_button.text = _difficulty_text()
@@ -61,6 +71,14 @@ func _build_menu() -> void:
     UiKit.style_label(_studio, 16, UiKit.CREAM, UiKit.TEXT)
     add_child(_studio)
     _build_star_total()
+    language_button = _button(_switch_language)
+    language_button.name = "Language"
+    UiKit.style_button(language_button, 16, false, 12)
+    language_button.text = "MAGYAR / ENGLISH"
+    sound_button = _button(_switch_sound)
+    sound_button.name = "Sound"
+    UiKit.style_button(sound_button, 16, false, 12)
+    _show_sound()
     stage_panel = StageSelect.new()
     stage_panel.visible = false
     add_child(stage_panel)
@@ -107,7 +125,13 @@ func _arrange() -> void:
     var upright := UiKit.is_upright(safe.size)
     _place_picture(upright)
     _star_total.reset_size()
-    _star_total.position = Vector2(safe.get_center().x-_star_total.size.x*0.5, safe.position.y+18) if upright else safe.position+Vector2(36, 28)
+    _star_total.position = safe.position+(Vector2(24, 18) if upright else Vector2(36, 28))
+    # Lying down the corner buttons follow the stars; upright they sit on the right.
+    language_button.size = CORNER
+    language_button.position = Vector2(safe.end.x-24-CORNER.x, safe.position.y+18) if upright else Vector2(_star_total.position.x+_star_total.size.x+16, safe.position.y+28)
+    var step := -(CORNER.x+12) if upright else CORNER.x+12
+    sound_button.size = CORNER
+    sound_button.position = language_button.position+Vector2(step, 0)
     if upright:
         _arrange_upright(safe)
         return
@@ -166,6 +190,26 @@ func _cycle_difficulty() -> void:
     Progress.set_difficulty(difficulty_index)
     difficulty_button.text = _difficulty_text()
     stage_panel.set_difficulty_text(_difficulty_text())
+
+func _switch_sound() -> void:
+    Sound.set_enabled(not Sound.enabled())
+    _show_sound()
+
+func _show_sound() -> void:
+    var icon := preload("res://assets/ui/hud/icon_sound.svg") if Sound.enabled() else preload("res://assets/ui/hud/icon_sound_off.svg")
+    UiKit.set_content(sound_button, icon, tr("HANG BE") if Sound.enabled() else tr("HANG KI"), 26, 16)
+
+# Rebuilds the menu, so every caption changes at once.
+func _switch_language() -> void:
+    var code := "en" if TranslationServer.get_locale().begins_with("hu") else "hu"
+    TranslationServer.set_locale(code)
+    if not Progress.set_language(code):
+        push_error("Unable to save language")
+    for child in get_children():
+        remove_child(child)
+        child.queue_free()
+    _build_menu()
+    _arrange()
 
 func _open_stages() -> void:
     stage_panel.visible = true

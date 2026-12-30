@@ -136,6 +136,7 @@ func _ready() -> void:
     _on_hp_changed(player.hp)
     if on_side_course():
         $Player/CameraPivot.set_view(true)
+    add_child(preload("res://scripts/stage_sound.gd").new())
 
 # Gameplay-kit goal marker: every stage scene ships the same gold
 # cylinder under Goal; swap it for the crowned standard model from
@@ -177,7 +178,7 @@ func _physics_process(delta: float) -> void:
         player.velocity = Vector3.ZERO
         player.take_damage(_hazard_damage(25))
         if not ended:
-            _pulse_status("VISSZA AZ ELLENŐRZŐPONTRA -25")
+            _pulse_status(tr("VISSZA AZ ELLENŐRZŐPONTRA -25"))
 
 func _on_trap_entered(body: Node3D) -> void:
     if body == player and not ended:
@@ -192,12 +193,12 @@ func _recover_water() -> void:
     player.take_damage(_hazard_damage(25))
     if not ended:
         var lava := on_side_course() and StageGenerator.SideWorldStage.is_lava(stage_number)
-        _pulse_status("LÁVA — VISSZA A ZÁSZLÓHOZ" if lava else "VÍZ — VISSZA A ZÁSZLÓHOZ")
+        _pulse_status(tr("LÁVA — VISSZA A ZÁSZLÓHOZ") if lava else tr("VÍZ — VISSZA A ZÁSZLÓHOZ"))
 
 func _on_checkpoint_entered(body: Node3D, spawn: Vector3 = Vector3(0, 1.1, 16.0)) -> void:
     if body == player and not ended and spawn.z > checkpoint_position.z:
         checkpoint_position = spawn
-        _pulse_status("ELLENŐRZŐPONT AKTÍV")
+        _pulse_status(tr("ELLENŐRZŐPONT AKTÍV"))
 
 func on_side_course() -> bool:
     return StageGenerator.on_side_course(stage_number)
@@ -234,7 +235,7 @@ func _style_interface() -> void:
     $UI.add_child(health_panel)
     var hp_text := Label.new()
     hp_text.name = "HPText"
-    hp_text.text = "ÉLETERŐ"
+    hp_text.text = tr("ÉLETERŐ")
     UiKit.style_label(hp_text, 22)
     health_panel.add_child(hp_text)
     hp_bar = ProgressBar.new()
@@ -297,7 +298,7 @@ func _style_interface() -> void:
     end_panel.z_index = 90
     $UI.add_child(end_panel)
 
-    restart_button.text = "ÚJRAINDÍTÁS"
+    restart_button.text = tr("ÚJRAINDÍTÁS")
     restart_button.visible = false
     restart_button.z_index = 120
     restart_button.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -305,7 +306,7 @@ func _style_interface() -> void:
     UiKit.style_button(restart_button, 24)
 
     next_button = Button.new()
-    next_button.text = "KÖVETKEZŐ PÁLYA"
+    next_button.text = tr("KÖVETKEZŐ PÁLYA")
     UiKit.style_button(next_button, 24, true)
     next_button.z_index = 120
     next_button.visible = false
@@ -322,11 +323,11 @@ func _style_interface() -> void:
     $UI.add_child(vignette)
     $UI.move_child(vignette, 0)
 
-    var view_button := _menu_button("ViewMenu", "NÉZETVÁLTÁS", preload("res://assets/ui/hud/icon_eye.svg"))
+    var view_button := _menu_button("ViewMenu", tr("NÉZETVÁLTÁS"), preload("res://assets/ui/hud/icon_eye.svg"))
     view_button.pressed.connect($Player/CameraPivot.toggle_view)
-    stage_button = _menu_button("StageMenu", "PÁLYÁK", preload("res://assets/ui/hud/hud_terkep.png"))
+    stage_button = _menu_button("StageMenu", tr("PÁLYÁK"), preload("res://assets/ui/hud/hud_terkep.png"))
     stage_button.pressed.connect(_open_stage_panel)
-    var home_menu := _menu_button("HomeMenu", "FŐMENÜ", preload("res://assets/ui/hud/hud_fogaskerek.png"))
+    var home_menu := _menu_button("HomeMenu", tr("FŐMENÜ"), preload("res://assets/ui/hud/hud_fogaskerek.png"))
     home_menu.pressed.connect(_go_home)
     $UI/Controls/Joystick.changed.connect(player.set_touch_axis)
     _build_stage_panel()
@@ -345,7 +346,7 @@ func _menu_button(node_name: String, caption: String, icon: Texture2D) -> Button
     return button
 
 func _style_control_buttons() -> void:
-    var captions := {"Jump":"UGRÁS", "Block":"VÉDÉS", "Attack":"TÁMADÁS"}
+    var captions := {"Jump":tr("UGRÁS"), "Block":tr("VÉDÉS"), "Attack":tr("TÁMADÁS")}
     var icons := {"Jump":preload("res://assets/ui/hud/icon_jump.svg"), "Block":preload("res://assets/ui/hud/icon_shield.svg"), "Attack":preload("res://assets/ui/hud/icon_sword.svg")}
     var disc := StyleBoxTexture.new()
     disc.texture = preload("res://assets/ui/hud/hud_gombkeret.png")
@@ -410,6 +411,9 @@ func _layout_mobile_interface(safe_override: Rect2 = Rect2()) -> void:
     var joystick: Control = $UI/Controls/Joystick
     joystick.position = Vector2(safe.position.x+28,safe.end.y-220)
     status_label.position.x = safe.get_center().x-status_label.size.x*0.5
+    if UiKit.is_upright(safe.size):
+        # Below the menu buttons and the helpers, not across them.
+        status_label.position.y = safe.position.y+plate_top+150.0
     _layout_end_buttons(safe)
 
 # The end screen: one column of equal buttons in the middle, under the message.
@@ -464,22 +468,22 @@ func _on_enemy_defeated() -> void:
         call_deferred("_on_goal_body_entered", player)
     enemies_defeated += 1
     _update_kills()
-    _pulse_status("ELLENFÉL LEGYŐZVE")
+    _pulse_status(tr("ELLENFÉL LEGYŐZVE"))
 
 func _update_kills() -> void:
     if kill_label:
         var aim := StageGenerator.aim(stage_number)
-        kill_label.text = ("" if aim.is_empty() else "CÉL: %s   •   " % aim)+"ŐRÖK: %d / %d" % [enemies_defeated, enemies_total]
+        kill_label.text = tr("ŐRÖK: %d / %d") % [enemies_defeated, enemies_total] if aim.is_empty() else tr("CÉL: %s   •   ŐRÖK: %d / %d") % [aim, enemies_defeated, enemies_total]
 
 func _on_player_attack() -> void:
     pass
 
 func _on_boon_gained(kind: String) -> void:
     _pulse_status({
-        "heal": "GYÓGYITAL +%d" % player.BOONS["heal"],
-        "shield": "VÉDŐPAJZS: %d ÜTÉS" % player.BOONS["shield"],
-        "power": "LÁNGPENGE: DUPLA SEBZÉS",
-        "haste": "SZÁRNYAS CSIZMA: GYORSABB JÁRÁS",
+        "heal": tr("GYÓGYITAL +%d") % player.BOONS["heal"],
+        "shield": tr("VÉDŐPAJZS: %d ÜTÉS") % player.BOONS["shield"],
+        "power": tr("LÁNGPENGE: DUPLA SEBZÉS"),
+        "haste": tr("SZÁRNYAS CSIZMA: GYORSABB JÁRÁS"),
     }[kind], 1.1)
 
 func _on_player_damage(amount: int, blocked: bool) -> void:
@@ -488,7 +492,7 @@ func _on_player_damage(amount: int, blocked: bool) -> void:
         vignette.color = Color(0.1, 0.35, 0.8, 0.22) if blocked else Color(0.6, 0.0, 0.0, 0.28)
         var tween := create_tween()
         tween.tween_property(vignette, "color:a", 0.0, 0.3)
-    _pulse_status("A PAJZS KIVÉDTE" if amount == 0 else "VÉDVE -%d" % amount if blocked else "TALÁLAT -%d" % amount)
+    _pulse_status(tr("A PAJZS KIVÉDTE") if amount == 0 else tr("VÉDVE -%d") % amount if blocked else tr("TALÁLAT -%d") % amount)
 
 func _pulse_status(text_value: String, hold := 0.45) -> void:
     if ended:
@@ -507,7 +511,7 @@ func _pulse_status(text_value: String, hold := 0.45) -> void:
     )
 
 func _on_player_died() -> void:
-    _finish_game("A HŐSÖK MEGÁLLÍTOTTAK")
+    _finish_game(tr("A HŐSÖK MEGÁLLÍTOTTAK"))
 
 func _on_goal_body_entered(body: Node) -> void:
     if body != player or ended:
@@ -515,17 +519,17 @@ func _on_goal_body_entered(body: Node) -> void:
     if stage_number == 10:
         var captain := get_node_or_null("Captain")
         if captain and not captain.dead:
-            _pulse_status("ELŐBB GYŐZD LE A KAPITÁNYT!")
+            _pulse_status(tr("ELŐBB GYŐZD LE A KAPITÁNYT!"))
             return
     var run := Progress.record_run(stage_number, difficulty_index, run_time, enemies_defeated, enemies_total, hurt)
-    var message := "%d. PÁLYA TELJESÍTVE" % stage_number
+    var message := tr("%d. PÁLYA TELJESÍTVE") % stage_number
     if stage_number < 10:
         _unlock_stage(stage_number + 1)
         _finish_game(message)
         next_button.visible = true
         next_button.move_to_front()
     else:
-        message = "A KAPITÁNY LEGYŐZVE — A HERCEGNŐ VÁRA A TIÉD!"
+        message = tr("A KAPITÁNY LEGYŐZVE — A HERCEGNŐ VÁRA A TIÉD!")
         _finish_game(message)
     _show_result(message, run)
 
@@ -625,7 +629,7 @@ func _finish_game(message: String) -> void:
     restart_button.mouse_filter = Control.MOUSE_FILTER_STOP
     restart_button.move_to_front()
     home_button = Button.new()
-    home_button.text = "FŐMENÜ"
+    home_button.text = tr("FŐMENÜ")
     home_button.z_index = 120
     UiKit.style_button(home_button, 24)
     $UI.add_child(home_button)

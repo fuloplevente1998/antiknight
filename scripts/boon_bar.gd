@@ -33,7 +33,7 @@ static func make(hero: Node) -> HBoxContainer:
 
 func _process(_delta: float) -> void:
     _show("shield", player.shield_hits, "×%d")
-    _show("power", ceili(player.power_time), "%d mp")
+    _show("power", ceili(player.power_time), tr("%d mp"))
     _show("haste", ceili(player.haste_time), "%d mp")
 
 func _show(kind: String, left: int, pattern: String) -> void:

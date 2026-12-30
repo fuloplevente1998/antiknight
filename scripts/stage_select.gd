@@ -40,7 +40,7 @@ func setup(unlocked_stage: int, playing: int, difficulty_text: String) -> void:
     _shade.color = Color(0.05, 0.03, 0.06, 0.66)
     _shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
     add_child(_shade)
-    _title = UiKit.GoldTitle.new("PÁLYAVÁLASZTÁS")
+    _title = UiKit.GoldTitle.new(tr("PÁLYAVÁLASZTÁS"))
     add_child(_title)
     _back = Button.new()
     _back.name = "Back"
@@ -58,7 +58,7 @@ func setup(unlocked_stage: int, playing: int, difficulty_text: String) -> void:
         _home = Button.new()
         _home.name = "Home"
         UiKit.style_button(_home, 19)
-        UiKit.set_content(_home, preload("res://assets/ui/hud/hud_fogaskerek.png"), "FŐMENÜ", 26, 19)
+        UiKit.set_content(_home, preload("res://assets/ui/hud/hud_fogaskerek.png"), tr("FŐMENÜ"), 26, 19)
         add_child(_home)
         _home.pressed.connect(func(): home_pressed.emit())
     for number in range(1, 11):
@@ -127,15 +127,15 @@ func _build_card(number: int) -> Button:
     state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     var state_color := UiKit.GOLD
     if locked:
-        state.text = "ZÁROLVA"
+        state.text = tr("ZÁROLVA")
         state_color = Color("#94866f")
     elif number == current:
-        state.text = "MOST JÁTSZOD"
+        state.text = tr("MOST JÁTSZOD")
         state_color = Color("#ff9d85")
     elif number < unlocked:
-        state.text = "TELJESÍTVE"
+        state.text = tr("TELJESÍTVE")
     else:
-        state.text = "KÖVETKEZŐ"
+        state.text = tr("KÖVETKEZŐ")
         state_color = Color("#ff9d85")
     UiKit.style_label(state, 16, state_color, UiKit.TEXT)
     card.add_child(state)

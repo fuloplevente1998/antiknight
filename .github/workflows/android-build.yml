@@ -89,6 +89,8 @@ jobs:
               side_sample_smoke
               knight_model_smoke
               progress_smoke
+              language_smoke
+              sound_smoke
           - name: stages 2-5
             tests: |
               side_worlds_smoke 2 level=0

@@ -54,9 +54,27 @@ static func unlock(number: int) -> bool:
     file.set_value(SECTION, "unlocked_stage", clampi(maxi(_parse(file)["unlocked_stage"], number), 1, STAGES))
     return file.save(SAVE_PATH) == OK
 
+static func sound() -> bool:
+    return read()["sound"]
+
+static func set_sound(on: bool) -> bool:
+    var file := _open()
+    file.set_value(SECTION, "sound", on)
+    return file.save(SAVE_PATH) == OK
+
 static func set_difficulty(level: int) -> bool:
     var file := _open()
     file.set_value(SECTION, "difficulty", clampi(level, 0, LEVELS - 1))
+    return file.save(SAVE_PATH) == OK
+
+# "hu" or "en" once the player picked one; "" follows the phone (or --language).
+static func language() -> String:
+    var value = _open().get_value(SECTION, "language", "")
+    return value if value is String and value in ["hu", "en"] else ""
+
+static func set_language(code: String) -> bool:
+    var file := _open()
+    file.set_value(SECTION, "language", code)
     return file.save(SAVE_PATH) == OK
 
 # Adds a finished run to `state` (as returned by read) and reports on it.
@@ -105,6 +123,7 @@ static func _parse(file: ConfigFile) -> Dictionary:
     var state := {
         "unlocked_stage": clampi(int(_number(file.get_value(SECTION, "unlocked_stage", 1), 1)), 1, STAGES),
         "difficulty": clampi(int(_number(file.get_value(SECTION, "difficulty", 1), 1)), 0, LEVELS - 1),
+        "sound": not (file.get_value(SECTION, "sound", true) is bool) or file.get_value(SECTION, "sound", true),
         "stars": [], "star3_time": [], "star3_flawless": [], "best_times": [],
     }
     var masks = file.get_value(SECTION, "stars", [])

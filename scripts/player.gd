@@ -320,5 +320,5 @@ func _update_side_presentation() -> void:
     # Turn only the artwork toward the side camera; collision and attack facing
     # stay on the authored Z axis. No nonuniform body scaling.
     if visual_root and camera_pivot:
-        var active: bool = get_parent().stage_number == 1 and bool(camera_pivot.get("side_view"))
+        var active: bool = get_parent().on_side_course() and bool(camera_pivot.get("side_view"))
         visual_root.rotation.y = -0.55 * (1.0 if cos(rotation.y) >= 0.0 else -1.0) if active else 0.0

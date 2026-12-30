@@ -45,16 +45,16 @@ func _focus() -> Vector3:
     if side_view:
         # Keep ordinary jumps inside a stable frame; follow only tall platforms.
         var ground: float = target.get_parent().side_ground_height(hero.z)
-        var floor_center: float = COURSE_FLOOR_CENTER if target.get_parent().stage_number == 1 else SIDE_FLOOR_CENTER
+        var floor_center: float = COURSE_FLOOR_CENTER if target.get_parent().on_side_course() else SIDE_FLOOR_CENTER
         return Vector3(0, ground + floor_center + maxf(0.0, hero.y - ground - 4.8), hero.z + look_ahead)
     return hero
 
 func _place_camera() -> void:
     camera.projection = Camera3D.PROJECTION_ORTHOGONAL if side_view else Camera3D.PROJECTION_PERSPECTIVE
     camera.keep_aspect = Camera3D.KEEP_HEIGHT
-    camera.size = 8.8 if side_view and target.get_parent().stage_number == 1 else SIDE_HEIGHT
+    camera.size = 8.8 if side_view and target.get_parent().on_side_course() else SIDE_HEIGHT
     camera.cull_mask = 5 if side_view else 3
-    var rise := 30.0*tan(COURSE_TILT) if target.get_parent().stage_number == 1 else 0.0
+    var rise := 30.0*tan(COURSE_TILT) if target.get_parent().on_side_course() else 0.0
     camera.position = Vector3(-30, rise, 0) if side_view else Vector3(-0.6, 2.45, -5.55)
     camera.fov = 58.0 if side_view else 60.0
     camera.look_at(global_position if side_view else global_position + Vector3(0, 0.65, 0))

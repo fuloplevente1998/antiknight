@@ -42,6 +42,7 @@ Csak célzott olvasáshoz. Sorok = fájlméret a mainen.
 
 ## Kamera, vezérlés, megjelenés
 - `scripts/side_stage_one.gd` — az 1. pálya oldalnézeti útja (`course_seed`, `keep_course`: vereség után ugyanaz a pálya); `side_course.gd` magból rakja össze (PIECES, `compose`); a hátteret `parallax_backdrop.gd` keveri (COURSE_TURNS: hol tükrözhető a kép); `side_terrace.gd` a járda (3D modulok + festett homlokzat), `side_sample_art.gd` a festett díszlet (PROPS, FACE), `side_paint.gd` a festett lapok (`run`, `pit`, `card`, `block`, `water`, `flame`; képek: `assets/backgrounds/side_stage01/`, készíti `tools/build_side_paint.py` ebből: `art/references/chucky-2d/1-palya/`).
+- `scripts/side_world_stage.gd` — a 2–10. pálya oldalnézeti útja (ütközők, csapdák, kompok, zászlók); `side_worlds.gd` pályánkénti hossz/keverés/ellenfelek; `side_world_course.gd` magból rakja össze (PIECES, `compose`); `side_world_paint.gd` festett képek, `side_world_dressing.gd` díszlet, `side_world_backdrop.gd` háttérrétegek; `side_world_data.gd` generált (`tools/build_side_worlds.py`). Teszt: `tests/side_worlds_smoke.gd` (`-- 2 3` = csak ezek a pályák).
 - `scripts/camera_rig.gd` (29) — két nézet (hátulról / oldal), `toggle_view`, C billentyű.
 - `scripts/virtual_joystick.gd` (82) — touch joystick (changed jelzés, axis).
 - `scripts/art.gd` (141) — procedurális vizuál-segéd: anyagok és primitív-alapú

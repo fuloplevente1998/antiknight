@@ -2,6 +2,7 @@ extends Area3D
 
 const Art = preload("res://scripts/art.gd")
 const Paint = preload("res://scripts/side_paint.gd")
+const WorldPaint = preload("res://scripts/side_world_paint.gd")
 # Gameplay-kit trap models (KIT_MATRIX): ground-pivot GLBs, base at Y=0.
 const TRAP_SPIKES = preload("res://assets/models/trap_spikes.glb")
 const TRAP_SAW_BASE = preload("res://assets/models/trap_saw_base.glb")
@@ -12,6 +13,7 @@ var damage := 18
 var period := 3.5
 var phase := 0.0
 var travel := 0.0
+var along := false # A saw on a rail along the course (stages 2-10).
 var dimensions := Vector3(4.5, 0.7, 1.5)
 var elapsed := 0.0
 var hit_delay := 0.0
@@ -23,6 +25,9 @@ var visual: Node3D
 # flames grow from the manifold top; the saw blade spins instead.
 var rise: Node3D
 var painted_spikes: Node3D # Stage one's 2D picture of the same rack.
+var painted_blade: Node3D
+var painted_fire: Node3D
+var painted_rail: Node3D
 var flames: Node3D
 var blade: Node3D
 
@@ -102,6 +107,24 @@ func _ready() -> void:
 func paint_side_view() -> void:
     for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
         mesh.layers = 2
+    var ground := -dimensions.y*0.5
+    if kind == "saw":
+        # The blade turns behind its rail; the rail itself never moves.
+        painted_blade = Node3D.new()
+        painted_blade.position = Vector3(0.95, ground+0.3, 0)
+        add_child(painted_blade)
+        WorldPaint.card(painted_blade, "common/saw", Vector3(0,-0.75,0), 1.5)
+        painted_rail = WorldPaint.card(self, "common/rail", Vector3(0.9, 0, 0), 1.0)
+        var size: Vector3 = painted_rail.get_aabb().size
+        painted_rail.scale = Vector3.ONE*(4.4/size.z)
+        painted_rail.position.y = ground-0.1
+        return
+    if kind == "fire":
+        painted_fire = WorldPaint.fire(self, Vector3(0.95, ground+0.05, 0), 2.6, fposmod(phase, 1.0))
+        var grate := WorldPaint.card(self, "common/grate", Vector3(0.9, 0, 0), 1.0)
+        grate.scale = Vector3.ONE*(2.0/grate.get_aabb().size.z)
+        grate.position.y = ground-0.1
+        return
     painted_spikes = Paint.card(self, "spikes", Vector3(0.95, _painted_y(0.12), 0), Paint.SPIKES.x)
     Paint.card(self, "spike_pad", Vector3(0.9, _painted_y(1.0), 0), Paint.SPIKES.y)
 
@@ -119,7 +142,14 @@ func _physics_process(delta: float) -> void:
     hit_delay = maxf(0.0, hit_delay - delta)
     _update_phase()
     if kind == "saw":
-        position.x = origin.x + sin(elapsed * TAU / period + phase) * travel
+        var swing := sin(elapsed * TAU / period + phase) * travel
+        if along:
+            position.z = origin.z + swing
+            if painted_rail != null:
+                painted_rail.position.z = -swing
+                painted_blade.rotation.x += delta * 6.0
+        else:
+            position.x = origin.x + swing
         if blade != null:
             blade.rotation.y += delta * 7.0
     if get_parent().get("side_view") == true:
@@ -145,3 +175,8 @@ func _update_phase() -> void:
         painted_spikes.position.y = lerpf(painted_spikes.position.y, _painted_y(target), 0.45)
     if flames != null:
         flames.scale.y = target
+    if painted_fire != null:
+        # Embers, then a warning lick, then the full column.
+        var reach := 1.0 if active else (0.38 if warning else 0.12)
+        painted_fire.scale.y = lerpf(painted_fire.scale.y, reach, 0.3)
+        painted_fire.scale.z = lerpf(0.55, 1.0, painted_fire.scale.y)

@@ -1,0 +1,61 @@
+extends RefCounted
+# What sets stages 2-10 apart in the side view: length, piece mix, traps,
+# encounters and dressing. The shapes themselves are in side_world_course.gd.
+
+# mix: how many pieces of each group, in random order. foes: always the same
+# crowd, met at random places; extra joins on normal and hard.
+const WORLDS := {
+    2: {"title":"KIRÁLYI KERTEK", "end":342.0, "liquid":true,
+        "mix":{"hole":2,"ferry":1,"step":1,"hill":1,"block":2,"trap":2}, "traps":["spikes"],
+        "foes":["guard","scout","guard","scout","guard","archer"], "extra":["scout","archer"],
+        "flames":{}},
+    3: {"title":"SAS-SZIRT", "end":394.0,
+        "mix":{"hole":1,"island":2,"step":2,"ferry":1,"hill":1,"block":1,"trap":2}, "traps":["spikes"],
+        "foes":["guard","scout","archer","guard","scout","archer","guard"], "extra":["scout","brute"],
+        "flames":{"tuztal":0.75}},
+    4: {"title":"DERMEDT BÁSTYA", "end":384.0, "liquid":true,
+        "mix":{"hole":2,"ferry":2,"step":1,"hill":2,"block":1,"trap":2}, "traps":["spikes","saw"],
+        "foes":["guard","archer","guard","scout","brute","guard","archer"], "extra":["scout","brute"],
+        "flames":{"tuztal":0.75}},
+    5: {"title":"VASKOHÓ", "end":412.0, "liquid":true,
+        "mix":{"hole":2,"island":1,"ferry":1,"step":1,"hill":1,"block":2,"trap":3}, "traps":["fire","saw"],
+        "foes":["brute","guard","archer","brute","scout","guard","archer","brute"], "extra":["archer","brute"],
+        "flames":{"tuzkosar":0.8}},
+    6: {"title":"SZÉLMALOM-VÖLGY", "end":410.0, "liquid":true,
+        "mix":{"hole":2,"ferry":2,"step":1,"hill":2,"block":1,"trap":3}, "traps":["saw","spikes"],
+        "foes":["scout","guard","scout","archer","guard","brute","scout","archer"], "extra":["scout","brute"],
+        "flames":{}},
+    7: {"title":"AZ ELFELEDETT KATAKOMBÁK", "end":448.0,
+        "mix":{"hole":2,"island":1,"ferry":1,"step":2,"hill":1,"block":2,"trap":3}, "traps":["spikes","fire"],
+        "foes":["guard","brute","archer","scout","guard","brute","archer","guard","scout"], "extra":["archer","brute"],
+        "flames":{}},
+    8: {"title":"ÁRNYÉKSZURDOK", "end":466.0,
+        "mix":{"hole":1,"island":2,"ferry":3,"step":2,"hill":1,"block":1,"trap":2}, "traps":["spikes","saw"],
+        "foes":["archer","scout","guard","archer","brute","scout","guard","archer","brute"], "extra":["scout","brute"],
+        "flames":{"tuztal":0.75}},
+    9: {"title":"FEKETEERDŐ ERŐDJE", "end":488.0,
+        "mix":{"hole":2,"island":1,"ferry":2,"step":2,"hill":2,"block":1,"trap":3}, "traps":["saw","spikes","fire"],
+        "foes":["guard","archer","brute","scout","guard","archer","brute","scout","guard","brute"], "extra":["archer","brute"],
+        "flames":{"tuztal":0.75}},
+    10: {"title":"A KORONA CITADELLÁJA", "end":498.0, "liquid":true,
+        "mix":{"hole":2,"island":1,"ferry":2,"step":2,"hill":1,"block":2,"trap":3}, "traps":["fire","saw","spikes"],
+        "foes":["guard","archer","brute","scout","guard","archer","brute","guard","brute"], "extra":["archer","brute"],
+        "flames":{}},
+}
+
+static func has(number: int) -> bool:
+    return WORLDS.has(number)
+
+static func end_z(number: int) -> float:
+    return WORLDS[number]["end"]
+
+# Share of a backdrop picture's height hidden behind the walkway. These lower
+# edges carry cut roots or stripes that should never show.
+const SINK := {"5:near_a":0.2, "5:near_b":0.14, "5:near_c":0.14}
+
+static func sink(number: int, picture: String) -> float:
+    return SINK.get("%d:%s" % [number, picture], 0.07)
+
+# Trees that must reach past the upper screen edge are drawn larger.
+static func grow(number: int, picture: String) -> float:
+    return 1.2 if number == 9 and picture == "near_a" else 1.0

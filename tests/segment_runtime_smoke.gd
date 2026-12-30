@@ -17,6 +17,7 @@ func _check(condition: bool, message: String) -> bool:
     return condition
 
 func _verify() -> void:
+    StageGenerator.streamed = true # The streamed 3D route stays available, but is no longer the default.
     if not _verify_director():
         return
     var instancer_ok: bool = await _verify_instancer()

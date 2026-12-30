@@ -6,6 +6,12 @@ const MovingPlatform = preload("res://scripts/moving_platform.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
 const Hazard = preload("res://scripts/stage_hazard.gd")
 const SideStageOne = preload("res://scripts/side_stage_one.gd")
+const SideWorlds = preload("res://scripts/side_worlds.gd")
+const SideWorldStage = preload("res://scripts/side_world_stage.gd")
+const SideWorldBackdrop = preload("res://scripts/side_world_backdrop.gd")
+# Stages 2-10 are side-view courses. The segment-streamed 3D route stays
+# available for the later 3D version; turn this on before loading a stage.
+static var streamed := false
 
 # Authored layouts: geometry and encounter placement differ, not only the palette.
 const STAGES := [
@@ -21,19 +27,33 @@ const STAGES := [
     {"name":"TRÓNŐRSÉG", "width":22.0, "gaps":[], "color":Color("#b7a988"), "sky":Color("#9db0c4"), "enemies":[["guard",-5,2],["archer",5,20],["brute",-5,26],["captain",0,34]]},
 ]
 
+static func on_side_course(number: int) -> bool:
+    return number == 1 or not streamed
+
 static func title(number: int) -> String:
+    if number > 1 and not streamed:
+        return SideWorlds.WORLDS[number]["title"]
     return str(STAGES[number - 1]["name"])
 
 static func width(number: int) -> float:
-    if number == 1:
+    if on_side_course(number):
         return 6.0
     return float(STAGES[number - 1]["width"])
 
 static func end_z(number: int) -> float:
+    if number > 1 and not streamed:
+        return SideWorlds.end_z(number)
     return SideStageOne.END_Z if number == 1 else 45.0
 
 static func ground_height(number: int, z: float) -> float:
+    if number > 1 and not streamed:
+        return SideWorldStage.height_at(number, z)
     return SideStageOne.height_at(z) if number == 1 else 0.0
+
+# A lost run may be tried again on the same course; a won one gets a new mix.
+static func keep_course(keep: bool) -> void:
+    SideStageOne.keep_course = keep
+    SideWorldStage.keep_course = keep
 
 static func build(game: Node3D, number: int) -> void:
     var recipe: Dictionary = STAGES[number - 1]
@@ -56,6 +76,13 @@ static func build(game: Node3D, number: int) -> void:
     if number == 1:
         SideStageOne.build(game)
         _scenery(game, number, recipe, stone, trim)
+        game.set_meta("layout_id", number)
+        game.set_meta("difficulty", difficulty)
+        return
+    if not streamed:
+        SideWorldStage.build(game, number, floor_material)
+        _scenery(game, number, recipe, stone, trim)
+        SideWorldBackdrop.build(game, number, SideWorldStage.course_seed)
         game.set_meta("layout_id", number)
         game.set_meta("difficulty", difficulty)
         return
@@ -91,7 +118,7 @@ static func build(game: Node3D, number: int) -> void:
 # SideStageOne) does not match the flat, recipe-width segment data,
 # so the long path would break the art-directed side stage.
 static func build_long_stage(game: Node3D, number: int, difficulty: int, seed_value: int) -> Node3D:
-    if number <= 1 or number > STAGES.size():
+    if number <= 1 or number > STAGES.size() or not streamed:
         return null
     var recipe: Dictionary = STAGES[number - 1]
     # Delete the placeholder geometry and actors, exactly like build().
@@ -417,13 +444,13 @@ static func _scenery(game: Node3D, number: int, recipe: Dictionary, stone: Mater
             Art.box(game, Vector3(1, 5.5, 1.1), Vector3(x, 2.75, 40), stone)
         Art.box(game, Vector3(5.8, 0.65, 1.1), Vector3(0, 5.2, 40), trim)
     if number == 10:
-        Art.box(game, Vector3(3, 4, 1), Vector3(0, 2, 43), trim)
+        Art.box(game, Vector3(3, 4, 1), Vector3(0, 2, end_z(number)-2.0), trim)
     # Imported 3D scenery has its own layer. The side camera uses a clean backdrop.
     for child in game.get_children():
         if child not in existing:
             WorldScenery.set_render_layer(child, 2)
-    if number != 1:
-        # Existing stages keep their current art until their own side-view pass.
+    if not on_side_course(number):
+        # The streamed route keeps its 3D scenery in both views.
         for child in game.get_children():
             if child not in existing:
                 WorldScenery.set_render_layer(child, 3)

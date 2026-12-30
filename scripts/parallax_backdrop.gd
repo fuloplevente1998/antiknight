@@ -95,7 +95,10 @@ func _setup(number: int) -> void:
     for file_name in LAYER_FILES:
         var path := "%s/%s" % [stage_dir, file_name]
         textures.append(load(path) as Texture2D if ResourceLoader.exists(path) else null)
-    _build_side_layers(textures, view_height, center_y)
+    # Side courses 2-10 bring their own painted places (side_world_backdrop.gd).
+    var host := get_parent()
+    if number == 1 or not host.has_method("on_side_course") or not host.on_side_course():
+        _build_side_layers(textures, view_height, center_y)
     _build_horizon_layers(textures)
 
 func _layer_material(texture: Texture2D, transparent: bool) -> StandardMaterial3D:

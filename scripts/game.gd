@@ -47,7 +47,7 @@ func set_side_view(enabled: bool) -> void:
         return
     side_view = enabled
     _set_picture_quality()
-    if stage_number == 1:
+    if on_side_course():
         var env: Environment = $WorldEnvironment.environment
         # Reference pass: stronger warm key and restrained cool fill restore
         # shape to armor/stone instead of flattening the foreground.
@@ -107,7 +107,7 @@ func _ready() -> void:
     _connect_gameplay()
     _bind_touch_buttons()
     _on_hp_changed(player.hp)
-    if stage_number == 1:
+    if on_side_course():
         $Player/CameraPivot.set_view(true)
 
 # Gameplay-kit goal marker: every stage scene ships the same gold
@@ -131,7 +131,7 @@ func _install_goal_marker() -> void:
         goal.remove_child(old_mesh)
         old_mesh.free()
     goal.add_child(marker)
-    if stage_number == 1:
+    if on_side_course():
         var scenery := preload("res://scripts/world_scenery.gd")
         scenery.restore_colors(marker)
         scenery.set_render_layer(marker, 2) # The 2D view has its painted finish banner.
@@ -159,12 +159,16 @@ func _recover_water() -> void:
     player.velocity = Vector3.ZERO
     player.take_damage(_hazard_damage(25))
     if not ended:
-        _pulse_status("VIZES ÁROK — VISSZA AZ ELLENŐRZŐPONTRA")
+        var lava := on_side_course() and StageGenerator.SideWorldStage.is_lava(stage_number)
+        _pulse_status("LÁVA — VISSZA AZ ELLENŐRZŐPONTRA" if lava else "VIZES ÁROK — VISSZA AZ ELLENŐRZŐPONTRA")
 
 func _on_checkpoint_entered(body: Node3D, spawn: Vector3 = Vector3(0, 1.1, 16.0)) -> void:
     if body == player and not ended and spawn.z > checkpoint_position.z:
         checkpoint_position = spawn
         _pulse_status("ELLENŐRZŐPONT AKTÍV")
+
+func on_side_course() -> bool:
+    return StageGenerator.on_side_course(stage_number)
 
 func side_ground_height(z: float) -> float:
     return StageGenerator.ground_height(stage_number, z)
@@ -553,8 +557,7 @@ func _restart() -> void:
     restart_button.disabled = true
     ended = false
     get_tree().paused = false
-    # A lost run may be tried again on the same course; a won one gets a new mix.
-    StageGenerator.SideStageOne.keep_course = stage_number == 1 and player.hp <= 0
+    StageGenerator.keep_course(player.hp <= 0)
     get_tree().reload_current_scene()
 
 func _bind_touch_buttons() -> void:
@@ -634,7 +637,7 @@ func _setup_environment() -> void:
     # shadow cost, only a softer filter kernel.
     $Sun.shadow_blur = 1.6
     $Sun.directional_shadow_blend_splits = true
-    if stage_number == 1:
+    if on_side_course():
         # Cheap shadow-free camera-side fill: the dark playable silhouette
         # is not allowed to disappear against high-value courtyard stones.
         var front_fill := DirectionalLight3D.new()

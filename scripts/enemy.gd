@@ -257,8 +257,8 @@ func _install_blender_visual() -> bool:
     }
     if not MODEL_NAMES.has(archetype):
         return false
-    # Stage one carries the approved second-pass guard; its origin is at the feet.
-    var on_course: bool = get_parent().get("stage_number") == 1
+    # Side courses carry the approved second-pass guard; its origin is at the feet.
+    var on_course: bool = get_parent().has_method("on_side_course") and get_parent().on_side_course()
     var second_pass: bool = archetype == "guard" and on_course
     var model_name: String = "enemy_guard_v2" if second_pass else MODEL_NAMES[archetype]
     var model_path := "res://assets/models/%s.glb" % model_name

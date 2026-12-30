@@ -1,4 +1,4 @@
-# HANDOFF — Reverse Platformer állás (2026-12-29)
+# HANDOFF — Reverse Platformer állás (2026-12-30)
 
 ## Döntött
 - Név: **Reverse Platformer**. Motor: Godot 4.7.2. Irány: issue #9.
@@ -12,7 +12,6 @@
 - Astra-készletek beépítve: biome (PR #12), parallax (#13), polish (#14).
 - **Gameplay-kit mainen (237d255):** csapdák, mozgó platform,
   checkpoint-zászló és goal_marker modellel, ütközők változatlanok.
-  Őr: `_verify_gameplay_kit`. Képek: preview-jatekbol/.
 - **Render-12 mainen (a007b56):** ACES, glow, lágy árnyék, biome-talaj,
   víz-fake; térfogati köd alapból KI. Részletek: `docs/RENDER-12.md`.
 
@@ -25,29 +24,30 @@
   `tools/build_side_paint.py` → `side_paint.gd`). 3D csak a hős és az őrök;
   a többi 3D elem csak a 3D nézetben látszik (`layers` 2).
 - **Az 1. pálya kevert (`side_course.gd`, 240 m):** minden indulás új
-  pálya, vereség után ugyanaz marad. Háttér, díszlet is magból kevert.
+  pálya, vereség után ugyanaz marad.
+- **A 2–10. pálya 2D-ben kész** (Levi: mind a 10, pályánkénti jóváhagyás
+  nélkül). Chucky képei → `tools/build_side_worlds.py` →
+  `assets/backgrounds/side_stageNN/` + `side_world_data.gd`. Kevert pályák,
+  340–500 m, kompok, fűrész, tűz, láva. Kód: `side_world*.gd`.
+- 10 smoke zöld helyben; új: `side_worlds_smoke` (300 mag/pálya szabályai,
+  mind a 9 pálya bejárása a kapuig). A CI-be még nincs bekötve.
+- A régi streameres út csak a tesztben él (`StageGenerator.streamed`).
 - Helyi teszt APK átadva (külön app: „Reverse Platformer Helyi”, nem CI).
-- A 2–10. pálya képkérő csomagja átadva Levinek (Chuckynak).
-- Mind a 9 smoke zöld (`first_course`: 1000 mag szabályai).
 
 ## Következő
 1. Levi telefonos próbája: kinézet, irányítás, FPS. Push csak a szavára.
-2. A 2. pálya képei → beépítés → jóváhagyás.
-3. A többi 9 pálya 2D-ben, egyenként jóváhagyva; utána a 3D nézet.
+2. Visszajelzések javítása, utána a 3D nézet mind a 10 pályán.
 
 ## Tudni kell
 - Méreteltérés a tervtől: rámpa 0,733 m, magas szint 2,2 m, mély −1,47 m.
-- Az 1. pálya 3D nézete kb. 40 m után még üres (szürke/zöld talaj).
+- 3D nézet: az 1. pálya kb. 40 m után üres, a 2–10. csupasz (bejárható,
+  de alig van díszlet, a háttérkép széle látszik).
 - A készletmodellek első felülete elveszti a csúcsszínt importkor (fehér):
   `WorldScenery.restore_colors`, csak az 1. pálya hívja. A 2–10. pályán is
   látszik, ott a felderítő/íjász/nehéz őr is kb. 0,9 m-rel lebeg.
 - Nincs hang, ezért hanggomb sincs. Az ikonok ideiglenesek.
 
 ## Nyitott / nem bekötött
-- stage10_grand_bridge kihagyva: pillértalpa valódi szurdokátívelést
-  feltételez, a 10. pálya padlója folytonos.
-- Aláírás-darabok (4 jégkapu, 5 kohótorony, 7 boltozat, 8 viadukt),
-  a fal-rátétek és a stage2_lily_pond elhelyezésre várnak.
 - Mockup-pályanevek vs STAGES-nevek egyeztetése.
 
 ## Szabály

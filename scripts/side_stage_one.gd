@@ -9,7 +9,6 @@ const SampleArt = preload("res://scripts/side_sample_art.gd")
 const Paint = preload("res://scripts/side_paint.gd")
 const Course = preload("res://scripts/side_course.gd")
 const Pickup = preload("res://scripts/pickup.gd")
-const END_Z := Course.END_Z
 const HALF_WIDTH := 2.6
 # The course now standing, drawn from course_seed. Every new start shuffles it;
 # keep_course holds the seed for one build (retry after a defeat, tests).
@@ -32,7 +31,7 @@ static func build(game: Node3D) -> void:
     if not keep_course:
         course_seed = randi()
     keep_course = false
-    course = Course.compose(course_seed)
+    course = Course.compose(course_seed,game.difficulty_index)
     game.player.floor_snap_length = 0.35
     game.player.floor_constant_speed = true
     World.use(1)
@@ -48,19 +47,18 @@ static func build(game: Node3D) -> void:
         _water(game,ditch,scene)
     for z in course["spikes"]:
         _spikes(game,z)
-    if game.difficulty_index == 2:
-        _spikes(game,209.0)
-    for item in course["foes"]+course["extra"].slice(0,game.difficulty_index):
+    for item in course["foes"]:
         _enemy(game,item[0],item[1])
+    var end: float = course["end"]
     # The stage is won at the banner, not on the way to it.
-    game.get_node("Goal").position = Vector3(0,1.5,END_Z-1.05)
-    game.set_meta("side_course_length",END_Z+15.0)
+    game.get_node("Goal").position = Vector3(0,1.5,end-1.05)
+    game.set_meta("side_course_length",end+15.0)
     game.set_meta("side_course_gaps",course["gaps"])
     game.set_meta("side_course",course)
     _background(game)
     _finish_flag(game,scene)
     SampleArt.build(game,course)
-    Pickup.scatter(game,course,height_at,END_Z)
+    Pickup.scatter(game,course,height_at,end)
 
 static func _terrain(game: Node3D, segment: Array, index: int) -> void:
     var z0: float = segment[0]
@@ -182,7 +180,7 @@ static func _background(game: Node3D) -> void:
     # Keep the far painted layer subordinate to lit 3D gameplay geometry.
     mat.albedo_color = Color(0.86, 0.87, 0.84, 1)
     mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-    for z in [-48.0,48.0,144.0,240.0]:
+    for z in range(-48,int(course["end"])+63,96):
         var mesh := QuadMesh.new()
         mesh.size = Vector2(96,32)
         var panel := MeshInstance3D.new()
@@ -191,14 +189,15 @@ static func _background(game: Node3D) -> void:
         panel.material_override = mat
         panel.position = Vector3(14,9,z)
         panel.rotation.y = -PI*0.5
-        if int((z+48.0)/96.0) % 2 == 1:
+        if (z+48)/96 % 2 == 1:
             panel.scale.x = -1.0
         panel.layers = 4
         panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         root.add_child(panel)
 
 static func _finish_flag(game: Node3D, scene: Scene3D) -> void:
-    var flag := Paint.card(game,"finish",Vector3(1.9,height_at(END_Z-2.6)-0.04,END_Z-2.6),4.4)
+    var z: float = course["end"]-2.6
+    var flag := Paint.card(game,"finish",Vector3(1.9,height_at(z)-0.04,z),4.4)
     flag.name = "SideFinishFlag"
     for side: float in [-1.0,1.0]:
-        Scene3D.face(Paint.card(scene,"finish",Vector3(side*3.4,height_at(END_Z-2.6)+Scene3D.LIP-0.04,END_Z-2.6),4.4,side < 0.0))
+        Scene3D.face(Paint.card(scene,"finish",Vector3(side*3.4,height_at(z)+Scene3D.LIP-0.04,z),4.4,side < 0.0))

@@ -31,7 +31,7 @@ static func build(game: Node3D, number: int) -> void:
     if not keep_course or course.get("stage", 0) != number:
         course_seed = randi() & 0xffffff
     keep_course = false
-    course = Course.compose(number, course_seed)
+    course = Course.compose(number, course_seed, game.difficulty_index)
     Paint.use(number)
     var scene := Scene3D.build(game, number, course)
     game.player.floor_snap_length = 0.35
@@ -50,9 +50,9 @@ static func build(game: Node3D, number: int) -> void:
         _ferry(game, course["ferries"][i], i, scene)
     for i in range(course["checkpoints"].size()):
         _checkpoint(game, course["checkpoints"][i], i == 0)
-    for item: Array in course["foes"]+course["extra"].slice(0, game.difficulty_index):
+    for item: Array in course["foes"]:
         _enemy(game, item[0], item[1])
-    var end := Worlds.end_z(number)
+    var end: float = course["end"]
     # The stage is won at the banner, not on the way to it.
     game.get_node("Goal").position = Vector3(0, 1.5, end-1.05)
     game.set_meta("side_course_length", end+15.0)

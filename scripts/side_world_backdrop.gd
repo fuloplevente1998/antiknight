@@ -25,18 +25,18 @@ const TINTS := {"far":Color(0.97,0.98,1.0), "mid":Color(0.90,0.93,0.98), "near":
 var _rig: Node3D
 var _layers := []
 
-static func build(game: Node3D, number: int, seed_value: int) -> Node3D:
+static func build(game: Node3D, number: int, seed_value: int, end: float) -> Node3D:
     var backdrop := Backdrop.new()
     backdrop.name = "SideWorldBackdrop"
     game.add_child(backdrop)
-    backdrop._setup(number, seed_value)
+    backdrop._setup(number, seed_value, end)
     return backdrop
 
-func _setup(number: int, seed_value: int) -> void:
+func _setup(number: int, seed_value: int, end: float) -> void:
     physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF # Follows the camera every frame.
     var rng := RandomNumberGenerator.new()
     rng.seed = seed_value*13+number
-    var travel := Worlds.end_z(number)+15.0
+    var travel := end+15.0
     _sky()
     _skyline(travel)
     for layer: Array in [["mid", MID], ["near", NEAR]]:

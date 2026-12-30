@@ -45,10 +45,10 @@ static func width(number: int) -> float:
         return 6.0
     return float(STAGES[number - 1]["width"])
 
-static func end_z(number: int) -> float:
+static func end_z(number: int, level: int) -> float:
     if number > 1 and not streamed:
-        return SideWorlds.end_z(number)
-    return SideStageOne.END_Z if number == 1 else 45.0
+        return SideWorlds.end_z(number, level)
+    return SideStageOne.Course.ENDS[level] if number == 1 else 45.0
 
 static func ground_height(number: int, z: float) -> float:
     if number > 1 and not streamed:
@@ -87,7 +87,7 @@ static func build(game: Node3D, number: int) -> void:
     if not streamed:
         SideWorldStage.build(game, number)
         _scenery(game, number, recipe, stone, trim)
-        SideWorldBackdrop.build(game, number, SideWorldStage.course_seed)
+        SideWorldBackdrop.build(game, number, SideWorldStage.course_seed, end_z(number, difficulty))
         game.set_meta("layout_id", number)
         game.set_meta("difficulty", difficulty)
         return
@@ -389,7 +389,7 @@ static func _scenery(game: Node3D, number: int, recipe: Dictionary, stone: Mater
             var visual := gate_scene.instantiate() as Node3D
             if visual:
                 visual.name = "FortressGateVisual"
-                visual.position = Vector3(0, 0, end_z(number) - 5.0)
+                visual.position = Vector3(0, 0, end_z(number, game.difficulty_index) - 5.0)
                 game.add_child(visual)
                 custom_gate = true
     if not custom_gate:
@@ -397,7 +397,7 @@ static func _scenery(game: Node3D, number: int, recipe: Dictionary, stone: Mater
             Art.box(game, Vector3(1, 5.5, 1.1), Vector3(x, 2.75, 40), stone)
         Art.box(game, Vector3(5.8, 0.65, 1.1), Vector3(0, 5.2, 40), trim)
     if number == 10 and not painted:
-        Art.box(game, Vector3(3, 4, 1), Vector3(0, 2, end_z(number)-2.0), trim)
+        Art.box(game, Vector3(3, 4, 1), Vector3(0, 2, end_z(number, game.difficulty_index)-2.0), trim)
     # Imported 3D scenery has its own layer. The side camera uses a clean backdrop.
     for child in game.get_children():
         if child not in existing:

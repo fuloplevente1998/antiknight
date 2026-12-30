@@ -5,7 +5,6 @@ extends RefCounted
 const Paint = preload("res://scripts/side_paint.gd")
 const Course = preload("res://scripts/side_course.gd")
 const WorldCourse = preload("res://scripts/side_world_course.gd")
-const END := Course.END_Z
 # Every standing picture: height and width in metres. Trees grow further back;
 # all others need level ground of their own width.
 const PICTURES := {
@@ -87,14 +86,14 @@ static func _props(course: Dictionary, ground: Callable, rng: RandomNumberGenera
             z = end+rng.randf_range(theme["rest"][0], theme["rest"][1])
     # The finish is always dressed, whatever its theme left out.
     for id: String in TREES:
-        if _fits(id, END-1.5, course, ground, props):
-            props.append([id, END-1.5, 3.3])
+        if _fits(id, course["end"]-1.5, course, ground, props):
+            props.append([id, course["end"]-1.5, 3.3])
     for id: String in PICTURES:
         var count := props.filter(func(item): return item[0] == id).size()
         for attempt in range(400):
             if count >= AT_LEAST:
                 break
-            var at := rng.randf_range(-12.0, 224.0)
+            var at := rng.randf_range(-12.0, course["end"]-1.0)
             if _fits(id, at, course, ground, props):
                 props.append([id, at, _tall(id, rng)])
                 count += 1
@@ -105,7 +104,7 @@ static func _props(course: Dictionary, ground: Callable, rng: RandomNumberGenera
 static func _fill(course: Dictionary, ground: Callable, rng: RandomNumberGenerator, props: Array) -> void:
     var z := -12.0
     var last := -13.0
-    while z < END:
+    while z < course["end"]:
         for other: Array in props:
             if other[1] <= z:
                 last = maxf(last, other[1])
@@ -125,7 +124,7 @@ static func _tall(id: String, rng: RandomNumberGenerator) -> float:
 
 static func _fits(id: String, z: float, course: Dictionary, ground: Callable, props: Array) -> bool:
     var low: bool = id not in TREES
-    if z > END-0.9:
+    if z > course["end"]-0.9:
         return false
     # Two metres of clear view at every jump edge.
     for gap: Vector2 in course["gaps"]:
@@ -140,7 +139,7 @@ static func _fits(id: String, z: float, course: Dictionary, ground: Callable, pr
         for block: Array in course["blocks"]:
             if absf(z-block[2]) < 1.3+maxf(0.9, PICTURES[id].y*0.5):
                 return false
-        for flag: float in course["checkpoints"]+[END-2.6]:
+        for flag: float in course["checkpoints"]+[course["end"]-2.6]:
             if absf(z-flag) < 1.1+maxf(0.8, PICTURES[id].y*0.5):
                 return false
     # Never crowded, and never the same picture twice in a row.

@@ -31,6 +31,10 @@ static func style_label(label: Label, font_size: int, tint := CREAM, font: Font 
     label.add_theme_constant_override("shadow_outline_size", 6)
     label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+# What the difficulty button says: the level and what it brings.
+static func difficulty_text(level: int) -> String:
+    return "NEHÉZSÉG: %s" % ["KÖNNYŰ\nrövid pálya", "NORMÁL\nhosszabb, több ellenfél", "NEHÉZ\na leghosszabb, sok ellenfél"][level]
+
 static func style_button(button: Button, font_size := 20, primary := false, corner := 14) -> void:
     button.focus_mode = Control.FOCUS_NONE
     button.add_theme_font_override("font", TITLE if primary else STRONG)

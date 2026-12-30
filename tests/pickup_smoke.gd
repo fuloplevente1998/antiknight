@@ -32,7 +32,7 @@ func _course(number: int) -> bool:
     var player = stage.player
     var course: Dictionary = stage.get_meta("side_course")
     var found := get_nodes_in_group("pickups")
-    if not _check(found.size()>=4 and found.size()<=12,"Unexpected number of helpers: %d" % found.size()+tag): return false
+    if not _check(found.size()>=4 and found.size()>=course["end"]/50.0 and found.size()<=course["end"]/18.0,"Unexpected number of helpers: %d" % found.size()+tag): return false
     var kinds := {}
     for item in found:
         kinds[item.kind] = item

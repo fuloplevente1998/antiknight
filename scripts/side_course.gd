@@ -1,16 +1,17 @@
 extends RefCounted
 # Draws up a stage-one course from a seed: a fixed opening and finish with
 # hand-measured pieces shuffled between them. The same seed always gives the
-# same course. No nodes here; SideStageOne builds whatever this returns.
+# same course; a harder level draws a longer one. No nodes here; SideStageOne builds whatever this returns.
+const WorldCourse = preload("res://scripts/side_world_course.gd")
 const START := -15.0
 const OPENING_END := 13.0
-const FINISH_START := 205.0
-const END_Z := 225.0
-const CHECKPOINT_TARGETS := [60.0, 109.0, 158.0]
+const FINISH := 20.0
+const ENDS := [225.0, 320.0, 425.0] # Easy, normal, hard.
+const CHECKPOINT_EVERY := 49.0
 # Every piece starts and ends on level 0 with at least three flat metres.
 # land: [length, start height, end height]; [length] alone is a hole.
 # Slopes match the terrace kit (4 m climb 0.7333 m), lengths are whole metres.
-# foes: the first spot is always used, the second only on harder modes; both
+# foes: the first spot comes first, the second only joins on harder modes; both
 # stay five metres away from the ends, where a checkpoint may stand.
 const PIECES := {
     "moat": {"group":"water", "land":[[10,0,0],[4],[12,0,0]], "foes":[21.0]},
@@ -29,13 +30,17 @@ const PIECES := {
     "spikes": {"group":"small", "land":[[26,0,0]], "spikes":[8.0,16.0], "foes":[21.0]},
     "tower": {"group":"small", "land":[[24,0,0]], "blocks":[[8.0,[1.1]],[10.0,[2.2]]], "foes":[18.0]},
 }
-# Pieces per group in one course; always six or seven in all.
+# Pieces per group in an easy course; six or seven in all. Normal adds one of
+# each group in MORE, hard joins two mixes.
 const MIXES := [
     {"water":1,"hole":2,"high":2,"small":1}, {"water":1,"hole":1,"high":2,"small":2},
     {"water":1,"hole":2,"high":2,"small":2}, {"water":1,"hole":1,"high":3,"small":1},
 ]
-# Six encounters between the opening and the finishing guard.
+const MORE := {"hole":1,"high":1,"small":1}
+# Encounters between the opening and the finishing guard: the easy six, or one
+# for every piece and some second spots, going round the same list.
 const FOES := ["guard","scout","archer","brute","scout","guard"]
+const SECONDS := [0, 2, 4]
 
 static func length(id: String) -> float:
     var total := 0.0
@@ -43,11 +48,13 @@ static func length(id: String) -> float:
         total += part[0]
     return total
 
-static func compose(seed_value: int) -> Dictionary:
+static func compose(seed_value: int, level: int) -> Dictionary:
     var rng := RandomNumberGenerator.new()
     rng.seed = seed_value
-    var order := _pick(rng)
-    var spare := roundi(FINISH_START-OPENING_END)
+    var end: float = ENDS[level]
+    var finish := end-FINISH
+    var order := _pick(rng, level)
+    var spare := roundi(finish-OPENING_END)
     for id: String in order:
         spare -= roundi(length(id))
     # Left-over metres become breathers of changing length between pieces.
@@ -56,10 +63,12 @@ static func compose(seed_value: int) -> Dictionary:
     rests.fill(0)
     for i in range(spare):
         rests[rng.randi_range(0, order.size())] += 1
-    var course := {"seed":seed_value, "order":order, "terrain":[], "gaps":[], "water":[],
+    var course := {"seed":seed_value, "level":level, "end":end, "order":order, "terrain":[], "gaps":[], "water":[],
         "blocks":[["CourtyardHurdle0",0.7,-3.0]], "spikes":[], "foes":[["guard",7.0]],
-        "extra":[], "zones":[], "checkpoints":[]}
-    var foes := FOES.duplicate()
+        "zones":[], "checkpoints":[]}
+    var foes := []
+    for i in range(FOES.size() if level == 0 else order.size()):
+        foes.append(FOES[i % FOES.size()])
     _shuffle(rng, foes)
     var seconds := []
     var joints := []
@@ -90,14 +99,18 @@ static func compose(seed_value: int) -> Dictionary:
             seconds.append(z+piece["foes"][1])
         z = at
         course["zones"].append(Vector2(from, z))
-    _land(course, z, END_Z, 0.0, 0.0)
-    course["zones"].append(Vector2(z, END_Z))
-    course["foes"].append(["guard",215.0])
+    _land(course, z, end, 0.0, 0.0)
+    course["zones"].append(Vector2(z, end))
+    course["foes"].append(["guard",end-10.0])
+    if level == 2:
+        course["spikes"].append(finish+4.0)
     _shuffle(rng, seconds)
-    course["extra"] = [["scout",seconds[0]],["archer",seconds[1]]]
+    for i in range(mini(SECONDS[level], seconds.size())):
+        course["foes"].append([["scout","archer"][i % 2], seconds[i]])
     # The first joint is too close to the start to be worth a checkpoint.
     joints.pop_front()
-    for target: float in CHECKPOINT_TARGETS:
+    for k in range(roundi((end-60.0)/CHECKPOINT_EVERY)):
+        var target := 60.0+CHECKPOINT_EVERY*k
         var best: float = joints[0]
         for joint: float in joints:
             if absf(joint-target) < absf(best-target):
@@ -107,31 +120,28 @@ static func compose(seed_value: int) -> Dictionary:
     course["checkpoints"].sort()
     return course
 
-static func _pick(rng: RandomNumberGenerator) -> Array:
-    var room := FINISH_START-OPENING_END
+static func _pick(rng: RandomNumberGenerator, level: int) -> Array:
+    var room: float = ENDS[level]-FINISH-OPENING_END
     while true:
-        var mix: Dictionary = MIXES[rng.randi() % MIXES.size()]
+        var mix: Dictionary = MIXES[rng.randi() % MIXES.size()].duplicate()
+        var more: Dictionary = [{}, MORE, MIXES[rng.randi() % MIXES.size()]][level]
+        for group: String in more:
+            mix[group] += more[group]
         var picked := []
         var total := 0.0
         for group: String in mix:
             var pool := PIECES.keys().filter(func(id): return PIECES[id]["group"] == group)
             _shuffle(rng, pool)
-            picked.append_array(pool.slice(0, mix[group]))
+            for i in range(mix[group]):
+                picked.append(pool[i % pool.size()])
         for id: String in picked:
             total += length(id)
-        if total > room or total < room-14.0:
+        if total > room or total < room-14.0-6.0*level:
             continue
-        for attempt in range(40):
-            _shuffle(rng, picked)
-            if _alternates(picked):
-                return picked
+        var order := WorldCourse.arrange(rng, picked, _family)
+        if not order.is_empty():
+            return order
     return []
-
-static func _alternates(order: Array) -> bool:
-    for i in range(order.size()-1):
-        if _family(order[i]) == _family(order[i+1]):
-            return false
-    return true
 
 # Water and dry holes play alike, so they never follow each other either.
 static func _family(id: String) -> String:

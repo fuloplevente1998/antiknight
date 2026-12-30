@@ -2,8 +2,9 @@ extends RefCounted
 # What sets stages 2-10 apart in the side view: length, piece mix, traps,
 # encounters and dressing. The shapes themselves are in side_world_course.gd.
 
-# mix: how many pieces of each group, in random order. foes: always the same
-# crowd, met at random places; extra joins on normal and hard.
+# end and mix (pieces of each group, in random order) describe the easy mode.
+# foes: the easy crowd, met at random places; harder modes go on through extra
+# and then start the list again.
 const WORLDS := {
     2: {"end":342.0, "liquid":true,
         "mix":{"hole":2,"ferry":1,"step":1,"hill":1,"block":2,"trap":2}, "traps":["spikes"],
@@ -46,8 +47,13 @@ const WORLDS := {
 static func has(number: int) -> bool:
     return WORLDS.has(number)
 
-static func end_z(number: int) -> float:
-    return WORLDS[number]["end"]
+# Easy, normal and hard: harder stages are longer, with more obstacles and a
+# denser crowd. The first stage follows the same shares in side_course.gd.
+const LENGTHS := [1.0, 1.4, 1.8]
+const CROWDS := [1.0, 1.6, 2.4]
+
+static func end_z(number: int, level: int) -> float:
+    return roundf(WORLDS[number]["end"]*LENGTHS[level])
 
 # Share of a backdrop picture's height hidden behind the walkway. These lower
 # edges carry cut roots or stripes that should never show.

@@ -4,6 +4,10 @@ func _initialize() -> void:
     call_deferred("_verify")
 
 func _verify() -> void:
+    # The longest courses carry the most scenery.
+    var progress := ConfigFile.new()
+    progress.set_value("progress","difficulty",2)
+    progress.save("user://reverse_platformer_progress.cfg")
     var stage = load("res://scenes/main.tscn").instantiate()
     root.add_child(stage)
     await process_frame
@@ -36,7 +40,7 @@ func _verify() -> void:
 # The 3D view: painted pictures on plain surfaces from the start to the gate.
 func _painted_scene(stage: Node, number: int) -> void:
     var scene: Node3D = stage.get_node("SideScene3D")
-    var end: float = stage.StageGenerator.end_z(number)
+    var end: float = stage.StageGenerator.end_z(number,stage.difficulty_index)
     var triangles := 0
     var reach := {}
     for mesh: MeshInstance3D in scene.find_children("*","MeshInstance3D",true,false):

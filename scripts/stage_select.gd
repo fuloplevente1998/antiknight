@@ -46,7 +46,7 @@ func setup(unlocked_stage: int, playing: int, difficulty_text: String) -> void:
     _back.pressed.connect(func(): back_pressed.emit())
     _difficulty = Button.new()
     _difficulty.name = "Difficulty"
-    UiKit.style_button(_difficulty, 19)
+    UiKit.style_button(_difficulty, 16)
     add_child(_difficulty)
     _difficulty.pressed.connect(func(): difficulty_pressed.emit())
     set_difficulty_text(difficulty_text)

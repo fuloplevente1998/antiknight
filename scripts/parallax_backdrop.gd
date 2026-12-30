@@ -73,7 +73,7 @@ const COURSE_TURNS := [[],
 const COURSE_IMAGE := 1280
 const COURSE_SKY_TRIM := 6.0/1280.0
 const COURSE_SHORTEST := 340 # Image pixels before the strip may turn again.
-const COURSE_CAMERA := Vector2(-40.0, 265.0) # Camera range the strips cover.
+const COURSE_CAMERA := 40.0 # How far past both ends of the course the strips reach.
 const COURSE_MARGIN := 16.0 # Half a very wide phone screen, and some.
 var _course := false
 
@@ -154,8 +154,9 @@ func _build_side_layers(textures: Array, view_height: float, center_y: float) ->
 
 func _course_strip(layer: int, texture: Texture2D, view_height: float) -> MeshInstance3D:
     var factor: float = LAYER_FACTORS[layer]
-    var at := COURSE_CAMERA.x*factor-COURSE_MARGIN
-    var end := COURSE_CAMERA.y*factor+COURSE_MARGIN
+    var at := -COURSE_CAMERA*factor-COURSE_MARGIN
+    var course_end: float = get_parent().get_meta("side_course")["end"]
+    var end := (course_end+COURSE_CAMERA)*factor+COURSE_MARGIN
     var tool := SurfaceTool.new()
     tool.begin(Mesh.PRIMITIVE_TRIANGLES)
     for run: Vector2 in course_runs(SideStageOne.course_seed+layer, COURSE_TURNS[layer], (end-at)/_tile_width*COURSE_IMAGE):

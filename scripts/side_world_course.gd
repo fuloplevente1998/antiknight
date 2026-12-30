@@ -1,7 +1,7 @@
 extends RefCounted
 # Shuffles the courses of stages 2-10 from whole, hand-measured pieces. The
 # stage decides how many pieces of each group appear, the seed which ones and
-# in what order. Every piece starts and ends on the zero level.
+# in what order; a harder level stretches both the road and the mix. Every piece starts and ends on the zero level.
 #
 # land: [length, height at start, height at end] or [length] for a gap.
 # A height change without a ramp is a wall to jump (0.8 m, never more).
@@ -46,16 +46,16 @@ static func length(id: String) -> float:
         total += part[0]
     return total
 
-static func compose(number: int, seed_value: int) -> Dictionary:
+static func compose(number: int, seed_value: int, level: int) -> Dictionary:
     var world: Dictionary = Worlds.WORLDS[number]
     var rng := RandomNumberGenerator.new()
     rng.seed = seed_value*31+number
-    var end: float = world["end"]
+    var end := Worlds.end_z(number, level)
     var finish := end-(THRONE if number == 10 else FINISH)
-    var order := _pick(rng, world["mix"], finish-OPENING_END)
+    var order := _pick(rng, mix(number, level), finish-OPENING_END)
     var rests := _rests(rng, order, finish-OPENING_END)
-    var course := {"seed":seed_value, "stage":number, "order":order, "terrain":[], "gaps":[], "water":[],
-        "blocks":[], "traps":[], "ferries":[], "foes":[], "extra":[], "joints":[], "checkpoints":[]}
+    var course := {"seed":seed_value, "stage":number, "level":level, "end":end, "order":order, "terrain":[], "gaps":[], "water":[],
+        "blocks":[], "traps":[], "ferries":[], "foes":[], "joints":[], "checkpoints":[]}
     var kinds: Array = world["traps"]
     var turn := rng.randi() % kinds.size()
     var spots := []
@@ -86,13 +86,11 @@ static func compose(number: int, seed_value: int) -> Dictionary:
     if world.has("liquid"):
         for gap: Vector2 in course["gaps"]:
             course["water"].append(Vector3(gap.x, gap.y, minf(_bank(course, gap.x), _bank(course, gap.y))))
-    var foes: Array = world["foes"].duplicate()
+    var foes := crowd(number, level)
     _shuffle(rng, foes)
     _shuffle(rng, spots)
     for kind: String in foes:
         course["foes"].append([kind, spots.pop_back()])
-    for kind: String in world["extra"]:
-        course["extra"].append([kind, spots.pop_back()])
     if number == 10:
         course["foes"].append(["captain", end-19.0])
     # Banners stand on the level rest just before a piece.
@@ -108,6 +106,40 @@ static func compose(number: int, seed_value: int) -> Dictionary:
         course["checkpoints"].append(best-1.5)
     course["checkpoints"].sort()
     return course
+
+# The easy mix stretched to the longer road, the odd pieces going to the groups
+# that lost most by rounding, plus one more trap for each harder level.
+static func mix(number: int, level: int) -> Dictionary:
+    var easy: Dictionary = Worlds.WORLDS[number]["mix"]
+    if level == 0:
+        return easy
+    var fixed := OPENING_END+(THRONE if number == 10 else FINISH)
+    var share := (Worlds.end_z(number, level)-fixed)/(Worlds.end_z(number, 0)-fixed)
+    var result := {}
+    var total := 0.0
+    var placed := 0
+    for group: String in easy:
+        result[group] = floori(easy[group]*share)
+        total += easy[group]*share
+        placed += result[group]
+    var groups := easy.keys()
+    groups.sort_custom(func(a, b): return fposmod(easy[a]*share, 1.0) > fposmod(easy[b]*share, 1.0))
+    for i in range(roundi(total)-placed):
+        result[groups[i]] += 1
+    result["trap"] += level
+    return result
+
+# One foe a piece at most: each piece has a single safe spot.
+static func crowd(number: int, level: int) -> Array:
+    var world: Dictionary = Worlds.WORLDS[number]
+    var roster: Array = world["foes"]+world["extra"]
+    var pieces := 0
+    for count: int in mix(number, level).values():
+        pieces += count
+    var result := []
+    for i in range(mini(pieces, roundi(world["foes"].size()*Worlds.CROWDS[level]))):
+        result.append(roster[i % roster.size()])
+    return result
 
 static func height_at(course: Dictionary, z: float) -> float:
     var terrain: Array = course.get("terrain", [])
@@ -141,19 +173,41 @@ static func _pick(rng: RandomNumberGenerator, mix: Dictionary, room: float) -> A
             total += length(id)
         if total > room-SHORTEST_REST*picked.size() or total < room-LONGEST_REST*0.95*picked.size():
             continue
-        for shuffle in range(200):
-            _shuffle(rng, picked)
-            if _alternates(picked):
-                return picked
+        var order := arrange(rng, picked, family)
+        if not order.is_empty():
+            return order
     push_error("No course fits this stage's length")
     return []
 
-# Two jumps over nothing in a row would read as one long chasm.
-static func _alternates(order: Array) -> bool:
-    for i in range(order.size()-1):
-        if family(order[i]) == family(order[i+1]):
-            return false
-    return true
+# Random order without two neighbours of one family: two jumps over nothing in
+# a row would read as one long chasm. Empty when a family fills over half.
+static func arrange(rng: RandomNumberGenerator, items: Array, family_of: Callable) -> Array:
+    var left := items.duplicate()
+    _shuffle(rng, left)
+    var result := []
+    var last := ""
+    while not left.is_empty():
+        var counts := {}
+        for id: String in left:
+            counts[family_of.call(id)] = counts.get(family_of.call(id), 0)+1
+        var chosen := -1
+        for i in range(left.size()):
+            var candidate: String = family_of.call(left[i])
+            if candidate == last:
+                continue
+            var fits := true
+            for other: String in counts:
+                var most := (left.size()-1)/2 if other == candidate else left.size()/2
+                fits = fits and counts[other]-int(other == candidate) <= most
+            if fits:
+                chosen = i
+                break
+        if chosen < 0:
+            return []
+        result.append(left[chosen])
+        last = family_of.call(left[chosen])
+        left.remove_at(chosen)
+    return result
 
 static func family(id: String) -> String:
     var group: String = PIECES[id]["group"]

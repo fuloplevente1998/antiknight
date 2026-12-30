@@ -8,7 +8,10 @@
   egyszerű felületekre sütve. A 3D-t Claude készíti, a képeket Muse.
 
 ## Kész (ág: claude/eloquent-edison-olh2bd)
-- 2D: mind a 10 pálya, kevert (minden indulás új pálya), 225–500 m.
+- 2D: mind a 10 pálya, kevert (minden indulás új pálya).
+- **Nehézség = hossz + ellenfél + akadály** (`side_worlds.gd` `LENGTHS`,
+  `CROWDS`; 1. pálya: `side_course.gd` `ENDS` 225/320/425 m). A 2–10. pálya
+  NORMÁL-on 1,4×, NEHÉZ-en 1,8× hossz. A gomb kiírja, mit jelent.
 - **3D: mind a 10 pálya díszlete végig** (`side_world_scene3d.gd`): járda,
   fal, kulisszák, aljnövényzet, víz/láva, akadályok. Betöltés 0,3–0,5 s.
 - Mozgás: lassabb futás (4,2 m/s), lépésciklus, mozgáskövető kamera,
@@ -16,14 +19,14 @@
 - Felvehető tárgyak (`pickup.gd`): 4 fajta, 4–12 db pályánként.
 - Győzelem csak a zászlónál; végképernyő gombjai középen; díszletek
   egyenes talppal.
-- 11 smoke zöld helyben, a `side_worlds` mind a 9 pályán.
+- 10 smoke zöld helyben, a `side_worlds` 9 pályán × 3 nehézségen.
 
 ## Következő
 1. Levi telefonos próbája: FPS, tempó, ütés, 3D kinézet.
 2. Muse új képei (`docs/muse-kepek/`, 105 kép) → beépítés 2D-be és 3D-be.
    A mockupképek a listák mellé külön mennek, nincsenek a repóban.
-3. **Nehézségi fokozatok (a 3D után):** nehezebb = hosszabb pálya, több
-   ellenfél, több akadály (Levi eredeti terve).
+3. Játékötletek, Levi választ: kombó, ellenőrzőpont-gyógyulás, jól
+   időzített védés, érmék, pályánkénti ellenfelek, főellenfél.
 
 ## Tudni kell
 - `tools/ground_side_props.py` egyszer futott le a képeken, újra NE.

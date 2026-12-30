@@ -53,7 +53,7 @@ func _build_menu() -> void:
     UiKit.style_button(_stages)
     UiKit.set_content(_stages, preload("res://assets/ui/hud/hud_terkep.png"), "PÁLYÁK", 30, 20)
     difficulty_button = _button(_cycle_difficulty)
-    UiKit.style_button(difficulty_button, 20)
+    UiKit.style_button(difficulty_button, 17)
     difficulty_button.text = _difficulty_text()
     _studio = Label.new()
     _studio.text = "FULTECH STUDIOS"
@@ -96,7 +96,7 @@ func _arrange() -> void:
     _studio.position = Vector2(safe.position.x + 36, safe.end.y - 44)
 
 func _difficulty_text() -> String:
-    return "NEHÉZSÉG: %s" % ["KÖNNYŰ", "NORMÁL", "NEHÉZ"][difficulty_index]
+    return UiKit.difficulty_text(difficulty_index)
 
 func _cycle_difficulty() -> void:
     difficulty_index = (difficulty_index + 1) % 3

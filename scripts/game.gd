@@ -516,8 +516,7 @@ func _build_stage_panel() -> void:
     stage_panel.home_pressed.connect(_go_home)
 
 func _difficulty_text() -> String:
-    var names := ["KÖNNYŰ", "NORMÁL", "NEHÉZ"]
-    return "NEHÉZSÉG: %s" % names[difficulty_index]
+    return UiKit.difficulty_text(difficulty_index)
 
 func _open_stage_panel() -> void:
     stage_panel.visible = true
@@ -695,7 +694,7 @@ func _build_boundaries() -> void:
     var stone := StandardMaterial3D.new()
     stone.albedo_color = Color(0.49, 0.57, 0.6)
     stone.roughness = 0.92
-    var end_z: float = segment_streamer.stage_end_z() if segment_streamer != null else StageGenerator.end_z(stage_number)
+    var end_z: float = segment_streamer.stage_end_z() if segment_streamer != null else StageGenerator.end_z(stage_number, difficulty_index)
     var center_z := (end_z - 15.0) * 0.5
     _boundary("BoundaryWest", Vector3(-half_width, 5, center_z), Vector3(0.5, 12, end_z + 15), stone)
     _boundary("BoundaryEast", Vector3(half_width, 5, center_z), Vector3(0.5, 12, end_z + 15), stone)

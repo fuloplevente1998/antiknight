@@ -14,7 +14,8 @@ const SideStageOne = preload("res://scripts/side_stage_one.gd")
 
 func _verify() -> void:
     root.size = Vector2i(1280,720)
-    if not _rules(): return
+    for level in range(3):
+        if not _rules(level): return
     # Walk as many shuffled courses as it takes to meet every piece once.
     var unseen := Course.PIECES.keys()
     var walked := 0
@@ -22,33 +23,36 @@ func _verify() -> void:
         var best := 0
         var fresh := []
         for seed_value in range(1,300):
-            var found: Array = Course.compose(seed_value)["order"].filter(func(id): return id in unseen)
+            var found: Array = Course.compose(seed_value,0)["order"].filter(func(id): return id in unseen)
             if found.size()>fresh.size():
                 best = seed_value
                 fresh = found
         if not _check(not fresh.is_empty(),"Pieces that never come up: %s" % [unseen]): return
-        if not await _walk(best): return
+        if not await _walk(best,0): return
         walked += 1
         unseen = unseen.filter(func(id): return id not in fresh)
+    for level in [1,2]:
+        if not await _walk(70+level,level): return
     if not await _shuffles(): return
-    print("FIRST_COURSE_SMOKE_OK: 1000 shuffled 240m courses obey the rules, every piece physically traversed on %d courses, real gaps, water recovery, three checkpoints, clean camera" % walked)
+    print("FIRST_COURSE_SMOKE_OK: 1000 shuffled courses on each difficulty obey the rules, every piece physically traversed on %d courses, real gaps, water recovery, checkpoints, clean camera, normal and hard walked too" % walked)
     quit(0)
 
 # Every course the shuffle can deal must be fair, before any is built.
-func _rules() -> bool:
+func _rules(level: int) -> bool:
+    var end: float = [225.0,320.0,425.0][level]
     var orders := {}
     for seed_value in range(1000):
-        var course: Dictionary = Course.compose(seed_value)
-        var tag := " (seed %d)" % seed_value
-        if not _check(str(course)==str(Course.compose(seed_value)),"Same seed, different course"+tag): return false
+        var course: Dictionary = Course.compose(seed_value,level)
+        var tag := " (seed %d, level %d)" % [seed_value,level]
+        if not _check(str(course)==str(Course.compose(seed_value,level)),"Same seed, different course"+tag): return false
         orders[str(course["order"])] = true
         var order: Array = course["order"]
-        if not _check(order.size()>=6 and order.size()<=7,"Course too short or too crowded"+tag): return false
+        if not _check(order.size()>=[6,9,12][level] and order.size()<=[7,10,14][level],"Course too short or too crowded"+tag): return false
         for i in range(order.size()):
-            if not _check(order.count(order[i])==1,"A piece repeats"+tag): return false
+            if not _check(order.count(order[i])<=[1,2,2][level],"A piece repeats"+tag): return false
             if i>0 and not _check(Course._family(order[i])!=Course._family(order[i-1]),"Two alike pieces in a row"+tag): return false
         var terrain: Array = course["terrain"]
-        if not _check(terrain[0][0]==-15.0 and terrain[-1][1]==225.0 and terrain[0][2]==0.0 and terrain[-1][3]==0.0,"Course must run from -15 to 225 on level 0"+tag): return false
+        if not _check(terrain[0][0]==-15.0 and terrain[-1][1]==end and terrain[0][2]==0.0 and terrain[-1][3]==0.0,"Course must run from -15 to its end on level 0"+tag): return false
         var gaps := []
         for i in range(terrain.size()):
             var part: Array = terrain[i]
@@ -60,11 +64,13 @@ func _rules() -> bool:
             var hole: float = part[0]-terrain[i-1][1]
             if not _check(hole>=0.0 and hole<=4.0 and part[2]-terrain[i-1][3]<=1.11,"Jump too long or too high"+tag): return false
             if hole>0.0: gaps.append(Vector2(terrain[i-1][1],part[0]))
-        if not _check(gaps==course["gaps"] and gaps.size()>=2 and course["water"].size()==1,"Gap list does not match the terrain"+tag): return false
+        if not _check(gaps==course["gaps"] and gaps.size()>=2 and course["water"].size()==[1,1,2][level],"Gap list does not match the terrain"+tag): return false
         var flags: Array = course["checkpoints"]
-        if not _check(flags.size()==3 and flags[0]>30.0 and flags[1]-flags[0]>=20.0 and flags[2]-flags[1]>=20.0,"Checkpoints badly spread: %s" % [flags]+tag): return false
-        if not _check(course["foes"].size()==8 and course["extra"].size()==2,"Wrong encounter count"+tag): return false
-        for foe: Array in course["foes"]+course["extra"]:
+        if not _check(flags.size()==[3,5,7][level] and flags[0]>30.0 and flags[-1]>end-110.0,"Checkpoints badly placed: %s" % [flags]+tag): return false
+        for i in range(1,flags.size()):
+            if not _check(flags[i]-flags[i-1]>=20.0,"Checkpoints badly spread: %s" % [flags]+tag): return false
+        if not _check(course["foes"].size()==[8,order.size()+4,order.size()+6][level],"Wrong encounter count"+tag): return false
+        for foe: Array in course["foes"]:
             for flag: float in flags:
                 if not _check(absf(flag-foe[1])>=5.0,"Enemy on top of a checkpoint"+tag): return false
             for gap: Vector2 in gaps:
@@ -88,7 +94,10 @@ func _shuffles() -> bool:
         await process_frame
     return _check(seeds[0]!=seeds[1] and seeds[1]==seeds[2] and not SideStageOne.keep_course,"Shuffle or retry is broken: %s" % [seeds])
 
-func _walk(seed_value: int) -> bool:
+func _walk(seed_value: int, level: int) -> bool:
+    var progress := ConfigFile.new()
+    progress.set_value("progress","difficulty",level)
+    progress.save("user://reverse_platformer_progress.cfg")
     SideStageOne.course_seed = seed_value
     SideStageOne.keep_course = true
     var stage = load("res://scenes/main.tscn").instantiate()
@@ -97,8 +106,8 @@ func _walk(seed_value: int) -> bool:
     var player = stage.player
     var rig = player.camera_pivot
     if not _check(stage.side_view and rig.side_view,"First stage must start in side view"): return false
-    if not _check(stage.get_meta("side_course_length")==240.0,"First course must be four times the former 60m"): return false
-    if not _check(get_nodes_in_group("course_checkpoints").size()==3,"Three safe checkpoints required"): return false
+    if not _check(stage.get_meta("side_course_length")==[240.0,335.0,440.0][level],"The course does not grow with the difficulty"): return false
+    if not _check(get_nodes_in_group("course_checkpoints").size()==[3,5,7][level],"Wrong number of checkpoints"): return false
     var floor_screen: Vector2 = rig.camera.unproject_position(Vector3(0,0,-10))
     if not _check(floor_screen.y/720.0>0.70 and floor_screen.y/720.0<0.82,"Ground is not in the lower part of the screen"): return false
     var player_screen: Vector2 = rig.camera.unproject_position(player.position)
@@ -110,7 +119,7 @@ func _walk(seed_value: int) -> bool:
     var course: Dictionary = stage.get_meta("side_course")
     var blocks: Array = course["blocks"]
     var gaps: Array = course["gaps"]
-    for i in range(-14,224):
+    for i in range(-14,int(course["end"])-1):
         var z := i+0.5
         if gaps.any(func(gap): return z>gap.x and z<gap.y) or blocks.any(func(block): return absf(block[2]-z)<1.2):
             continue
@@ -149,7 +158,7 @@ func _walk(seed_value: int) -> bool:
     var apex := 0.0
     var reached := false
     var camera_y: float = rig.global_position.y
-    for frame in range(3600):
+    for frame in range(7200):
         player.touch_axis = Vector2(1,0)
         # Like a player: jump at whatever comes up within a step or two.
         var ahead: float = top.call(player.position.z+1.6)
@@ -177,8 +186,8 @@ func _walk(seed_value: int) -> bool:
     if not _check(leap_speed>4.8 and leap_speed<5.2,"A leap must carry over the gaps: %s" % leap_speed): return false
     if not _check(apex>2.8 and apex<3.4,"Side view jump height is off: %s" % apex): return false
     if not _check(root.scaling_3d_scale==1.0 and not stage.get_node("WorldEnvironment").environment.glow_enabled,"Side view must render sharp, without glow"): return false
-    if not _check(reached and farthest>218.0,"Full course traversal did not reach the gate: %s (seed %d)" % [farthest,seed_value]): return false
-    if not _check(stage.checkpoint_position.z==course["checkpoints"][2],"Latest checkpoint was not activated"): return false
+    if not _check(reached and farthest>course["end"]-7.0,"Full course traversal did not reach the gate: %s (seed %d)" % [farthest,seed_value]): return false
+    if not _check(stage.checkpoint_position.z==course["checkpoints"][-1],"Latest checkpoint was not activated"): return false
     Engine.time_scale = 1.0
     Engine.physics_ticks_per_second = 60
     # Water and pit recovery must return to the checkpoint height, not y=1.1.

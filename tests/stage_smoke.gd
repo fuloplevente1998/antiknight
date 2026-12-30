@@ -25,7 +25,7 @@ func _verify() -> void:
     await process_frame
     var kinds := {}
     var layouts := {}
-    var easy_counts := {}
+    var lighter := {} # Encounters and length of each stage one level easier.
     for difficulty in range(3):
         progress.set_value("progress", "difficulty", difficulty)
         progress.save("user://reverse_platformer_progress.cfg")
@@ -73,7 +73,7 @@ func _verify() -> void:
             if not _check(stage.get_node_or_null("Checkpoint") != null, "Checkpoint missing"):
                 return
             # Verify physical outer walls using ray hits, not just node names.
-            var end_z: float = stage.segment_streamer.stage_end_z() if stage.segment_streamer != null else stage.StageGenerator.end_z(number)
+            var end_z: float = stage.segment_streamer.stage_end_z() if stage.segment_streamer != null else stage.StageGenerator.end_z(number, difficulty)
             var rays := [Vector3(-30,8,15), Vector3(30,8,15), Vector3(0,8,-25), Vector3(0,8,end_z+10)]
             var names := ["BoundaryWest","BoundaryEast","BoundaryRear","BoundaryFront"]
             for i in range(4):
@@ -83,14 +83,16 @@ func _verify() -> void:
                     return
             for enemy in get_nodes_in_group("enemies"):
                 kinds[enemy.archetype] = true
+            var length: float = stage.get_meta("side_course_length")
+            var before: Array = lighter.get(number, [0, 0.0])
+            lighter[number] = [stage.enemies_total, length]
             if difficulty == 0:
-                easy_counts[number] = stage.enemies_total
                 var signature := ""
                 for child in stage.get_children():
                     if child is StaticBody3D or child is AnimatableBody3D:
                         signature += str(child.position) + str(child.get_class())
                 layouts[signature] = true
-            elif not _check(stage.enemies_total == int(easy_counts[number]) + difficulty, "Difficulty did not change encounters"):
+            elif not _check(stage.enemies_total >= before[0]+3 and length > before[1]*1.25, "Difficulty did not bring a longer stage with more encounters"):
                 return
             if number == 2 and difficulty == 1:
                 stage.player.global_position = Vector3(0,-8,15)

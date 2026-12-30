@@ -1,7 +1,7 @@
 extends SceneTree
 # Stages 2-10: every shuffled course is fair, and one of each is played from
 # start to gate with the normal player physics, ferries and all.
-# Optional arguments pick the stages to walk: -- 2 3 4
+# Optional arguments pick the stages, and the difficulty to walk: -- 2 3 level=2
 
 const Course = preload("res://scripts/side_world_course.gd")
 const Stage = preload("res://scripts/side_world_stage.gd")
@@ -20,28 +20,38 @@ func _check(ok: bool, message: String) -> bool:
 func _verify() -> void:
     root.size = Vector2i(1280,720)
     var numbers := []
+    var levels := [0,2]
     for text in OS.get_cmdline_user_args():
         if text.is_valid_int(): numbers.append(int(text))
+        elif text.begins_with("level="): levels = [int(text.trim_prefix("level="))]
     if numbers.is_empty(): numbers = range(2,11)
     for number: int in numbers:
-        if not _rules(number): return
-        if not await _walk(number, 100+number): return
+        for level in range(3):
+            if not _rules(number,level): return
+        for level: int in levels:
+            if not await _walk(number,100+number,level): return
         if number==2 and not await _shuffles(): return
-    print("SIDE_WORLDS_SMOKE_OK: stages %s, 300 fair courses each, one walked to the gate" % [numbers])
+    print("SIDE_WORLDS_SMOKE_OK: stages %s, 300 fair courses on each difficulty, difficulty %s walked to the gate" % [numbers,levels])
     quit(0)
 
-func _rules(number: int) -> bool:
+func _rules(number: int, level: int) -> bool:
     var world: Dictionary = Worlds.WORLDS[number]
-    var end := Worlds.end_z(number)
+    var end := Worlds.end_z(number,level)
+    var mix := Course.mix(number,level)
+    if level>0:
+        var before := Course.mix(number,level-1)
+        if not _check(end>Worlds.end_z(number,level-1)*1.25 and mix.keys().all(func(group): return mix[group]>=before[group]) and mix["trap"]>before["trap"],"Stage %d is hardly longer on level %d" % [number,level]): return false
+        if not _check(Course.crowd(number,level).size()>=Course.crowd(number,level-1).size()+3,"Stage %d is hardly more crowded on level %d" % [number,level]): return false
+    elif not _check(mix==world["mix"] and end==world["end"] and Course.crowd(number,0)==world["foes"],"Easy must be the plain recipe"): return false
     var orders := {}
     for seed_value in range(300):
-        var course: Dictionary = Course.compose(number,seed_value)
-        var tag := " (stage %d, seed %d)" % [number,seed_value]
-        if seed_value<20 and not _check(str(course)==str(Course.compose(number,seed_value)),"Same seed, different course"+tag): return false
+        var course: Dictionary = Course.compose(number,seed_value,level)
+        var tag := " (stage %d, seed %d, level %d)" % [number,seed_value,level]
+        if seed_value<20 and not _check(str(course)==str(Course.compose(number,seed_value,level)),"Same seed, different course"+tag): return false
         var order: Array = course["order"]
         orders[str(order)] = true
-        for group: String in world["mix"]:
-            if not _check(order.filter(func(id): return Course.PIECES[id]["group"]==group).size()==world["mix"][group],"Wrong number of %s pieces" % group+tag): return false
+        for group: String in mix:
+            if not _check(order.filter(func(id): return Course.PIECES[id]["group"]==group).size()==mix[group],"Wrong number of %s pieces" % group+tag): return false
         for i in range(1,order.size()):
             if not _check(Course.family(order[i])!=Course.family(order[i-1]),"Two alike pieces in a row"+tag): return false
         var terrain: Array = course["terrain"]
@@ -70,8 +80,8 @@ func _rules(number: int) -> bool:
             if not _check(flags[i]-flags[i-1]>=20.0,"Checkpoints badly spread: %s" % [flags]+tag): return false
         for flag: float in flags:
             if not _check(gaps.all(func(gap): return flag<gap.x-1.0 or flag>gap.y+1.0),"Checkpoint over a gap"+tag): return false
-        if not _check(course["foes"].size()==world["foes"].size()+(1 if number==10 else 0) and course["extra"].size()==world["extra"].size(),"Wrong encounter count"+tag): return false
-        for foe: Array in course["foes"]+course["extra"]:
+        if not _check(course["foes"].size()==Course.crowd(number,level).size()+(1 if number==10 else 0),"Wrong encounter count"+tag): return false
+        for foe: Array in course["foes"]:
             for flag: float in flags:
                 if not _check(absf(flag-foe[1])>=5.0,"Enemy on top of a checkpoint"+tag): return false
             for gap: Vector2 in gaps:
@@ -95,8 +105,11 @@ func _shuffles() -> bool:
         await process_frame
     return _check(seeds[0]!=seeds[1] and seeds[1]==seeds[2] and not Stage.keep_course,"Shuffle or retry is broken: %s" % [seeds])
 
-func _walk(number: int, seed_value: int) -> bool:
-    var tag := " (stage %d, seed %d)" % [number,seed_value]
+func _walk(number: int, seed_value: int, level: int) -> bool:
+    var tag := " (stage %d, seed %d, level %d)" % [number,seed_value,level]
+    var progress := ConfigFile.new()
+    progress.set_value("progress","difficulty",level)
+    progress.save("user://reverse_platformer_progress.cfg")
     Stage.course_seed = seed_value
     Stage.course = {"stage":number}
     Stage.keep_course = true
@@ -106,7 +119,7 @@ func _walk(number: int, seed_value: int) -> bool:
     var player = stage.player
     var rig = player.camera_pivot
     var course: Dictionary = stage.get_meta("side_course")
-    if not _check(course["seed"]==seed_value and stage.side_view and rig.side_view,"Stage must start in side view on the asked course"+tag): return false
+    if not _check(course["seed"]==seed_value and course["level"]==level and stage.side_view and rig.side_view,"Stage must start in side view on the asked course"+tag): return false
     if not _check(stage.has_node("SideWorldBackdrop") and stage.has_node("SideFinishFlag"),"Painted world is missing"+tag): return false
     var gaps: Array = course["gaps"]
     var blocks: Array = course["blocks"]
@@ -118,7 +131,7 @@ func _walk(number: int, seed_value: int) -> bool:
         var query := PhysicsRayQueryParameters3D.create(Vector3(0,8,z),Vector3(0,-7,z))
         query.exclude = actors
         return stage.get_world_3d().direct_space_state.intersect_ray(query)
-    for i in range(int(Course.START)+1,int(Worlds.end_z(number))-1):
+    for i in range(int(Course.START)+1,int(Worlds.end_z(number,level))-1):
         var z := i+0.5
         if gaps.any(func(gap): return z>gap.x and z<gap.y) or blocks.any(func(block): return absf(block[0]-z)<1.2):
             continue
@@ -151,7 +164,8 @@ func _walk(number: int, seed_value: int) -> bool:
     var stuck := 0
     var leaping := false # Once off the edge there is no turning back.
     var target: Node3D = null # The ferry a leap aims at, if any.
-    for frame in range(12000):
+    var berths := {} # Where each ferry was a step ago.
+    for frame in range(24000):
         var at: float = player.position.z
         var go := 1.0
         var ferry: Node3D = null # The one below the player.
@@ -174,9 +188,12 @@ func _walk(number: int, seed_value: int) -> bool:
                 if target!=null: go = clampf((target.position.z-at)*3.0,-1.0,1.0)
             elif player.is_on_floor():
                 target = next
-                var steady: bool = landing-edge<=1.6
+                # Like a player, never leap from the bank after a ferry that is leaving.
+                var leaving: bool = ferry==null and next!=null and next.position.z>berths.get(next,INF)+0.001
+                var steady: bool = landing-edge<=1.6 and not leaving
                 if ferry!=null and not steady: go = clampf((ferry.position.z-at)*3.0,-1.0,1.0)
                 elif ferry==null and at>gap.x-1.4 and not steady: go = 0.0
+        for item: Node3D in ferries: berths[item] = item.position.z
         player.touch_axis = Vector2(go if absf(go)>0.15 else 0.0,0)
         var here: float = top.call(at)
         var ahead: float = top.call(at+1.0)
@@ -195,7 +212,7 @@ func _walk(number: int, seed_value: int) -> bool:
             break
     Engine.time_scale = 1.0
     Engine.physics_ticks_per_second = 60
-    if not _check(reached and farthest>Worlds.end_z(number)-8.0,"Did not reach the gate: %s" % farthest+tag): return false
+    if not _check(reached and farthest>Worlds.end_z(number,level)-8.0,"Did not reach the gate: %s" % farthest+tag): return false
     if not _check(stage.checkpoint_position.z==course["checkpoints"][-1],"Latest checkpoint was not activated"+tag): return false
     # Falling must return to the last checkpoint, at its height, for some health.
     stage.ended = false

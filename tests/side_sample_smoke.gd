@@ -74,7 +74,7 @@ func _dressing(seed_value: int) -> void:
         var z := (gap.x+gap.y)*0.5
         assert(covered.call(caps,z).is_empty(),"Painted walkway across the gap at %s" % z)
         assert(not covered.call(pits,z).is_empty(),"Gap without a pit at %s" % z)
-    for step in range(0,445):
+    for step in range(0,int(SideStageOne.course["end"])*2-5):
         var z := step*0.5+0.25
         var open := false
         for gap: Vector2 in gaps:
@@ -89,7 +89,7 @@ func _dressing(seed_value: int) -> void:
     for mesh: MeshInstance3D in scene.find_children("*","MeshInstance3D",true,false):
         assert(mesh.layers==2,"3D scene shows in the 2D view: "+mesh.name)
     var stones: Array = scene.find_children("SceneStone*","MeshInstance3D",true,false)
-    for step in range(0,445):
+    for step in range(0,int(SideStageOne.course["end"])*2-5):
         var z := step*0.5+0.25
         var open := gaps.any(func(gap: Vector2): return z>gap.x and z<gap.y)
         var under := false

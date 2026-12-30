@@ -10,6 +10,7 @@ const Dressing = preload("res://scripts/side_world_dressing.gd")
 const Terrain = preload("res://scripts/side_terrain.gd")
 const Yard = preload("res://scripts/side_sample_art.gd")
 const Daylight = preload("res://scripts/side_world_light.gd")
+const Upper = preload("res://scripts/upper_way.gd")
 const Scene3D = preload("res://scripts/side_world_scene3d.gd")
 const LAYER := 2 # Only the 3D camera draws it.
 const PATH := 2.75 # Half width of the walkway; the unseen walls stand here.
@@ -113,6 +114,8 @@ func _setup(number: int, course: Dictionary) -> void:
     _pools(number)
     _beams(number, rng)
     _motes(number, rng)
+    if course.has("upper"):
+        _terrace(course["upper"])
     if SOIL.has(number):
         _tufts(SOIL[number], rng)
     _flush()
@@ -707,6 +710,58 @@ static func face(card: Node3D) -> Node3D:
     card.rotation.y = -PI*0.5
     (card as MeshInstance3D).layers = LAYER
     return card
+
+# --- Terrace --------------------------------------------------------------
+
+# The upper way of stage one (upper_way.gd) as a narrow terrace along the far
+# edge: a thin deck on posts, merlons on its outer side, solid stepping stones.
+func _terrace(parts: Array) -> void:
+    var stones := _tool()
+    var caps := _tool()
+    var near: float = Upper.TERRACE.x
+    var far: float = Upper.TERRACE.y
+    for part: Array in parts:
+        var z0: float = part[0]
+        var z1: float = part[1]
+        var top: float = part[2]
+        var step: bool = part[3] == "step"
+        _slab(stones, near, far, z0, z1, top, top-0.4, 1.18)
+        if step:
+            _slab(stones, near+0.35, far-0.15, z0+0.3, z1-0.3, top-0.4, Course.height_at(_course, (z0+z1)*0.5)-0.1, 0.8)
+        else:
+            var posts := maxi(2, roundi((z1-z0)/4.0)+1)
+            for i in range(posts):
+                var at := lerpf(z0+0.25, z1-0.25, float(i)/(posts-1))
+                _slab(stones, far-0.4, far-0.05, at-0.18, at+0.18, top-0.4, Course.height_at(_course, at)-0.1, 0.72)
+                _slab(stones, near+0.45, far-0.05, at-0.12, at+0.12, top-0.4, top-0.65, 0.6)
+            var count := maxi(1, int((z1-z0)/1.4))
+            for i in range(count):
+                var at := z0+(z1-z0)*(i+0.5)/count
+                _slab(stones, far-0.25, far, at-0.3, at+0.3, top+(0.75 if part[3] == "tower" else 0.45), top, 1.05)
+        # The painted cap stones mark the edge the hero sees.
+        var corners := []
+        for pick in [[z0,1],[z1,1],[z1,0],[z0,0]]:
+            corners.append([Vector3(near-0.02, top+0.05 if pick[1] else top-0.42, pick[0]), Vector2(pick[0]/Paint.world["span"], 0.02 if pick[1] else 0.55), 1.0])
+        _quad(caps, corners, Vector3.LEFT)
+    _mesh(self, stones, stone(), "SceneTerrace")
+    _mesh(self, caps, cutout("caps"), "SceneTerraceEdge")
+
+# A box without its back and bottom-most detail: top, underside, the face
+# towards the route and both ends.
+func _slab(tool: SurfaceTool, x0: float, x1: float, z0: float, z1: float, top: float, bottom: float, light: float) -> void:
+    if top <= bottom:
+        return
+    for face: Array in [
+        [Vector3.UP, light, [[x0,top,z0],[x0,top,z1],[x1,top,z1],[x1,top,z0]]],
+        [Vector3.DOWN, light*0.45, [[x0,bottom,z0],[x0,bottom,z1],[x1,bottom,z1],[x1,bottom,z0]]],
+        [Vector3.LEFT, light*0.72, [[x0,top,z0],[x0,top,z1],[x0,bottom,z1],[x0,bottom,z0]]],
+        [Vector3.FORWARD, light*0.6, [[x0,top,z0],[x1,top,z0],[x1,bottom,z0],[x0,bottom,z0]]],
+        [Vector3.BACK, light*0.6, [[x0,top,z1],[x1,top,z1],[x1,bottom,z1],[x0,bottom,z1]]]]:
+        var corners := []
+        for p: Array in face[2]:
+            var uv := Vector2(p[2]/_along, p[0]/_down) if absf(face[0].y) > 0.5 else (Vector2(p[2]/_along, -p[1]/_down) if absf(face[0].x) > 0.5 else Vector2(p[0]/_along, -p[1]/_down))
+            corners.append([Vector3(p[0], p[1], p[2]), uv, face[1]])
+        _quad(tool, corners, face[0])
 
 # --- Plain bodies ---------------------------------------------------------
 

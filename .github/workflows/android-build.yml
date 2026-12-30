@@ -81,6 +81,7 @@ jobs:
               first_course_smoke
               segment_runtime_smoke
               pickup_smoke
+              upper_way_smoke
               stage_layouts_smoke
               segment_builder_smoke
               side_view_smoke

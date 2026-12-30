@@ -9,6 +9,7 @@ const SampleArt = preload("res://scripts/side_sample_art.gd")
 const Paint = preload("res://scripts/side_paint.gd")
 const Course = preload("res://scripts/side_course.gd")
 const Pickup = preload("res://scripts/pickup.gd")
+const UpperWay = preload("res://scripts/upper_way.gd")
 const HALF_WIDTH := 2.6
 # The course now standing, drawn from course_seed. Every new start shuffles it;
 # keep_course holds the seed for one build (retry after a defeat, tests).
@@ -59,6 +60,7 @@ static func build(game: Node3D) -> void:
     _finish_flag(game,scene)
     SampleArt.build(game,course)
     Pickup.scatter(game,course,height_at,end)
+    UpperWay.build(game,course)
 
 static func _terrain(game: Node3D, segment: Array, index: int) -> void:
     var z0: float = segment[0]

@@ -17,6 +17,7 @@ const FIRST := 24.0
 const STEP := Vector2(34.0, 46.0)
 
 var kind := "heal"
+var upper := false # Lies on the upper way, taken only from up there.
 var _age := 0.0
 var _icon: Sprite3D
 var _halo: Sprite3D
@@ -57,7 +58,7 @@ static func _clear_spot(course: Dictionary, z: float) -> float:
     return z
 
 func _ready() -> void:
-    add_to_group("pickups")
+    add_to_group("upper_pickups" if upper else "pickups")
     var shape := CollisionShape3D.new()
     var ball := SphereShape3D.new()
     ball.radius = 0.8
@@ -90,6 +91,8 @@ func _process(delta: float) -> void:
 func _on_body_entered(body: Node3D) -> void:
     if not body.has_method("grant") or body.dead:
         return
+    if upper and body.global_position.y < global_position.y-0.7:
+        return # A leap from below does not reach it.
     set_deferred("monitoring", false)
     set_process(false)
     body.grant(kind)

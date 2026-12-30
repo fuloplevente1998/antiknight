@@ -55,6 +55,7 @@ var stage_panel: StageSelect
 var difficulty_index := 1
 var checkpoint_position := Vector3(0, 1.1, -10)
 var side_view := false
+var upper_way: Node3D # Second route, stage one only (upper_way.gd).
 
 func set_side_view(enabled: bool) -> void:
     if side_view == enabled:
@@ -96,13 +97,19 @@ func set_side_view(enabled: bool) -> void:
             if actor is CharacterBody3D:
                 actor.velocity.x = 0.0
                 _raise_to_safe_center(actor)
+    if upper_way:
+        upper_way.set_side(enabled)
 
 func _raise_to_safe_center(actor: CharacterBody3D) -> void:
+    if actor.get("perched") == true:
+        return
     var query := PhysicsRayQueryParameters3D.create(actor.global_position + Vector3.UP * 8.0, actor.global_position - Vector3.UP * 2.0)
     var excluded: Array[RID] = [player.get_rid()]
     for enemy: CharacterBody3D in get_tree().get_nodes_in_group("enemies"):
         excluded.append(enemy.get_rid())
     query.exclude = excluded
+    if actor != player and upper_way:
+        query.collision_mask = 0xFFFFFFFF & ~upper_way.BIT # Never lifted onto the second route.
     var hit := get_world_3d().direct_space_state.intersect_ray(query)
     if not hit.is_empty():
         actor.global_position.y = maxf(actor.global_position.y, float(hit.position.y) + 0.92)

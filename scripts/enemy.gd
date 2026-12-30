@@ -14,6 +14,7 @@ const SIDE_PACE := 0.55
 @export var archetype := "guard"
 const Projectile = preload("res://scripts/projectile.gd")
 const Stride = preload("res://scripts/stride.gd")
+var perched := false # Holds a spot on the upper way (upper_way.gd): never walks.
 var windup := 0.35
 var base_scale := Vector3.ONE
 var tint := Color("#4e83b5")
@@ -50,6 +51,9 @@ func _physics_process(delta: float) -> void:
         return
     if player == null or not is_instance_valid(player):
         player = get_tree().get_first_node_in_group("player") as CharacterBody3D
+        return
+    if perched:
+        _hold_post(delta)
         return
     if not is_on_floor():
         velocity += get_gravity() * delta
@@ -117,6 +121,19 @@ func _physics_process(delta: float) -> void:
         var moving := Vector2(velocity.x, velocity.z).length() > 0.2
         legs[i].rotation.x = sin(Time.get_ticks_msec() * 0.013 + i * PI) * 0.35 if moving else 0.0
 
+# Shoots only at a hero who has climbed up: the lower route stays as it was.
+func _hold_post(delta: float) -> void:
+    var offset := player.global_position - global_position
+    var distance := Vector2(offset.x, offset.z).length()
+    rotation.y = atan2(offset.x, offset.z)
+    if distance <= 12.0 and offset.y > -1.6 and _can_see_player():
+        _try_attack()
+    if detail_animation:
+        detail_attack_time = maxf(0.0, detail_attack_time - delta)
+        if detail_attack_time <= 0.0 and detail_animation.current_animation != "idle":
+            detail_animation.play("idle", 0.08)
+        visual_root.rotation.y = -0.55 * (1.0 if cos(rotation.y) >= 0.0 else -1.0) if get_parent().get_parent().game.side_view else 0.0
+
 # A foe standing between the 3D camera and the hero must not hide him.
 func _process(delta: float) -> void:
     if dead or visual_root == null or not is_instance_valid(player):
@@ -161,7 +178,7 @@ func _try_attack() -> void:
             shot.owner_rid = get_rid()
             shot.damage = damage
             shot.speed = 8.0 + move_speed
-            get_parent().add_child(shot)
+            (get_parent().get_parent().game if perched else get_parent()).add_child(shot)
             shot.global_position = global_position + Vector3.UP * 0.3
             shot.direction = (player.global_position + Vector3.UP * 0.3 - shot.global_position).normalized()
     elif global_position.distance_to(player.global_position) <= attack_range + 0.5 and _can_see_player():

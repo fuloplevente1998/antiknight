@@ -176,6 +176,8 @@ func attack() -> void:
         if enemy == null or not is_instance_valid(enemy):
             continue
         var offset := enemy.global_position - global_position
+        if enemy.get("perched") == true and absf(offset.y) > 2.4:
+            continue # Out of reach from the lower route.
         var flat := Vector3(offset.x, 0.0, offset.z)
         if flat.length() <= attack_range and flat.length() > 0.01:
             var score := forward.dot(flat.normalized())

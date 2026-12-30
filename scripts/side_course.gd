@@ -41,6 +41,22 @@ const MORE := {"hole":1,"high":1,"small":1}
 # for every piece and some second spots, going round the same list.
 const FOES := ["guard","scout","archer","brute","scout","guard"]
 const SECONDS := [0, 2, 4]
+# The second route (course["upper"]): one-way platforms [z0, z1, top, kind],
+# kind "step" | "walk" | "tower". Per level: own platform width (a run is a
+# multiple of it), hole lengths, chance of a hole and archers up there.
+const UPPER_WIDTH := [3.0, 2.4, 1.8]
+const UPPER_HOLE := [Vector2(0.9,1.5), Vector2(1.2,2.2), Vector2(1.8,3.0)]
+const UPPER_HOLES := [0.45, 0.7, 0.9]
+const UPPER_SPANS := [Vector2i(2,3), Vector2i(1,3), Vector2i(1,2)]
+const UPPER_ARCHERS := [0, 1, 2]
+const UPPER_CLEAR := 3.0 # Over the ground right under a platform.
+const UPPER_OVER := 2.35 # Over anything a leap below may start from (a jump is 2.1).
+const UPPER_RISE := 1.5 # Most one platform stands above its neighbour.
+const STEP_RISE := 1.55
+const STEP_LENGTH := 1.8
+const STEP_SPACE := 0.7
+const FLAG_ROOM := 2.5
+const CELL := 0.5 # Grid of the height samples.
 
 static func length(id: String) -> float:
     var total := 0.0
@@ -118,7 +134,166 @@ static func compose(seed_value: int, level: int) -> Dictionary:
         joints.erase(best)
         course["checkpoints"].append(best)
     course["checkpoints"].sort()
+    _upper(course)
     return course
+
+# Draws the upper route with its own dice, so the lower one of a seed never
+# changes. One chain between two checkpoints (two on easy): steps up, a run of
+# platforms, a drop back down. No hole up there is over a pit or a trap.
+static func _upper(course: Dictionary) -> void:
+    var rng := RandomNumberGenerator.new()
+    rng.seed = hash([course["seed"], course["level"], "upper"])
+    var level: int = course["level"]
+    var grid := _grid(course)
+    var bounds: Array = [9.0-FLAG_ROOM]+course["checkpoints"]+[course["end"]-7.0+FLAG_ROOM]
+    var chains := []
+    for i in range(bounds.size()-1):
+        var lo: float = bounds[i]+FLAG_ROOM
+        var hi: float = bounds[i+1]-FLAG_ROOM
+        var found := []
+        if level == 0 and hi-lo >= 30.0:
+            var mid := roundf((lo+hi)*0.5)
+            found = [_way(course, grid, rng, lo, mid-1.0), _way(course, grid, rng, mid+1.0, hi)]
+        if found.is_empty() or found[0].is_empty() or found[1].is_empty():
+            found = [_way(course, grid, rng, lo, hi)]
+        for chain: Array in found:
+            if not chain.is_empty():
+                chains.append(chain)
+    # Archers hold the far end of a long run, never in the first chain.
+    var posts := []
+    for i in range(1, chains.size()):
+        for part: Array in chains[i]:
+            if part[3] == "walk" and part[1]-part[0] >= 3.6:
+                posts.append([i, part])
+    var archers := []
+    var taken := []
+    _shuffle(rng, posts)
+    for strict: bool in [true, false]:
+        for post: Array in posts:
+            if archers.size() < UPPER_ARCHERS[level] and post[1][3] == "walk" and not (strict and post[0] in taken):
+                taken.append(post[0])
+                post[1][3] = "tower"
+                archers.append(post[1][1]-1.3)
+    # Every other chain gets a tower of its own as a landmark.
+    for i in range(chains.size()):
+        if i in taken:
+            continue
+        var best := []
+        for part: Array in chains[i]:
+            if part[3] == "walk" and (best.is_empty() or part[1]-part[0] > best[1]-best[0]):
+                best = part
+        if not best.is_empty() and best[1]-best[0] >= 3.6:
+            best[3] = "tower"
+    archers.sort()
+    var upper := []
+    for chain: Array in chains:
+        upper.append_array(chain)
+    course["upper"] = upper
+    course["upper_archers"] = archers
+
+# Ground height every CELL metres, without and with the blocks standing on it.
+static func _grid(course: Dictionary) -> Dictionary:
+    var low := PackedFloat32Array()
+    for i in range(int((course["end"]-START)/CELL)+1):
+        low.append(WorldCourse.height_at(course, START+i*CELL))
+    var high := low.duplicate()
+    for block: Array in course["blocks"]:
+        var top: float = WorldCourse.height_at(course, block[2])+block[1]
+        for i in range(maxi(0, ceili((block[2]-1.0-START)/CELL)), mini(high.size(), floori((block[2]+1.0-START)/CELL)+1)):
+            high[i] = maxf(high[i], top)
+    return {"low":low, "high":high}
+
+# Smallest and largest of the samples from `a` to `b`.
+static func _range(samples: PackedFloat32Array, a: float, b: float) -> Vector2:
+    var out := Vector2(INF, -INF)
+    for i in range(maxi(0, floori((a-START)/CELL)), mini(samples.size(), ceili((b-START)/CELL)+1)):
+        out.x = minf(out.x, samples[i])
+        out.y = maxf(out.y, samples[i])
+    return out
+
+# No pit (and no trap, with its own width) reaches into [a, b].
+static func _safe(course: Dictionary, a: float, b: float) -> bool:
+    for gap: Vector2 in course["gaps"]:
+        if a < gap.y and b > gap.x:
+            return false
+    for trap: float in course["spikes"]:
+        if a < trap+1.0 and b > trap-1.0:
+            return false
+    return true
+
+# One chain between `lo` and `hi`: steps, platforms and a clean way down.
+static func _way(course: Dictionary, grid: Dictionary, rng: RandomNumberGenerator, lo: float, hi: float) -> Array:
+    var last := hi
+    while last > lo+6.0 and not _safe(course, last-0.5, last+6.5):
+        last -= 0.5
+    # A crowded stretch (stairs, twin pits) gets steps standing closer to them.
+    for tight: bool in [false, true]:
+        var from := lo+STEP_LENGTH+STEP_SPACE
+        while from <= last-6.0:
+            var run := _run(course, grid, rng, from, last)
+            var steps := _steps(course, grid, lo, from, run[0][2], tight)
+            if not steps.is_empty():
+                return steps+run
+            from += CELL
+    return []
+
+static func _run(course: Dictionary, grid: Dictionary, rng: RandomNumberGenerator, from: float, to: float) -> Array:
+    var level: int = course["level"]
+    var width: float = UPPER_WIDTH[level]
+    var hole: Vector2 = UPPER_HOLE[level]
+    var run := []
+    var z := from
+    while z < to-0.01:
+        var span: float = width*rng.randi_range(UPPER_SPANS[level].x, UPPER_SPANS[level].y)
+        if to-(z+span) < width+hole.x:
+            span = to-z
+        var over := _range(grid["low"], z-0.5, z+span+0.5).y+UPPER_CLEAR
+        over = maxf(over, _range(grid["high"], z-4.5, z+span+4.5).y+UPPER_OVER)
+        run.append([z, z+span, ceilf(over*20.0-0.001)/20.0, "walk"])
+        z += span
+        if z < to-0.01 and rng.randf() < UPPER_HOLES[level]:
+            var gap := snappedf(rng.randf_range(hole.x, hole.y), 0.1)
+            # A missed leap drops several metres further on, or back.
+            if to-(z+gap) >= width and _safe(course, minf(z-0.5, z+gap-3.0), maxf(z+gap+0.5, z+6.0)):
+                z += gap
+    for i in range(1, run.size()):
+        run[i][2] = maxf(run[i][2], run[i-1][2]-UPPER_RISE)
+    for i in range(run.size()-2, -1, -1):
+        run[i][2] = maxf(run[i][2], run[i+1][2]-UPPER_RISE)
+    for i in range(run.size()-1, 0, -1):
+        if run[i][0]-run[i-1][1] < 0.01 and absf(run[i][2]-run[i-1][2]) < 0.01:
+            run[i-1][1] = run[i][1]
+            run.remove_at(i)
+    return run
+
+# Stepping stones up to a run starting at `from` with its top at `top`; empty
+# if they would stand too high or in the way of a leap on the lower route.
+static func _steps(course: Dictionary, grid: Dictionary, lo: float, from: float, top: float, tight: bool) -> Array:
+    # The first step is measured from the lowest ground under it.
+    var count := 1
+    var base := 0.0
+    while count < 4:
+        var first := from-count*(STEP_LENGTH+STEP_SPACE)
+        base = _range(grid["low"], first, first+STEP_LENGTH).x
+        if (top-base)/(count+1) <= STEP_RISE:
+            break
+        count += 1
+    var steps := []
+    for i in range(count):
+        var z1 := from-STEP_SPACE-(count-1-i)*(STEP_LENGTH+STEP_SPACE)
+        var z0 := z1-STEP_LENGTH
+        var height := base+(top-base)*(i+1)/(count+1)
+        if z0 < lo or height-base > 1.6 and i == 0 or not _safe(course, z0-(0.3 if tight else 1.5), z1+(0.3 if tight else 1.5)):
+            return []
+        for block: Array in course["blocks"]:
+            if block[2]+1.0 > z0-0.5 and block[2]-1.0 < z1+0.5:
+                if not tight or height < WorldCourse.height_at(course, block[2])+block[1]+0.8:
+                    return []
+        var under := _range(grid["low"], z0, z1)
+        if height-under.y < 0.8:
+            return []
+        steps.append([z0, z1, snappedf(height, 0.01), "step"])
+    return steps
 
 static func _pick(rng: RandomNumberGenerator, level: int) -> Array:
     var room: float = ENDS[level]-FINISH-OPENING_END

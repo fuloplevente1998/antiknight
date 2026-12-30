@@ -13,6 +13,11 @@ signal damage_taken(amount: int, blocked: bool)
 @export var attack_range: float = 2.8
 @export var attack_cooldown: float = 0.38
 
+# The side view shows a narrow slice of the course, so the same hero runs
+# slower there and jumps shorter and snappier: 2.1 m high, 6 m far.
+const SIDE_SPEED := 5.4
+const SIDE_JUMP := 7.55
+const SIDE_GRAVITY := 13.5
 var surface_acceleration := 1.0
 var hp: int = 100
 var blocking: bool = false
@@ -53,16 +58,17 @@ func _physics_process(delta: float) -> void:
     if dead:
         return
 
+    var on_center_line: bool = bool(camera_pivot.get("side_view"))
     if not is_on_floor():
-        velocity += get_gravity() * delta
+        velocity += (Vector3.DOWN * SIDE_GRAVITY if on_center_line else get_gravity()) * delta
 
     var wants_jump: bool = Input.is_action_just_pressed("jump") or touch_jump
-    var platformer: bool = get_parent().stage_number == 1 and bool(camera_pivot.get("side_view"))
+    var platformer := on_center_line
     if platformer:
         coyote_time = 0.10 if is_on_floor() else maxf(0.0,coyote_time-delta)
         jump_buffer = 0.12 if wants_jump else maxf(0.0,jump_buffer-delta)
     if (platformer and jump_buffer>0.0 and coyote_time>0.0) or (not platformer and wants_jump and is_on_floor()):
-        velocity.y = jump_velocity
+        velocity.y = SIDE_JUMP if on_center_line else jump_velocity
         jump_buffer = 0.0
         coyote_time = 0.0
         _jump_squash()
@@ -76,7 +82,6 @@ func _physics_process(delta: float) -> void:
     var input_vec := touch_axis if touch_axis.length_squared() > 0.01 else (touch_vec if touch_vec.length_squared() > 0.01 else keyboard_vec)
     if input_vec.length() > 1.0:
         input_vec = input_vec.normalized()
-    var on_center_line: bool = bool(camera_pivot.get("side_view"))
     if on_center_line:
         # Screen left/right controls only forward/back along the stage's Z axis.
         input_vec = Vector2(input_vec.x, 0.0)
@@ -90,7 +95,7 @@ func _physics_process(delta: float) -> void:
         var direction := (basis_y * Vector3(-input_vec.x, 0.0, input_vec.y)).normalized()
         if camera_pivot.get("side_view"):
             direction = Vector3(0.0, 0.0, input_vec.x).normalized()
-        var speed := move_speed
+        var speed := SIDE_SPEED if on_center_line else move_speed
         speed *= input_vec.length()
         if blocking:
             speed *= 0.48

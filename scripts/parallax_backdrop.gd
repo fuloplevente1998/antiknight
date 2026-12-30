@@ -85,6 +85,7 @@ static func build(game: Node3D, number: int) -> Node3D:
     return backdrop
 
 func _setup(number: int) -> void:
+    physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF # Follows the camera every frame.
     var stage_dir := "res://assets/backgrounds/parallax/stage%02d" % number
     _course = number == 1
     _tile_width = 15.644 if number == 1 else 21.333

@@ -58,7 +58,7 @@ func _rules() -> bool:
             if not _check(climb==0.0 or (fposmod(size,4.0)==0.0 and absf(absf(climb)-size/4.0*0.7333)<0.001),"Slope does not match the ramp module"+tag): return false
             if i==0: continue
             var hole: float = part[0]-terrain[i-1][1]
-            if not _check(hole>=0.0 and hole<=6.0 and part[2]-terrain[i-1][3]<=1.11,"Jump too long or too high"+tag): return false
+            if not _check(hole>=0.0 and hole<=4.0 and part[2]-terrain[i-1][3]<=1.11,"Jump too long or too high"+tag): return false
             if hole>0.0: gaps.append(Vector2(terrain[i-1][1],part[0]))
         if not _check(gaps==course["gaps"] and gaps.size()>=2 and course["water"].size()==1,"Gap list does not match the terrain"+tag): return false
         var flags: Array = course["checkpoints"]
@@ -143,12 +143,14 @@ func _walk(seed_value: int) -> bool:
             if absf(z-block[2])<=1.0: return stage.side_ground_height(block[2])+block[1]
         return stage.side_ground_height(z)
     var farthest := -10.0
+    var top_speed := 0.0
+    var apex := 0.0
     var reached := false
     var camera_y: float = rig.global_position.y
     for frame in range(3600):
         player.touch_axis = Vector2(1,0)
         # Like a player: jump at whatever comes up within a step or two.
-        var ahead: float = top.call(player.position.z+1.9)
+        var ahead: float = top.call(player.position.z+1.6)
         var here: float = top.call(player.position.z)
         if player.is_on_floor() and here>-INF and (ahead==-INF or ahead-here>0.5):
             player.touch_jump = true
@@ -156,11 +158,16 @@ func _walk(seed_value: int) -> bool:
         if not _check(absf(player.position.x)<0.001,"Player left the gameplay plane"): return false
         if not _check(player.position.z>=farthest-8.0,"Traversal fell into a pit/water and respawned near %s (seed %d)" % [farthest,seed_value]): return false
         farthest = maxf(farthest,player.position.z)
+        top_speed = maxf(top_speed,absf(player.velocity.z))
+        if player.position.z<5: apex = maxf(apex,player.position.y)
         if player.position.z>-1 and player.position.z<5:
             if not _check(absf(rig.global_position.y-camera_y)<0.15,"Camera bobs with a normal jump"): return false
         if stage.ended:
             reached = true
             break
+    if not _check(top_speed>5.0 and top_speed<5.5,"Side view pace is off: %s" % top_speed): return false
+    if not _check(apex>2.8 and apex<3.4,"Side view jump height is off: %s" % apex): return false
+    if not _check(root.scaling_3d_scale==1.0 and not stage.get_node("WorldEnvironment").environment.glow_enabled,"Side view must render sharp, without glow"): return false
     if not _check(reached and farthest>218.0,"Full course traversal did not reach the gate: %s (seed %d)" % [farthest,seed_value]): return false
     if not _check(stage.checkpoint_position.z==course["checkpoints"][2],"Latest checkpoint was not activated"): return false
     Engine.time_scale = 1.0

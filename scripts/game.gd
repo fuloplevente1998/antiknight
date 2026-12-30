@@ -46,6 +46,7 @@ func set_side_view(enabled: bool) -> void:
     if side_view == enabled:
         return
     side_view = enabled
+    _set_picture_quality()
     if stage_number == 1:
         var env: Environment = $WorldEnvironment.environment
         # Reference pass: stronger warm key and restrained cool fill restore
@@ -140,6 +141,7 @@ func _physics_process(_delta: float) -> void:
         segment_streamer.update(player.global_position.z)
     if not ended and player.global_position.y < -6.0:
         player.global_position = checkpoint_position
+        player.reset_physics_interpolation()
         player.velocity = Vector3.ZERO
         player.take_damage(_hazard_damage(25))
         if not ended:
@@ -153,6 +155,7 @@ func _recover_water() -> void:
     if ended:
         return
     player.global_position = checkpoint_position
+    player.reset_physics_interpolation()
     player.velocity = Vector3.ZERO
     player.take_damage(_hazard_damage(25))
     if not ended:
@@ -278,6 +281,7 @@ func _style_interface() -> void:
     _style_control_buttons()
     _layout_mobile_interface()
     get_viewport().size_changed.connect(_layout_mobile_interface)
+    get_viewport().size_changed.connect(_set_picture_quality)
 
 func _menu_button(node_name: String, caption: String, icon: Texture2D) -> Button:
     var button := Button.new()
@@ -564,9 +568,15 @@ func _bind_touch_buttons() -> void:
         button.button_down.connect(func(): player.set_touch_action(action, true))
         button.button_up.connect(func(): player.set_touch_action(action, false))
 
+func _set_picture_quality() -> void:
+    # 3D renders at 75% resolution. The side view shows flat paintings, where
+    # that upscale reads as blur: it gets up to 1080 real lines and no glow.
+    # The touch UI keeps the native size either way.
+    var lines := float(maxi(1, get_window().size.y))
+    get_viewport().scaling_3d_scale = clampf(1080.0 / lines, 0.5, 1.0) if side_view else 0.75
+    $WorldEnvironment.environment.glow_enabled = not side_view
+
 func _setup_environment() -> void:
-    # Render 3D at 75% resolution; touch UI retains the native viewport size.
-    get_viewport().scaling_3d_scale = 0.75
     var env := Environment.new()
     env.background_mode = Environment.BG_SKY
     var sky := Sky.new()
@@ -616,6 +626,7 @@ func _setup_environment() -> void:
         env.volumetric_fog_sky_affect = 0.25
         env.volumetric_fog_albedo = Color(0.46, 0.40, 0.34)
     $WorldEnvironment.environment = env
+    _set_picture_quality()
     $Sun.light_color = Color(1.0, 0.88, 0.73)
     $Sun.light_energy = 0.60
     # Soft shadows (render-12): blur + split blending soften the

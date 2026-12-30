@@ -13,9 +13,9 @@ const CHECKPOINT_TARGETS := [60.0, 109.0, 158.0]
 # foes: the first spot is always used, the second only on harder modes; both
 # stay five metres away from the ends, where a checkpoint may stand.
 const PIECES := {
-    "moat": {"group":"water", "land":[[9,0,0],[6],[11,0,0]], "foes":[21.0]},
-    "canal": {"group":"water", "land":[[3,0,0],[4,0,-0.7333],[6,-0.7333,-0.7333],[5],[8,-0.7333,-0.7333],[4,-0.7333,0],[3,0,0]], "foes":[24.0]},
-    "chasm": {"group":"hole", "land":[[8,0,0],[5],[11,0,0]], "foes":[19.0]},
+    "moat": {"group":"water", "land":[[10,0,0],[4],[12,0,0]], "foes":[21.0]},
+    "canal": {"group":"water", "land":[[3,0,0],[4,0,-0.7333],[6,-0.7333,-0.7333],[4],[9,-0.7333,-0.7333],[4,-0.7333,0],[3,0,0]], "foes":[24.0]},
+    "chasm": {"group":"hole", "land":[[9,0,0],[4],[11,0,0]], "foes":[19.0]},
     "pillar": {"group":"hole", "land":[[8,0,0],[3],[3,1.1,1.1],[3],[10,0,0]], "foes":[22.0]},
     "islands": {"group":"hole", "land":[[8,0,0],[3],[4,0,0],[2],[5,0,0],[3],[9,0,0]], "foes":[29.0]},
     "terrace": {"group":"high", "land":[[6,0,0],[4,1.1,1.1],[16,2.2,2.2],[12,2.2,0],[4,0,0]], "spikes":[21.5], "foes":[16.0,32.0]},

@@ -3,6 +3,8 @@ extends CharacterBody3D
 signal defeated
 
 @export var move_speed := 3.4
+# Keeps the chase fair in the side view, where the hero runs slower too.
+const SIDE_PACE := 0.75
 @export var max_hp := 60
 @export var damage := 12
 @export var attack_range := 1.7
@@ -80,6 +82,7 @@ func _physics_process(delta: float) -> void:
     velocity.x = desired.x
     if on_center_line:
         velocity.x = 0.0
+        desired.z *= SIDE_PACE
     velocity.z = desired.z
     move_and_slide()
     if on_center_line:

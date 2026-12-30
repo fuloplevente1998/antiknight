@@ -9,6 +9,7 @@ const SideStageOne = preload("res://scripts/side_stage_one.gd")
 const SideWorlds = preload("res://scripts/side_worlds.gd")
 const SideWorldStage = preload("res://scripts/side_world_stage.gd")
 const SideWorldBackdrop = preload("res://scripts/side_world_backdrop.gd")
+const SideWorldScene3D = preload("res://scripts/side_world_scene3d.gd")
 # Stages 2-10 are side-view courses. The segment-streamed 3D route stays
 # available for the later 3D version; turn this on before loading a stage.
 static var streamed := false
@@ -380,10 +381,12 @@ static func _scenery(game: Node3D, number: int, recipe: Dictionary, stone: Mater
     var painted := on_side_course(number)
     if not painted:
         WorldScenery.build(game, number, width(number))
-    # Every stage ends at the Blender castle gateway; source checkouts
-    # without Blender keep a plain one.
-    var custom_gate := false
-    if ResourceLoader.exists("res://assets/models/fortress_gate.glb"):
+    # The painted courses end at a landmark of their own, the others at the
+    # Blender castle gateway; source checkouts without Blender keep a plain one.
+    var custom_gate := painted
+    if painted:
+        SideWorldScene3D.gateway(game, number, end_z(number, game.difficulty_index))
+    elif ResourceLoader.exists("res://assets/models/fortress_gate.glb"):
         var gate_scene := load("res://assets/models/fortress_gate.glb") as PackedScene
         if gate_scene:
             var visual := gate_scene.instantiate() as Node3D

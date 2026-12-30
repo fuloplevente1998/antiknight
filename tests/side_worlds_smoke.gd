@@ -6,6 +6,8 @@ extends SceneTree
 const Course = preload("res://scripts/side_world_course.gd")
 const Stage = preload("res://scripts/side_world_stage.gd")
 const Worlds = preload("res://scripts/side_worlds.gd")
+const Paint = preload("res://scripts/side_world_paint.gd")
+const Dressing = preload("res://scripts/side_world_dressing.gd")
 const FERRY_HALF := 1.25
 
 func _initialize() -> void:
@@ -27,7 +29,7 @@ func _verify() -> void:
     if numbers.is_empty(): numbers = range(2,11)
     for number: int in numbers:
         for level in range(3):
-            if not _rules(number,level): return
+            if not _rules(number,level) or not _landmarks(number,level): return
         for level: int in levels:
             if not await _walk(number,100+number,level): return
         if number==2 and not await _shuffles(): return
@@ -92,6 +94,25 @@ func _rules(number: int, level: int) -> bool:
                 if not _check(absf(foe[1]-trap[1])>=2.0,"Enemy in a trap"+tag): return false
     return _check(orders.size()>250,"Courses hardly differ on stage %d: %d" % [number,orders.size()])
 
+# Every landmark of the stage stands on every course, on flat open ground.
+func _landmarks(number: int, level: int) -> bool:
+    Paint.use(number)
+    var props: Dictionary = Dressing.pictures()
+    var muse: Dictionary = Paint.world["muse"]
+    if not _check(muse.size()==8,"Stage %d lost a landmark picture" % number): return false
+    for seed_value in range(25):
+        var tag := " (stage %d, seed %d, level %d)" % [number,seed_value,level]
+        var course: Dictionary = Course.compose(number,seed_value,level)
+        var rng := RandomNumberGenerator.new()
+        rng.seed = seed_value
+        var placed: Array = Dressing.standing(course,props,rng)
+        for id: String in muse:
+            if not _check(muse[id][2]=="hang" or placed.any(func(item): return item[0]==id),"%s is missing" % id+tag): return false
+        for item: Array in placed:
+            var half: float = props[item[0]][1]*0.5
+            if props[item[0]][2]!="tall" and not _check(course["gaps"].all(func(gap): return item[1]+half<=gap.x+0.01 or item[1]-half>=gap.y-0.01),"%s hangs over a gap" % item[0]+tag): return false
+    return true
+
 # A new start deals a new course; retrying after a defeat keeps the old one.
 func _shuffles() -> bool:
     var seeds := []
@@ -121,6 +142,8 @@ func _walk(number: int, seed_value: int, level: int) -> bool:
     var course: Dictionary = stage.get_meta("side_course")
     if not _check(course["seed"]==seed_value and course["level"]==level and stage.side_view and rig.side_view,"Stage must start in side view on the asked course"+tag): return false
     if not _check(stage.has_node("SideWorldBackdrop") and stage.has_node("SideFinishFlag"),"Painted world is missing"+tag): return false
+    for picture in ["Painted_scene*","Painted_border*"]:
+        if not _check(not stage.get_node("SideWorldBackdrop").find_children(picture,"MeshInstance3D",true,false).is_empty(),picture+" is missing"+tag): return false
     var gaps: Array = course["gaps"]
     var blocks: Array = course["blocks"]
     var ferries := get_nodes_in_group("moving_platforms")

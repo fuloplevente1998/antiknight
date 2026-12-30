@@ -32,6 +32,10 @@ const GROWTH := [
     [Vector2(7.0,12.0), Vector2(1.8,3.4), 2.6, 5.4, 0.5],
 ]
 const BEHIND := 40.0
+# Where the route of each stage leads: picture and its height in metres.
+const GATES := {1: ["mid_c", 8.0], 2: ["pavilon", 8.0], 3: ["oromtorony", 9.0], 4: ["jegkapu", 8.5], 5: ["scene", 10.0],
+    6: ["szelmalom", 10.0], 7: ["vaskapu", 8.0], 8: ["viadukt", 8.0], 9: ["kapuerod", 9.0], 10: ["uvegablak_kapu", 9.0]}
+const GATE_BEHIND := 6.0
 const BEYOND := 170.0
 const CHUNK := 64.0 # Pictures of one kind share a mesh along this length.
 const SIGHT := 230.0
@@ -43,7 +47,7 @@ var _mats := {}
 var _air := Color.WHITE
 var _course := {}
 var _last := {}
-const BORDER := Vector2(5.8, 1.13) # One repeat of stage one's flower border.
+const BORDER := Vector2(5.8, 1.13) # One repeat of the painted foreground.
 var _along := 1.0 # Metres of one repeat of the wall picture, along and down.
 var _down := 1.0
 
@@ -77,7 +81,7 @@ func _paint(id: String, shader: Shader) -> ShaderMaterial:
         mat.shader = shader
         mat.set_shader_parameter("paint", Paint.texture(id))
         mat.set_shader_parameter("air", _air)
-        mat.set_shader_parameter("mound", id.begins_with("near") or id.begins_with("mid"))
+        mat.set_shader_parameter("mound", id == "scene" or id.begins_with("near") or id.begins_with("mid"))
         _mats[id] = mat
     return _mats[id]
 
@@ -224,7 +228,7 @@ func _flush() -> void:
     _bins.clear()
 
 func _dressing(number: int, side: float, rng: RandomNumberGenerator) -> void:
-    var props: Dictionary = Yard.sizes() if number == 1 else Paint.world["props"]
+    var props: Dictionary = Yard.sizes() if number == 1 else Dressing.pictures()
     var flames: Dictionary = {"brazier": 0.95, "fire_bowl": 0.85} if number == 1 else Worlds.WORLDS[number]["flames"]
     for item: Array in Yard.standing(_course, rng) if number == 1 else Dressing.standing(_course, props, rng):
         var size: Array = props[item[0]]
@@ -267,6 +271,10 @@ func _wings(id: String, side: float, inner: float, wide: float, step: Vector2, t
             _last[id] = (_last.get(id, 0)+rng.randi_range(1, kinds-1)) % kinds
             place = _last[id]
         var picture := "%s_%s" % [id, "abcd"[place]]
+        if id == "mid" and Paint.stage > 1:
+            _last[id] = _last.get(id, 0)+1
+            if _last[id] % 3 == 2:
+                picture = "scene"
         # Through the material: it keeps the picture loaded between two pieces.
         var pixels: Vector2 = cutout(picture).get_shader_parameter("paint").get_size()
         var width: float = wide*rng.randf_range(0.85, 1.1)*Worlds.grow(Paint.stage, picture)
@@ -277,16 +285,25 @@ func _wings(id: String, side: float, inner: float, wide: float, step: Vector2, t
             _stand(picture, Vector3(side*x, ground-(Worlds.sink(Paint.stage, picture)+0.02)*height, z), Vector2(width, height), rng.randf() < 0.5, tint)
             if id == "near":
                 _shade(Vector3(side*x, ground, z-0.5), width*1.05, 5.0)
-                if Paint.stage == 1:
-                    _border(side, x-width*0.5, Vector2(ground, z-0.7), rng)
+                _border(side, x-width*0.5, Vector2(ground, z-0.7), rng)
         z += rng.randf_range(step.x, step.y)
 
-# A flower border hides the foot of a painted place; a bush closes its near end.
+# The painted foreground hides the foot of a painted place; a bush closes its near end.
 func _border(side: float, inner: float, at: Vector2, rng: RandomNumberGenerator) -> void:
     for i in range(2):
         _stand("border", Vector3(side*(inner+BORDER.x*(i+0.5)), at.x-0.1, at.y), BORDER, false, Color.WHITE)
     var kind := rng.randi_range(0, 3)
     _stand("undergrowth", Vector3(side*inner, at.x-0.08, at.y-0.1), Vector2(2.6,1.5), rng.randf() < 0.5, Color.WHITE, Vector2(kind+0.01,kind+0.99)*0.25)
+
+# The landmark the route leads to, a little behind the finish banner.
+static func gateway(game: Node3D, number: int, end: float) -> Node3D:
+    var gate := Node3D.new()
+    gate.name = "FortressGateVisual"
+    gate.position = Vector3(0, 0, end+GATE_BEHIND)
+    game.add_child(gate)
+    var card := face(Paint.card(gate, GATES[number][0], Vector3(0, -0.1, 0), GATES[number][1]))
+    card.name = "PaintedGate"
+    return gate
 
 func _over_gap(z: float) -> bool:
     return _course["gaps"].any(func(gap: Vector2): return z > gap.x-0.6 and z < gap.y+0.6)

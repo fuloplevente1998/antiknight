@@ -2,12 +2,18 @@
 
 Source: art/references/muse-2d/<n>-palya/ (full size, not shipped in the APK).
 Adds pictures to assets/backgrounds/side_stage<nn>/ and leaves the rest alone.
-Usage: python tools/build_muse_props.py   (needs Pillow and numpy)
+Usage: python tools/build_muse_props.py [stage ...]   (needs Pillow and numpy)
+Run it after tools/build_side_worlds.py; it adds a "muse" list to the same data.
 """
+import json
+from multiprocessing import Pool
 from pathlib import Path
+import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
+
+import build_side_worlds as worlds
 
 ROOT = Path(__file__).resolve().parent.parent
 PX = 160  # finished pixels per metre
@@ -20,6 +26,29 @@ PROPS = [("lion", "oroszlan", 2.4), ("fountain", "szokokut", 2.6), ("great_banne
 RIM = (510, 513, 0.0007)
 GATE_WIDTH = 1500  # finished pixels, the two closing cypresses included
 STRIP = (1280, 250)  # finished foreground: one repeat, only its sharp upper part
+
+# Stages 2-10: height in metres and kind; a third number keeps only that upper
+# share, where icicles, rope or lava hang below the foot of the picture.
+# big: a wide landmark that needs level ground.
+MUSE = {
+    2: {"pavilon": (4.4, "big"), "noszobor": (3.0, "low"), "pergola": (3.0, "big"), "rozsaiv_vizeses": (3.6, "big"),
+        "labirintus": (1.8, "big"), "urnasor": (1.5, "big"), "viragagy": (0.9, "low"), "kohid": (1.7, "big")},
+    3: {"daru": (3.8, "big"), "oromtorony": (4.4, "big"), "faallvany": (3.8, "tall"), "hidfo": (2.6, "low"),
+        "sasszobor": (3.0, "low"), "vizeses_szikla": (4.2, "tall"), "sasfeszek": (2.4, "low"), "kotel_korlat": (1.0, "low")},
+    4: {"jegkapu": (4.6, "big"), "kristalycsoport": (2.2, "low"), "kardos_zaszlo": (3.2, "low"), "jegdaru": (3.8, "big"),
+        "fagyott_vizeses": (2.6, "big"), "jeglovag": (2.9, "low"), "havas_fal": (1.6, "big", 0.8), "kek_tuztal": (2.0, "low")},
+    5: {"kalapacsos_szobor": (4.6, "tall"), "olvasztotegely": (3.2, "big"), "prestomb": (1.75, "hang"), "lavaomles": (3.4, "tall", 0.785),
+        "fogaskerekek": (2.4, "big"), "ullo_zaszlo": (3.2, "low"), "kovacsmuhely": (1.9, "big"), "csosor": (1.8, "big")},
+    6: {"szelmalom": (5.6, "big"), "favazas_haz": (4.4, "big"), "szekerrakomany": (1.7, "big"), "buzatabla": (1.4, "low"),
+        "ostromgep": (2.4, "big"), "karokapu": (1.8, "big"), "tyukol": (1.5, "low"), "napraforgok": (1.9, "low")},
+    7: {"csuklyas_fulke": (3.8, "tall"), "koponyafal": (2.6, "big"), "fuggo_ketrec": (1.8, "hang"), "koponyas_zaszlo": (3.2, "low"),
+        "gyertyaoltar": (1.8, "big"), "nyitott_szarkofag": (1.4, "big"), "vaskapu": (3.6, "big"), "torott_oszlop": (3.4, "tall")},
+    8: {"viadukt": (4.0, "big"), "hidrom": (1.8, "big", 0.835), "lancos_ketrec": (3.2, "low"), "tuzoszlop": (2.6, "low"),
+        "tepett_zaszlo": (3.4, "low"), "orbodo": (3.0, "big"), "sziklatu": (4.6, "tall"), "kotel_gerenda": (2.7, "big")},
+    9: {"kapuerod": (4.8, "big"), "ortorony": (5.0, "tall"), "szarvas_zaszlo": (3.4, "low"), "orszobor": (3.4, "low"),
+        "paliszadfal": (1.8, "big"), "mohas_rom": (2.4, "big"), "fahid": (1.4, "big"), "oregfenyo": (5.2, "tall")},
+    10: {"kiraly_orias": (5.0, "tall"), "uvegablak_kapu": (5.0, "big"), "trebuchet": (3.8, "big"), "koronas_zaszlo": (3.4, "low"),
+         "arany_oroszlan": (2.5, "low"), "vizeses_terasz": (2.2, "big"), "barikad": (1.5, "big"), "tuzgolyo": (1.7, "low")}}
 
 
 def load(folder, name):
@@ -93,5 +122,76 @@ def stage_one():
     strip(load(source, "p01_eloter")).save(out / "border.webp", quality=90, method=6)
 
 
+def rim(image):
+    """Takes the magenta key colour out of the edges, never out of real roses."""
+    data = np.asarray(image).copy()
+    clean = np.asarray(worlds.unspill(image, True))
+    solid = Image.fromarray(((data[..., 3] > 225) * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(9))
+    edge = np.asarray(solid) == 0
+    data[edge] = clean[edge]
+    # What is left of the tint: red and blue come down to a neutral grey.
+    colour = data[..., :3].astype(np.float32)
+    spill = np.minimum(colour[..., 0], colour[..., 2]) - colour[..., 1]
+    over = np.where(edge, np.clip(spill - 12, 0, None), 0) * 0.8
+    colour[..., 0] -= over
+    colour[..., 2] -= over
+    data[..., :3] = colour.clip(0, 255).astype(np.uint8)
+    return Image.fromarray(data, "RGBA")
+
+
+def warm(image):
+    """Pink glow and pink grass tips were yellow before the key colour came."""
+    data = np.asarray(image).astype(np.float32)
+    pink = np.clip((data[..., 2] - data[..., 1] * 0.8) / 40, 0, 1) * (data[..., 0] > data[..., 1])
+    data[..., 1] += pink * 0.72 * np.clip(data[..., 0] - data[..., 1], 0, None)
+    data[..., 2] *= 1 - 0.5 * pink
+    return Image.fromarray(data.clip(0, 255).astype(np.uint8), "RGBA")
+
+
+def matched(image):
+    """Cuts the blurred ends of a border off where its outline matches best."""
+    solid = np.asarray(image)[..., 3] > 128
+    fade, step, best = 120, 12, None
+    for left in range(round(image.width * 0.07), round(image.width * 0.3), step):
+        for right in range(round(image.width * 0.7), round(image.width * 0.93), step):
+            miss = (solid[:, left:left + fade] != solid[:, right - fade:right]).mean()
+            if best is None or miss < best[0]:
+                best = (miss, left, right)
+    return image.crop((best[1], 0, best[2], image.height))
+
+
+def world(stage):
+    source = ROOT / f"art/references/muse-2d/{stage}-palya"
+    out = ROOT / f"assets/backgrounds/side_stage{stage:02d}"
+    sizes = {}
+    for name, (height, kind, *keep) in MUSE[stage].items():
+        image = cut(rim(load(source, f"p{stage:02d}_{name}")))
+        if name == "gyertyaoltar":
+            image = warm(image)
+        if keep:
+            image = image.crop((0, 0, image.width, round(image.height * keep[0])))
+        size = (round(height * worlds.PX * image.width / image.height), round(height * worlds.PX))
+        worlds.save(resize(image, size), out, name, True)
+        sizes[name] = [height, round(size[0] / worlds.PX, 3), kind]
+    scene = worlds.crown(worlds.shoulders(cut(rim(load(source, f"p{stage:02d}_kulissza")))))
+    worlds.save(resize(scene, (1280, round(1280 * scene.height / scene.width))), out, "scene", True)
+    front = cut(rim(load(source, f"p{stage:02d}_eloter")))
+    if stage == 3:
+        front = warm(front)
+    worlds.save(strip(matched(front)), out, "border", True)
+    return sizes
+
+
+def other_stages(stages):
+    known = json.loads(worlds.DATA.read_text().split("const WORLDS := ", 1)[1])
+    with Pool(4) as pool:
+        for stage, sizes in zip(stages, pool.map(world, stages)):
+            known[str(stage)]["muse"] = sizes
+    worlds.write(known)
+
+
 if __name__ == "__main__":
-    stage_one()
+    wanted = [int(a) for a in sys.argv[1:]] or list(range(1, 11))
+    if 1 in wanted:
+        stage_one()
+    other_stages([n for n in wanted if n > 1])

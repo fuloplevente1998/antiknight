@@ -17,6 +17,11 @@ const SKY := {"factor":0.0, "x":46.0, "drop":0.0}
 const FAR := {"factor":0.07, "x":34.0, "drop":0.03, "width":22.0}
 const MID := {"factor":0.19, "x":24.0, "drop":0.08, "width":16.0, "step":0.66}
 const NEAR := {"factor":0.43, "x":15.0, "drop":0.16, "width":14.0, "step":0.78}
+# The painted ground at the bottom edge of the screen, well below the walkway.
+const FRONT := {"factor":1.12, "x":-14.0, "drop":0.0}
+const FRONT_SIZE := Vector2(7.6, 1.48)
+const FRONT_TOP := 0.75 # Over the lower screen edge.
+const SCENE_EVERY := 4 # So often the middle layer opens on the stage's panorama.
 const AIR := {"factor":0.0, "x":12.0, "drop":0.0}
 const SKY_WIDTH := 23.0
 const SKY_TRIM := 0.03 # The painting's right edge fades to paper.
@@ -42,6 +47,7 @@ func _setup(number: int, seed_value: int, end: float) -> void:
     for layer: Array in [["mid", MID], ["near", NEAR]]:
         _islands(layer[0], layer[1], travel, rng)
     _air()
+    _foreground(travel)
     _process(0.0)
 
 func _group(id: String, layer: Dictionary) -> Node3D:
@@ -115,6 +121,8 @@ func _islands(id: String, layer: Dictionary, travel: float, rng: RandomNumberGen
     while z < to:
         var place := clampi(int((z+layer["width"]*0.5-from)/(to-from)*places), 0, places-1)
         var picture := "%s_%s" % [id, "abcd"[place]]
+        if id == "mid" and count % SCENE_EVERY == 2:
+            picture = "scene"
         var size := Paint.texture(picture).get_size()
         var width: float = layer["width"]*rng.randf_range(0.94, 1.08)*Worlds.grow(Paint.stage, picture)
         var height := width*size.y/size.x
@@ -123,6 +131,13 @@ func _islands(id: String, layer: Dictionary, travel: float, rng: RandomNumberGen
         z += width*layer["step"]
         count += 1
         turned = not turned
+
+func _foreground(travel: float) -> void:
+    var group := _group("front", FRONT)
+    var from: float = CAMERA_START*FRONT["factor"]-MARGIN
+    var width: float = travel*FRONT["factor"]+MARGIN-from
+    Paint.material("border", true)
+    _panel(group, "border", Rect2(from, LOWEST+FRONT_TOP-FRONT_SIZE.y, width, FRONT_SIZE.y), Rect2(0, 0.01, width/FRONT_SIZE.x, 0.98), 0.0, Color.WHITE)
 
 func _process(_delta: float) -> void:
     if _rig == null or not is_instance_valid(_rig):

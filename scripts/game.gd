@@ -6,6 +6,8 @@ const MENU_SIZE := 72.0 # Across the round buttons of the corner.
 const StageTwo = preload("res://scripts/stage_two.gd")
 const StageGenerator = preload("res://scripts/stage_generator.gd")
 const Daylight = preload("res://scripts/side_world_light.gd")
+const SCENE_ONLY := 2 # Render layers seen by one of the two views alone.
+const SIDE_ONLY := 4
 const SUN_COLOR := Color(1.0, 0.88, 0.73)
 const AMBIENT_COLOR := Color(0.85, 0.88, 0.93)
 const CaptainBar = preload("res://scripts/captain_bar.gd")
@@ -90,7 +92,9 @@ func set_side_view(enabled: bool) -> void:
         $Sun.light_energy = 0.62
         $Sun.light_color = SUN_COLOR
         # From the side the sun stands behind the viewer: lit faces, long shadows.
-        $Sun.rotation_degrees = Vector3(-36,-62,0)
+        $Sun.rotation_degrees = Daylight.side_turn(stage_number)
+        # Scenery of the 3D view throws no shadow into the flat one.
+        $Sun.shadow_caster_mask = 0xFFFFFFFF & ~(SCENE_ONLY if enabled else SIDE_ONLY)
         if get_node_or_null("CharacterFill"):
             $CharacterFill.light_energy = 0.12
             $CharacterFill.rotation_degrees = Vector3(-18,-90,0)
@@ -190,6 +194,7 @@ func _install_goal_marker() -> void:
 func _physics_process(delta: float) -> void:
     if not ended and room_floor == -INF:
         run_time += delta
+        Daylight.pass_time(self, run_time, Progress.par_time(stage_number, difficulty_index))
     if Endless.active and not ended:
         var before := Endless.metres()
         Endless.reach(player.global_position.z)

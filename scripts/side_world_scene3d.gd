@@ -117,6 +117,10 @@ var _horizon: Node3D
 var _bins := {}
 var _burning := {} # Pictures with a flame on top, which has to stay on them.
 var _mats := {}
+var _sun: MeshInstance3D # The halo on the horizon.
+var _beam: ShaderMaterial
+var _skies: Array[StandardMaterial3D] = []
+var _hour := -1.0 # Of the day, as last shown by the three above.
 var _air := Color.WHITE
 static var _fires := {}
 var _lamps := [] # Pictures that light the ground: [name, place, beat].
@@ -179,8 +183,6 @@ func _paint(id: String, shader: Shader) -> ShaderMaterial:
         mat.set_shader_parameter("paint", Paint.texture(id))
         Daylight.apply(mat, Paint.stage, _air)
         mat.set_shader_parameter("stands", id not in ["caps","bed","slab","ledge","bridge"] and not id.begins_with("common/tufts"))
-        var sun := Daylight.aim(Paint.stage)
-        mat.set_shader_parameter("rim_step", Vector2(-0.008*signf(sun.x), -0.011))
         mat.set_shader_parameter("rooted", id == "undergrowth" or id.begins_with("common/tufts"))
         mat.set_shader_parameter("mound", id == "scene" or id.begins_with("near") or id.begins_with("mid"))
         _mats[id] = mat
@@ -249,7 +251,18 @@ static func _tool() -> SurfaceTool:
 static func _mesh(parent: Node3D, tool: SurfaceTool, mat: Material, node_name: String) -> MeshInstance3D:
     var mesh := Pit._add(parent, tool.commit(), mat, node_name)
     mesh.layers = LAYER
+    if Daylight.sunny(Paint.stage) and casts(node_name):
+        mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+        mesh.add_to_group("sun_casters")
     return mesh
+
+# Walls, steps, obstacles and standing pictures throw shadows under a moving
+# sun. Grass, fire and the bare ground do not: many triangles, little to see.
+static func casts(id: String) -> bool:
+    for start: String in ["SceneMasonry", "SceneRampart", "SceneLoose", "SceneTerrace", "SceneBlock", "SceneDeck"]:
+        if id.begins_with(start):
+            return true
+    return id.begins_with("Scene_") and not (id.contains("tufts") or id.contains("shade") or id.contains("landmark") or id.contains("sky") or id.contains("far"))
 
 # --- Ground ---------------------------------------------------------------
 
@@ -669,9 +682,9 @@ func _beams(number: int, rng: RandomNumberGenerator) -> void:
     if strength <= 0.0:
         return
     var end: float = _course["terrain"][-1][1]
-    var sun := Daylight.aim(number)
     var glow: Color = Daylight.day(number)["glow"]
     var beam := _sheet("", preload("res://assets/materials/painted_beam.gdshader"))
+    _beam = beam
     var z := 6.0
     var side := 1.0
     while z < end+60.0:
@@ -681,16 +694,18 @@ func _beams(number: int, rng: RandomNumberGenerator) -> void:
             var foot := land_at(z)
             var tall := rng.randf_range(8.0, 11.0)
             var half := rng.randf_range(0.6, 1.5)
-            var lean := sun.x/sun.y*tall*0.9
             var colour := glow*strength*rng.randf_range(0.7, 1.2)
             colour.a = rng.randf()
             for pick in [[-1,1],[1,1],[1,0],[-1,1],[1,0],[-1,0]]:
                 tool.set_color(colour)
                 tool.set_uv(Vector2((pick[0]+1)*0.5, 1-pick[1]))
-                tool.add_vertex(Vector3(x+half*pick[0]*(0.75 if pick[1] else 1.15)+lean*pick[1], foot+tall*pick[1], z))
+                tool.set_uv2(Vector2(tall*pick[1], 0)) # How far this corner leans with the sun.
+                tool.add_vertex(Vector3(x+half*pick[0]*(0.75 if pick[1] else 1.15), foot+tall*pick[1], z))
             side = -side
             z += rng.randf_range(5.0, 11.0)
-        _mesh(self, tool, beam, "Light_beams").visibility_range_end = 120.0
+        var mesh := _mesh(self, tool, beam, "Light_beams")
+        mesh.visibility_range_end = 120.0
+        mesh.extra_cull_margin = 8.0
 
 # Snow, sparks, petals or fireflies around the camera, a single mesh.
 func _motes(number: int, rng: RandomNumberGenerator) -> void:
@@ -1278,15 +1293,14 @@ func _halo() -> void:
     var mat := _sheet("", preload("res://assets/materials/painted_beam.gdshader"))
     mat.set_shader_parameter("halo", true)
     mat.render_priority = -8
-    var sun := Daylight.aim(Paint.stage)
     var away := FAR_AT+12.0
-    var aim := Basis(Vector3.UP, atan(sun.x/sun.z*0.55))
     var tool := _tool()
     for pick in [[-1,1],[1,1],[1,-1],[-1,1],[1,-1],[-1,-1]]:
         tool.set_color(light["glow"]*light["halo"])
         tool.set_uv(Vector2(pick[0]+1, 1-pick[1])*0.5)
-        tool.add_vertex(aim*Vector3(230.0*pick[0], 95.0+190.0*pick[1], away))
-    _mesh(_horizon, tool, mat, "Light_halo").extra_cull_margin = 200.0
+        tool.add_vertex(Vector3(230.0*pick[0], 95.0+190.0*pick[1], away))
+    _sun = _mesh(_horizon, tool, mat, "Light_halo")
+    _sun.extra_cull_margin = 200.0
 
 func _panorama(id: String, away: float, width: float, low: float, count: int, trim: float) -> void:
     var mat := StandardMaterial3D.new()
@@ -1312,8 +1326,26 @@ func _panorama(id: String, away: float, width: float, low: float, count: int, tr
                 tool.add_vertex(Vector3(sin(angle)*away, low+height*pick[1], cos(angle)*away))
     var mesh := _mesh(_horizon, tool, mat, "Scene_"+("sky" if id == "sky" else "far"))
     mesh.extra_cull_margin = 200.0
+    _skies.append(mat)
+
+# Turns whatever shows where the sun is: its halo, the beams and the sky.
+func _follow_sun() -> void:
+    if Daylight.hour == _hour:
+        return
+    _hour = Daylight.hour
+    var sun := Daylight.aim(Paint.stage)
+    if _sun != null:
+        _sun.rotation.y = atan(sun.x/sun.z*0.55)
+        # Higher at noon than at both ends of the day.
+        _sun.position.y = 70.0*(sun.y-0.6) if Daylight.sunny(Paint.stage) else 0.0
+    if _beam != null:
+        _beam.set_shader_parameter("lean", clampf(sun.x/sun.y*0.9, -0.6, 0.6))
+    var tone := Daylight.tint(Paint.stage, "air")
+    for mat in _skies:
+        mat.albedo_color = Color(tone.x, tone.y, tone.z)
 
 func _process(_delta: float) -> void:
+    _follow_sun()
     var camera := get_viewport().get_camera_3d()
     if camera != null:
         _horizon.global_position = Vector3(camera.global_position.x*0.9, camera.global_position.y*0.8, camera.global_position.z)

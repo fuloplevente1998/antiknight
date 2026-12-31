@@ -1,5 +1,5 @@
 extends RefCounted
-# Sun, shade, air and floating specks of the ten stages in the 3D view. The
+# Sun, shade, air and floating specks of the stages in the 3D view. The
 # side view has its own light in game.gd and uses nothing of this.
 const DRIFT := "res://assets/backgrounds/side_common/ground_cover.webp"
 
@@ -71,35 +71,107 @@ const LAMPS := {
     "kristaly_nagy": [Color(0.15,0.6,1.0),3.6,0.48], "kristaly_kicsi": [Color(0.15,0.6,1.0),2.6,0.34], "lidercfeny": [Color(0.45,1.0,0.6),3.2,0.48],
 }
 
+# Open stages with the sun in the sky: there it travels with the time played,
+# from the left of the screen in the morning to the right in the evening.
+# Vaults, mines, the dark woods, the night and the storm keep their one light.
+const SUNNY := [1, 2, 3, 4, 6, 10, 12, 15]
+const SWING := 42.0 # Degrees to each side of the walk, in the 3D view.
+const LOW_SUN := 35.0 # Its height at both ends of the day, and at noon.
+const HIGH_SUN := 50.0
+const TICK := 0.25 # Degrees between two updates, too little to see a jump.
+# What the light of a stage is multiplied by in the morning and in the evening.
+const MORNING := {"sun":Vector3(1.0,0.95,0.86), "shade":Vector3(0.94,0.97,1.04), "air":Vector3(1.0,0.96,0.9)}
+const EVENING := {"sun":Vector3(1.02,0.84,0.64), "shade":Vector3(0.92,0.88,1.02), "air":Vector3(1.0,0.86,0.74)}
+
+static var hour := 0.0 # 0.0 morning, 0.5 noon, 1.0 evening.
+static var _lit: Array = [] # Materials in the light: weak reference, stage, air.
+
+static func sunny(number: int) -> bool:
+    return number in SUNNY
+
+# Pitch and turn of the sun in the 3D view at this hour.
+static func turn(number: int) -> Vector2:
+    if not sunny(number):
+        return day(number)["aim"]
+    return Vector2(-lerpf(LOW_SUN, HIGH_SUN, sin(PI*hour)), lerpf(SWING, -SWING, hour))
+
+# The same from the side, where the sun stands behind the viewer.
+static func side_turn(number: int) -> Vector3:
+    if not sunny(number):
+        return Vector3(-36, -62, 0)
+    return Vector3(-lerpf(36.0, 48.0, sin(PI*hour)), lerpf(-120.0, -60.0, hour), 0)
+
+static func tint(number: int, kind: String) -> Vector3:
+    if not sunny(number):
+        return Vector3.ONE
+    var edge: Vector3 = (MORNING if hour < 0.5 else EVENING)[kind]
+    return Vector3.ONE.lerp(edge, smoothstep(0.15, 1.0, absf(hour*2.0-1.0)))
+
+static func _dyed(colour: Color, by: Vector3) -> Color:
+    return Color(colour.r*by.x, colour.g*by.y, colour.b*by.z, colour.a)
+
+# Called on every tick of the game: moves the sun once it has a step to go.
+static func pass_time(game: Node3D, played: float, whole: float) -> void:
+    if not sunny(game.stage_number):
+        return
+    var now := clampf(played/maxf(whole, 1.0), 0.0, 1.0)
+    if absf(now-hour)*SWING*2.0 < TICK:
+        return
+    hour = now
+    if game.side_view:
+        game.get_node("Sun").rotation_degrees = side_turn(game.stage_number)
+    else:
+        characters(game, game.stage_number)
+    var still: Array = []
+    for item: Array in _lit:
+        var mat: ShaderMaterial = item[0].get_ref()
+        if mat != null:
+            still.append(item)
+            _shine(mat, item[1], item[2])
+    _lit = still
+
+static func _shine(mat: ShaderMaterial, number: int, air: Color) -> void:
+    var light := day(number)
+    var sun := aim(number)
+    var haze := tint(number, "air")
+    mat.set_shader_parameter("sunward", sun)
+    mat.set_shader_parameter("sunlit", light["sun"]*tint(number, "sun"))
+    mat.set_shader_parameter("gloom", light["shade"]*tint(number, "shade"))
+    mat.set_shader_parameter("air", _dyed(air, haze))
+    mat.set_shader_parameter("glow", _dyed(light["glow"], haze))
+    # The lit edge of a picture changes sides as the sun passes over the walk.
+    mat.set_shader_parameter("rim_step", Vector2(clampf(-0.03*sun.x, -0.008, 0.008), -0.011))
+
 static func day(number: int) -> Dictionary:
     return DAY[clampi(number, 1, 15)]
 
 static func aim(number: int) -> Vector3:
-    var turn: Vector2 = day(number)["aim"]
-    return Basis.from_euler(Vector3(deg_to_rad(turn.x), deg_to_rad(turn.y), 0)).z
+    var at := turn(number)
+    return Basis.from_euler(Vector3(deg_to_rad(at.x), deg_to_rad(at.y), 0)).z
 
 # Hands the light of a stage to a material of the painted 3D view.
 static func apply(mat: ShaderMaterial, number: int, air: Color) -> void:
     var light := day(number)
     mat.set_shader_parameter("drift", load(DRIFT))
-    mat.set_shader_parameter("air", air)
-    mat.set_shader_parameter("sunward", aim(number))
-    for pair in [["glow","glow"],["sunlit","sun"],["gloom","shade"],["haze","haze"],["low","low"],["dapple","dapple"],["ember","ember"],["relief","relief"],["wet","wet"]]:
-        mat.set_shader_parameter(pair[0], light[pair[1]])
+    for id: String in ["haze", "low", "dapple", "ember", "relief", "wet"]:
+        mat.set_shader_parameter(id, light[id])
+    _shine(mat, number, air)
+    if sunny(number):
+        _lit.append([weakref(mat), number, air])
 
 # Lights the characters: sun ahead of the walk, a soft fill behind the camera.
 static func characters(game: Node3D, number: int) -> void:
     var light := day(number)
-    var turn: Vector2 = light["aim"]
+    var at := turn(number)
     var env: Environment = game.get_node("WorldEnvironment").environment
     var sun: DirectionalLight3D = game.get_node("Sun")
-    var shade: Vector3 = light["shade"]
-    var warm: Vector3 = light["sun"]
+    var shade: Vector3 = light["shade"]*tint(number, "shade")
+    var warm: Vector3 = light["sun"]*tint(number, "sun")
     env.ambient_light_energy = light["hero"].y
     env.ambient_light_color = _tone(shade)
     sun.light_energy = light["hero"].x
     sun.light_color = _tone(warm)
-    sun.rotation_degrees = Vector3(turn.x, turn.y, 0)
+    sun.rotation_degrees = Vector3(at.x, at.y, 0)
     var fill := game.get_node_or_null("CharacterFill")
     if fill != null:
         fill.light_energy = light["hero"].z

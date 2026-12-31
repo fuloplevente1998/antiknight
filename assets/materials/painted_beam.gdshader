@@ -6,9 +6,11 @@ render_mode unshaded, shadows_disabled, cull_disabled, blend_add, depth_draw_nev
 
 uniform bool halo = false;
 uniform bool heat = false;
+uniform float lean = 0.0; // Metres to the side per metre of height, with the sun.
 varying float near;
 
 void vertex() {
+    VERTEX.x += lean * UV2.x;
     float far = length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
     // No sheet of light right in front of the eyes, and none far away.
     near = halo ? 1.0 : smoothstep(7.0, 16.0, far) * (1.0 - smoothstep(60.0, 95.0, far));

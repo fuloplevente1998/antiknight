@@ -16,7 +16,11 @@ varying float sunny;
 // UV2.x: height of a tall picture's corner; it leans back with the camera, so
 // that its sides stay upright on the screen. UV2.y: how far the wind moves it.
 void vertex() {
-    VERTEX += (INV_VIEW_MATRIX[1].xyz - vec3(0.0, 1.0, 0.0)) * UV2.x;
+    // The eyes of the 3D view see in perspective, the sun does not: in its
+    // shadow pass the pictures stand straight.
+    if (PROJECTION_MATRIX[3][3] < 0.5) {
+        VERTEX += (INV_VIEW_MATRIX[1].xyz - vec3(0.0, 1.0, 0.0)) * UV2.x;
+    }
     VERTEX.x += UV2.y * (sin(TIME * 1.7 + VERTEX.z * 0.9 + VERTEX.x) + 0.4 * sin(TIME * 4.3 + VERTEX.z * 2.3));
     place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
     sunny = sunshine_corner(place);
@@ -27,7 +31,7 @@ float hash_edge(float seed) {
 }
 
 void fragment() {
-    if (stands) {
+    if (stands && PROJECTION_MATRIX[3][3] < 0.5) {
         // Whatever stands between the camera and the hero thins out.
         float grain = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
         if (smoothstep(2.7, 3.1, -VERTEX.z) <= grain) {

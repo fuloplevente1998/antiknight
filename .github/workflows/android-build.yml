@@ -78,6 +78,7 @@ jobs:
           - name: game
             tests: |
               stage_smoke
+              daylight_smoke
               foes_smoke side=1
               foes_smoke side=0
               first_course_smoke

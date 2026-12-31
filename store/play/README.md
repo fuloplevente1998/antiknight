@@ -5,8 +5,8 @@
 | --- | --- |
 | `hu-HU/ikon_512.png` | Alkalmazásikon |
 | `hu-HU/kiemelt_grafika_1024x500.png` | Kiemelt grafika |
-| `hu-HU/telefon/1–8` | Telefonos képernyőképek (1920×1080) |
-| `hu-HU/` és `en-US/`: `cim.txt`, `rovid_leiras.txt`, `teljes_leiras.txt` | Áruházi adatlap, nyelvenként (a képek közösek) |
+| `hu-HU/telefon/1–8`, `en-US/telefon/1–8` | Telefonos képernyőképek (1920×1080), nyelvenként |
+| `hu-HU/` és `en-US/`: `cim.txt`, `rovid_leiras.txt`, `teljes_leiras.txt` | Áruházi adatlap, nyelvenként (az ikon és a kiemelt grafika közös) |
 | `kiadasi_megjegyzes.txt`, mindkét nyelven | A kiadás „Újdonságok” mezője |
 | `ADATVEDELEM.md` | Adatvédelmi szabályzat; link: https://fuloplevente1998.github.io/antiknight/adatkezeles.html (angolul: …/privacy.html) |
 | `KONZOL-VALASZOK.md` | Adatbiztonság, korhatár, célközönség |

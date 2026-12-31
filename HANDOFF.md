@@ -35,7 +35,7 @@
 ## Következő
 1. Levi próbája (0.1.9 Teszt): kapitányok nehézsége, képességek, napi kihívás,
    ÖNTESZT (5. pálya 2D 26 m: 203 ms akadás volt). Main csak szóra.
-2. Bolti képek újra (a HUD megváltozott).
+2. Bolti/web képek kész (hu+en); a weboldal main után frissül.
 3. 1. pálya első 100 m a mockup szintjén; táj a pályán kívül.
 4. Képhibák: 3. pálya köd a gödörben, 9. fényfolt, 10. ovális folt.
 
@@ -46,7 +46,7 @@
 - Mentés: `user://reverse_platformer_progress.cfg`, kompatibilis marad.
 
 ## Hiányzik
-- Mért telefonos FPS; pályánkénti ellenféltípusok; angol bolti képek.
+- Mért telefonos FPS; pályánkénti ellenféltípusok.
 
 ## Szabály
 Push/merge/Play csak Levi szavára. Jelentés: kész/folyamatban/hibás külön.

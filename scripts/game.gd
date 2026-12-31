@@ -1,6 +1,7 @@
 extends Node3D
 
 @export_range(1, 10) var stage_number := 1
+const STATUS_FONT := 34 # Of the short messages at the top.
 const MENU_SIZE := 72.0 # Across the round buttons of the corner.
 const StageTwo = preload("res://scripts/stage_two.gd")
 const StageGenerator = preload("res://scripts/stage_generator.gd")
@@ -305,7 +306,7 @@ func _style_interface() -> void:
     boon_bar = preload("res://scripts/boon_bar.gd").make(player)
     $UI.add_child(boon_bar)
 
-    UiKit.style_label(status_label, 34, Color("#ffe3a6"))
+    UiKit.style_label(status_label, STATUS_FONT, Color("#ffe3a6"))
     status_label.add_theme_color_override("font_outline_color", Color("#2a1208"))
     status_label.add_theme_constant_override("outline_size", 10)
     status_label.z_index = 101
@@ -443,7 +444,7 @@ func _layout_mobile_interface(safe_override: Rect2 = Rect2()) -> void:
         item[0].get_node("Caption").size = Vector2(diameter,24)
     var joystick: Control = $UI/Controls/Joystick
     joystick.position = Vector2(safe.position.x+28,safe.end.y-220)
-    status_label.position.x = safe.get_center().x-status_label.size.x*0.5
+    _place_status(safe)
     if captain_bar:
         captain_bar.lay_out(safe)
     if score:
@@ -545,11 +546,28 @@ func _on_player_damage(amount: int, blocked: bool) -> void:
         tween.tween_property(vignette, "color:a", 0.0, 0.3)
     _pulse_status(tr("A PAJZS KIVÉDTE") if amount == 0 else tr("VÉDVE -%d") % amount if blocked else tr("TALÁLAT -%d") % amount)
 
+# The message stands in the middle, or as near to it as the bars and buttons
+# beside it allow; one too long for that room is written smaller.
+func _place_status(safe := mobile_safe_rect()) -> void:
+    var left := safe.position.x+20.0
+    var right := safe.end.x-20.0
+    if not ended and not UiKit.is_upright(safe.size):
+        left = $UI/HealthPanel.position.x+$UI/HealthPanel.size.x+16.0
+        right = controls.get_node("ViewMenu").position.x-16.0
+    var font := status_label.get_theme_font("font")
+    var wide := font.get_string_size(status_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, STATUS_FONT).x+10.0
+    var fit := minf(1.0, (right-left)/wide)
+    status_label.add_theme_font_size_override("font_size", floori(STATUS_FONT*fit))
+    wide = minf(wide, right-left)
+    status_label.size.x = wide
+    status_label.position.x = clampf(safe.get_center().x-wide*0.5, left, right-wide)
+
 func _pulse_status(text_value: String, hold := 0.45) -> void:
     if ended:
         return
     status_label.text = text_value
     status_label.modulate.a = 1.0
+    _place_status()
     if status_tween:
         status_tween.kill()
     status_tween = create_tween()

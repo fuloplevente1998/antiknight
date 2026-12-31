@@ -11,6 +11,8 @@ const ACCENTS := "áéíóöőúüűÁÉÍÓÖŐÚÜŰ"
 var english := {} # key -> English text
 var failed := false
 
+const LONG_MESSAGES := ["VALAMI REJTŐZIK ITT — VÁLTS NÉZETET!", "ÚJ KÖPENY A KÖVETKEZŐ PÁLYÁTÓL!", "TITKOS KAMRA: ÁLLJ AZ AJTÓBA!", "ELŐBB GYŐZD LE A KAPITÁNYT!", "ÜSD MEG A KART: LEZUHAN A CSILLÁR"]
+
 func _initialize() -> void:
     call_deferred("_verify")
 
@@ -128,6 +130,17 @@ func _screens(tag: String) -> void:
             stage._pulse_status(message, 5.0)
             await _frames()
             _read(stage.get_node("UI"), "HUD %d" % number + tag)
+        # The longest messages stay between the bars and the buttons.
+        for language in ["hu", "en"]:
+            TranslationServer.set_locale(language)
+            for key in LONG_MESSAGES:
+                stage._pulse_status(tr(key), 5.0)
+                await _frames()
+                var ink := _ink(stage.status_label)
+                _check(stage.get_viewport().get_visible_rect().encloses(ink), "\"%s\" runs off the screen" % tr(key) + tag)
+                for button in ["ViewMenu", "PauseMenu"]:
+                    _check(not ink.intersects(_box(stage.controls.get_node(button))), "\"%s\" lies on %s" % [tr(key), button] + tag)
+                _check(stage.status_label.get_theme_font_size("font_size") >= 28, "\"%s\" is too small" % tr(key) + tag)
         stage._open_stage_panel()
         await _frames()
         _read(stage.stage_panel, "pause %d" % number + tag)

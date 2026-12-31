@@ -27,6 +27,8 @@ Csak célzott olvasáshoz. Sorok = fájlméret a mainen.
 - `scripts/save_slots.gd` — kézi mentőhelyek (1–3, `antiknight_save_<n>.cfg`): `info`, `keep`, `restore`; időbélyeg: `progress.gd` `write` (`saved_at`). Lap: `scripts/save_page.gd`, gomb: `title.gd` `save_button`. Teszt: `tests/saves_smoke.gd`.
 - `scripts/daily.gd` — napi kihívás: dátumból pálya és mag (`start`, `stop`, `active`); mentés `progress.gd` `record_daily`; lap `scripts/daily_page.gd`, érem `scripts/daily_medal.gd`. Teszt: `tests/daily_smoke.gd`.
 - `scripts/score.gd` — pontszám és ütéssor a HUD-on (`hit`, `gain`, `hurt`, `finish`); legjobb: `progress.gd` `record_score`. Teszt: `tests/score_smoke.gd`.
+- `scripts/missions.gd` — pályánként 3 küldetés (`TABLE`, `text`, `met`), a célnál `progress.gd` `record_missions`; csapdasebzés: `player.take_trap_damage`. Teszt: `tests/missions_smoke.gd`.
+- `scripts/upgrades.gd` — KOVÁCSMŰHELY lap a főmenüből és `apply(player)` (napiban nem); pont/ár/vásárlás a `progress.gd`-ben (`points`, `buy`, `refund`). Teszt: `tests/upgrades_smoke.gd`.
 - `scripts/pause_panel.gd` — szünetlap (folytatás, újra, pályák, főmenü); a két kis HUD-gomb: `game.gd` `_menu_button`. Rejtett szakadék elleni teszt: `tests/gap_sight_smoke.gd`.
 - Nyelv (hu/en): `assets/text/words.csv` (`keys,hu,en`; a kulcs a magyar szöveg), kódban `tr()` / statikusban `TranslationServer.translate`; választás: `title.gd` gomb, mentés `progress.gd` `language`. CSV-módosítás után import, a `.translation` fájlok is commitolandók. Teszt: `tests/language_smoke.gd`.
 - `scripts/stage_generator.gd` (245) — a pályaépítő. `STAGES` konstans: 10 authored recept

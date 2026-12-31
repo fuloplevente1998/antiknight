@@ -29,6 +29,12 @@ const LILIES := 5 # On a stage, on hard; the easier levels have the first 3 or 4
 const SECRETS := 3 # On hard; the easier levels have the first two.
 const CAPE_AT := [10, 20] # Lilies for the black cape and for the one hemmed in gold.
 
+# The smithy (upgrades.gd): sword, armour, shield, flask. A lily brings one
+# point and a mission two; what is spent follows from the steps owned.
+const UPGRADE_KINDS := 4
+const UPGRADE_COSTS := [4, 8, 12] # Of the first, second and third step.
+const MISSION_POINTS := 2
+
 # Set while the self test plays: these keys replace the saved ones and nothing
 # is written, so a test round never touches the player's own progress.
 static var visit := {}
@@ -111,6 +117,60 @@ static func keepsakes(number: int, level: int) -> Dictionary:
         "lilies": _ones(state["lilies"][number - 1] & ((1 << there) - 1)), "lily_total": there, "page": number in state["pages"],
         "secrets": _ones(state["secrets"][number - 1] & ((1 << hidden) - 1)), "secret_total": hidden,
     }
+
+# The tasks done on a stage, as a bit mask (missions.gd).
+static func missions(number: int) -> int:
+    return read()["missions"][number - 1]
+
+# Adds what a finished run met and returns the bits that are new.
+static func record_missions(number: int, mask: int) -> int:
+    var file := _open()
+    var state := parse(file)
+    var fresh: int = mask & 7 & ~state["missions"][number - 1]
+    if fresh != 0:
+        state["missions"][number - 1] |= fresh
+        file.set_value(SECTION, "missions", state["missions"])
+        if not _store(file):
+            push_error("Unable to save the missions")
+    return fresh
+
+static func upgrades() -> Array:
+    return read()["upgrades"]
+
+static func spent(levels: Array) -> int:
+    var total := 0
+    for level: int in levels:
+        for step in range(level):
+            total += UPGRADE_COSTS[step]
+    return total
+
+static func earned(state: Dictionary) -> int:
+    var total := 0
+    for index in range(STAGES):
+        total += _ones(state["lilies"][index]) + MISSION_POINTS * _ones(state["missions"][index])
+    return total
+
+# Points still to spend.
+static func points() -> int:
+    var state := read()
+    return earned(state) - spent(state["upgrades"])
+
+static func buy(index: int) -> bool:
+    var file := _open()
+    var state := parse(file)
+    var levels: Array = state["upgrades"]
+    var level: int = levels[index]
+    if level >= UPGRADE_COSTS.size() or earned(state) - spent(levels) < UPGRADE_COSTS[level]:
+        return false
+    levels[index] = level + 1
+    file.set_value(SECTION, "upgrades", levels)
+    return _store(file)
+
+# Every point back, free of charge.
+static func refund() -> bool:
+    var file := _open()
+    file.set_value(SECTION, "upgrades", [0, 0, 0, 0])
+    return _store(file)
 
 static func _ones(mask: int) -> int:
     var count := 0
@@ -359,7 +419,22 @@ static func parse(file: ConfigFile) -> Dictionary:
         if learnt is Array and ability in learnt:
             state["abilities"].append(ability)
     _learn(state)
+    _parse_smithy(file, state)
     return state
+
+# Missions and upgrades; steps that cost more than was ever earned count as none.
+static func _parse_smithy(file: ConfigFile, state: Dictionary) -> void:
+    var done = file.get_value(SECTION, "missions", [])
+    var bought = file.get_value(SECTION, "upgrades", [])
+    state["missions"] = []
+    for index in range(STAGES):
+        var mask = _item(done, index)
+        state["missions"].append(mask & 7 if mask is int else 0)
+    var levels := []
+    for index in range(UPGRADE_KINDS):
+        var level = _item(bought, index)
+        levels.append(level if level is int and level >= 0 and level <= UPGRADE_COSTS.size() else 0)
+    state["upgrades"] = levels if spent(levels) <= earned(state) else [0, 0, 0, 0]
 
 static func _parse_daily(file: ConfigFile, state: Dictionary) -> void:
     state["daily_last_date"] = Daily.valid(_count(file.get_value(SECTION, "daily_last_date", 0)))

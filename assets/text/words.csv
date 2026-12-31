@@ -205,3 +205,37 @@ BIZTOS?,BIZTOS?,ARE YOU SURE?
 MENTVE,MENTVE,SAVED
 NEM SIKERÜLT,NEM SIKERÜLT,FAILED
 A mentések ezen a telefonon maradnak. A játék törlése ezeket is törli.,A mentések ezen a telefonon maradnak. A játék törlése ezeket is törli.,Saves stay on this phone. Removing the game removes them too.
+Ne ess szakadékba vagy vízbe,Ne ess szakadékba vagy vízbe,Never fall into a pit or the water
+Győzd le az összes őrt,Győzd le az összes őrt,Beat every guard
+Érj célba sebzés nélkül,Érj célba sebzés nélkül,Reach the goal unhurt
+Találj meg egy titkot,Találj meg egy titkot,Find a secret
+Találj meg %d titkot egy futásban,Találj meg %d titkot egy futásban,Find %d secrets in one run
+Járd be a felső út felét,Járd be a felső út felét,Walk half of the upper way
+Érintsd meg mind a liliomot egy futásban,Érintsd meg mind a liliomot egy futásban,Touch every lily in one run
+Csapd meg a kapitányt a tér csapdájával,Csapd meg a kapitányt a tér csapdájával,Catch the captain in the arena's trap
+Érj el %d találatos ütéssort,Érj el %d találatos ütéssort,Land %d hits in a row
+Győzd le a kapitányokat %d mp alatt,Győzd le a kapitányokat %d mp alatt,Beat the captains within %d s
+Győzd le a kapitányt %d mp alatt,Győzd le a kapitányt %d mp alatt,Beat the captain within %d s
+Ne sebezzen meg csapda,Ne sebezzen meg csapda,Let no trap wound you
+Érj célba az időcélon belül,Érj célba az időcélon belül,Reach the goal within par time
+KÜLDETÉSEK,KÜLDETÉSEK,MISSIONS
+ÚJ KÜLDETÉS  +%d PONT,ÚJ KÜLDETÉS  +%d PONT,NEW MISSION  +%d POINTS
+KOVÁCSMŰHELY,KOVÁCSMŰHELY,SMITHY
+KARD,KARD,SWORD
+PÁNCÉL,PÁNCÉL,ARMOUR
+PAJZS,PAJZS,SHIELD
+ITAL,ITAL,FLASK
++8% sebzés fokozatonként,+8% sebzés fokozatonként,+8% damage per step
++8% életerő fokozatonként,+8% életerő fokozatonként,+8% health per step
+védéskor kevesebb sebzés jut át,védéskor kevesebb sebzés jut át,less damage gets through a block
++15% gyógyítás fokozatonként,+15% gyógyítás fokozatonként,+15% healing per step
+ÁTJUT: %d%%,ÁTJUT: %d%%,GETS THROUGH: %d%%
+MOST: +%d%%,MOST: +%d%%,NOW: +%d%%
+"Arany liliom: 1 pont · teljesített küldetés: 2 pont
+A napi kihívásban a fejlesztések nem számítanak.","Arany liliom: 1 pont · teljesített küldetés: 2 pont
+A napi kihívásban a fejlesztések nem számítanak.","Golden lily: 1 point · mission done: 2 points
+Upgrades do not count in the daily challenge."
+ÚJRAOSZTÁS,ÚJRAOSZTÁS,REFUND
+KOVÁCSPONT: %d,KOVÁCSPONT: %d,SMITHY POINTS: %d
+KÉSZ,KÉSZ,DONE
+MEGVESZEM: %d PONT,MEGVESZEM: %d PONT,BUY: %d POINTS

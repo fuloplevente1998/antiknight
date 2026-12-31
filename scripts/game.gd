@@ -17,6 +17,8 @@ const FrameMeter = preload("res://scripts/frame_meter.gd")
 const StageResult = preload("res://scripts/stage_result.gd")
 const Daily = preload("res://scripts/daily.gd")
 const Score = preload("res://scripts/score.gd")
+const Missions = preload("res://scripts/missions.gd")
+const Upgrades = preload("res://scripts/upgrades.gd")
 const END_BUTTON := Vector2(330, 76)
 
 # #9 long-stage switch: when true, stages 2-10 are built by the segment
@@ -45,6 +47,7 @@ var objective_label: Label
 var kill_label: Label
 var boon_bar: Control
 var score: Control
+var missions: Node # Watches this run's tasks; none on the daily course.
 var title_plate: PanelContainer
 var vignette: ColorRect
 var end_panel: ColorRect
@@ -191,13 +194,14 @@ func _physics_process(delta: float) -> void:
         player.global_position = checkpoint_position
         player.reset_physics_interpolation()
         player.velocity = Vector3.ZERO
+        _note_fall()
         player.take_damage(_hazard_damage(25))
         if not ended:
             _pulse_status(tr("VISSZA AZ ELLENŐRZŐPONTRA -25"))
 
 func _on_trap_entered(body: Node3D) -> void:
     if body == player and not ended:
-        player.take_damage(_hazard_damage(20))
+        player.take_trap_damage(_hazard_damage(20))
 
 func _recover_water() -> void:
     if ended:
@@ -205,10 +209,15 @@ func _recover_water() -> void:
     player.global_position = checkpoint_position
     player.reset_physics_interpolation()
     player.velocity = Vector3.ZERO
+    _note_fall()
     player.take_damage(_hazard_damage(25))
     if not ended:
         var lava := on_side_course() and StageGenerator.SideWorldStage.is_lava(stage_number)
         _pulse_status(tr("LÁVA — VISSZA A ZÁSZLÓHOZ") if lava else tr("VÍZ — VISSZA A ZÁSZLÓHOZ"))
+
+func _note_fall() -> void:
+    if missions:
+        missions.fell = true
 
 func _on_checkpoint_entered(body: Node3D, spawn: Vector3 = Vector3(0, 1.1, 16.0)) -> void:
     if body == player and not ended and spawn.z > checkpoint_position.z:
@@ -241,6 +250,9 @@ func _connect_gameplay() -> void:
             enemy.defeated.connect(_on_enemy_defeated)
     captain_bar = CaptainBar.add(self)
     score = Score.add(self)
+    if not Daily.active:
+        missions = Missions.add(self)
+        pause_panel.show_missions(stage_number)
     _layout_mobile_interface()
     _update_kills()
 
@@ -521,7 +533,7 @@ func _on_player_attack() -> void:
 
 func _on_boon_gained(kind: String) -> void:
     _pulse_status({
-        "heal": tr("GYÓGYITAL +%d") % player.BOONS["heal"],
+        "heal": tr("GYÓGYITAL +%d") % player.heal_amount,
         "shield": tr("VÉDŐPAJZS: %d ÜTÉS") % player.BOONS["shield"],
         "power": tr("LÁNGPENGE: DUPLA SEBZÉS"),
         "haste": tr("SZÁRNYAS CSIZMA: GYORSABB JÁRÁS"),
@@ -595,6 +607,7 @@ func _on_goal_body_entered(body: Node) -> void:
         return
     var run := Progress.record_run(stage_number, difficulty_index, run_time, enemies_defeated, enemies_total, float(player.hp) / player.max_hp)
     var message := tr("%d. PÁLYA TELJESÍTVE") % stage_number
+    var fresh := Progress.record_missions(stage_number, missions.met())
     if stage_number < 10:
         _unlock_stage(stage_number + 1)
         _finish_game(message)
@@ -605,6 +618,7 @@ func _on_goal_body_entered(body: Node) -> void:
         _finish_game(message)
     run.merge(Progress.keepsakes(stage_number, difficulty_index))
     run["new_cape"] = new_cape
+    run["missions"] = range(3).filter(func(index: int) -> bool: return fresh & (1 << index) != 0).map(func(index: int) -> String: return Missions.text(stage_number, index))
     run.merge(Progress.record_score(stage_number, difficulty_index, _final_score(run["lilies"])))
     _show_result(message, run)
 
@@ -646,6 +660,8 @@ func _apply_difficulty() -> void:
         enemy.hp = enemy.max_hp
         enemy.damage = maxi(1, roundi(enemy.damage * enemy_damage[difficulty_index]))
         enemy.move_speed *= [0.85, 1.0, 1.12][difficulty_index]
+    if not Daily.active: # The daily course is the same for everyone.
+        Upgrades.apply(player)
 
 func _hazard_damage(amount: int) -> int:
     return maxi(1, roundi(amount * [0.75, 1.0, 1.3][difficulty_index]))

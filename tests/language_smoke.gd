@@ -122,6 +122,10 @@ func _screens(tag: String) -> void:
         menu.stage_panel.visible = true
         await _frames()
         _read(menu.stage_panel, "stage select %d" % level + tag)
+        menu.stage_panel.visible = false
+        menu.smithy_button.pressed.emit()
+        await _frames()
+        _read(menu.smithy, "smithy %d" % level + tag)
         await _close(menu)
     _save({"unlocked_stage": 10, "difficulty": 1, "language": "en"})
     for number in [2, 7, 9]:
@@ -145,6 +149,9 @@ func _screens(tag: String) -> void:
         await _frames()
         _read(stage.stage_panel, "pause %d" % number + tag)
         stage._close_stage_panel()
+        stage._open_pause()
+        await _frames()
+        _read(stage.pause_panel, "missions %d" % number + tag)
         await _close(stage)
     for number in [2, 10, 9]:
         var stage = await _open("stage%d" % number)

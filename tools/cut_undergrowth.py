@@ -4,11 +4,12 @@
 Every world gets one strip of four clumps (bush, flowers, rubble, snow ...):
 a piece of its painted scenery inside a ragged dome, standing on a flat foot.
 
-  python3 tools/cut_undergrowth.py  ->  side_stageNN/undergrowth.webp
+  python3 tools/cut_undergrowth.py [stage ...]  ->  side_stageNN/undergrowth.webp
 """
 from math import pi, sin
 from pathlib import Path
 import random
+import sys
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -27,6 +28,11 @@ PIECES = {
     8: [("near_d", .1, .28, .42, .56, 1.6, 1), ("near_d", .55, .28, .9, .56, 1.6, 1), ("near_b", .1, .1, .32, .5, 1.3, 1), ("near_a", .4, .42, .8, .62, 1.9, 1)],
     9: [("near_a", .14, .5, .44, .68, 1.5, 1), ("near_a", .56, .5, .88, .7, 1.5, 1), ("near_c", .1, .03, .38, .38, 1.15, 1), ("near_d", .3, .5, .66, .8, 1.5, 1)],
     10: [("near_b", .04, .68, .3, .94, 1.05, 1), ("near_b", .56, .68, .8, .94, 1.05, 1), ("near_b", .24, .7, .44, .94, 1.05, 1), ("near_a", .3, .2, .58, .62, 1.05, 0)],
+    11: [("near_a", .2, .52, .46, .82, 1.5, 0), ("near_a", .1, .3, .36, .84, 1.5, 0), ("near_a", .68, .4, .94, .84, 1.5, 0), ("near_d", .4, .58, .72, .95, 1.7, 0)],
+    12: [("near_a", .5, .5, .78, .97, 1.2, 1), ("near_c", .14, .04, .46, .5, 1.1, 1), ("near_c", .5, .02, .82, .46, 1.1, 1), ("near_a", .04, .62, .32, .97, 1.2, 1)],
+    13: [("near_b", .1, .1, .42, .95, 1.3, 0), ("near_b", .5, .05, .82, .9, 1.2, 0), ("near_d", .6, .25, .96, .62, 1.3, 0), ("near_c", .02, .06, .3, .34, 1.2, 0)],
+    14: [("near_c", .2, .1, .52, .85, 1.6, 1), ("near_c", .5, .15, .84, .9, 1.6, 1), ("near_d", .04, .28, .36, .72, 1.5, 1), ("near_d", .55, .5, .92, .92, 1.6, 1)],
+    15: [("near_a", .04, .04, .34, .4, 1.05, 1), ("near_a", .62, .04, .94, .4, 1.05, 1), ("near_c", .08, .42, .42, .72, 1.05, 1), ("near_d", .0, .35, .26, .92, 1.05, 1)],
 }
 
 
@@ -74,7 +80,8 @@ def piece(number, item, rng):
 
 
 def main():
-    for number, items in PIECES.items():
+    for number in [int(value) for value in sys.argv[1:]] or PIECES:
+        items = PIECES[number]
         rng = random.Random(number * 7)
         strip = Image.new("RGBA", (CELL[0] * 4, CELL[1]))
         for i, item in enumerate(items):

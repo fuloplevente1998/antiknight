@@ -8,6 +8,8 @@ const GOAL := 60.0
 const ENOUGH := 0.92 # Share of the goal that counts as smooth.
 const WINDOW := 1.5 # Seconds of one measurement.
 const SETTLE := 3.0 # A fresh stage or view still loads and compiles.
+const HITCH := 0.05 # A single frame this long is loading or compiling,
+const HITCHES := 4 # and up to so many in one measurement are left out of it.
 const GAIN := 3.0 # Fewer frames gained over the whole way: the picture is not at fault.
 # Share of the lines, smoothed edges, glow, soft shadows.
 const STEPS := {
@@ -15,11 +17,13 @@ const STEPS := {
     true: [[1.0,false,false,true], [0.86,false,false,true], [0.74,false,false,false], [0.62,false,false,false]],
 }
 static var steps := {} # View (true: from the side) -> step; outlives the stage.
+static var _soft := true # As the project starts: soft_shadow_filter_quality.mobile.
 var side := false
 var watching := OS.get_name() == "Android"
 var _frames := 0
 var _time := -SETTLE
 var _slow := 0
+var _hitches := 0
 var _first := 0.0 # Frames a second before the first step down.
 var _given_up := {}
 
@@ -69,12 +73,17 @@ func apply() -> void:
     # Near and far share the 40 m of shadow; the flat side view needs one part.
     sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if side else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
     sun.directional_shadow_split_1 = 0.3
-    RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW if step[3] else RenderingServer.SHADOW_QUALITY_HARD)
+    # Even the same value again makes the engine build every drawing program
+    # anew, a stall of its own on a phone: only a real change may ask for it.
+    if _soft != step[3]:
+        _soft = step[3]
+        RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW if _soft else RenderingServer.SHADOW_QUALITY_HARD)
 
 func _start_over() -> void:
     _frames = 0
     _time = -SETTLE
     _slow = 0
+    _hitches = 0
     _first = 0.0
 
 func _process(delta: float) -> void:
@@ -87,10 +96,15 @@ func _process(delta: float) -> void:
     _time += delta
     if _time < 0.0:
         return
+    if delta > HITCH and _hitches < HITCHES:
+        _hitches += 1
+        _time = maxf(0.0, _time - delta)
+        return
     _frames += 1
     if _time >= WINDOW:
         judge(_frames / _time)
         _frames = 0
+        _hitches = 0
         _time = 0.0
 
 # Takes one measurement, in frames a second.
@@ -125,10 +139,10 @@ func _restore() -> void:
         return
     # One step better than last time: the phone may only have been hot.
     for view: bool in steps:
-        steps[view] = clampi(int(file.get_value("steps", "side" if view else "behind", 0)) - 1, 0, STEPS[view].size() - 1)
+        steps[view] = clampi(int(file.get_value("smooth", "side" if view else "behind", 0)) - 1, 0, STEPS[view].size() - 1)
 
 func _store() -> void:
     var file := ConfigFile.new()
     for view: bool in steps:
-        file.set_value("steps", "side" if view else "behind", steps[view])
+        file.set_value("smooth", "side" if view else "behind", steps[view])
     file.save(PATH)

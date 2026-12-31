@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/allvany.webp-a40b89c5f81f5fee57495282ec4e701d
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.84
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

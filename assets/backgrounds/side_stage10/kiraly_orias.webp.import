@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/kiraly_orias.webp-0081c506d0dd7466624e5f0574f
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.84
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

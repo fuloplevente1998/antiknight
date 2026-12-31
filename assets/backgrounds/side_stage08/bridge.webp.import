@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/bridge.webp-0e8869684861338ce6f2a89467a34d5e.
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.9
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

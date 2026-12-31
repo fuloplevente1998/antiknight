@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/scene.webp-7ad7275bcfe50c77ea6e7b615da2b45a.c
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.84
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

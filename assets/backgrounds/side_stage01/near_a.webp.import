@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/near_a.webp-93eabd4b8754e02796c8e4e8784e2066.
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.9
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

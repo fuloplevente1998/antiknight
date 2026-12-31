@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/rozsaiv_vizeses.webp-a1a44f19e58a00f99b0e05bc
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.84
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

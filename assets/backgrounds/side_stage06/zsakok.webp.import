@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/zsakok.webp-37735e0db50d4f9bf4e20a94bd66198f.
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.84
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

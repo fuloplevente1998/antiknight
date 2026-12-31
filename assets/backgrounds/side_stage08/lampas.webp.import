@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/lampas.webp-82b83177b8984d2b1367aa6923b3b42e.
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.84
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

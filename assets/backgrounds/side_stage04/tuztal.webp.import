@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/tuztal.webp-5e3efdc4a117279837bfe3960fff7e24.
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.84
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

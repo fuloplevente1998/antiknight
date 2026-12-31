@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/fuggo_ketrec.webp-4a13fd58bf24f8f96a4f9a34c32
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.84
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -10,6 +10,7 @@ const Sound = preload("res://scripts/sound.gd")
 const SavePage = preload("res://scripts/save_page.gd")
 const FrameMeter = preload("res://scripts/frame_meter.gd")
 const SelfTest = preload("res://scripts/self_test.gd")
+const StageDoor = preload("res://scripts/stage_door.gd")
 
 const KNIGHT := 0.27 # Where he stands in the picture, as a share of its width.
 
@@ -39,7 +40,11 @@ var language_button: Button
 var sound_button: Button
 var _self_test: Button # Only in the test app.
 
+var _ahead: StageDoor.Fetch
+var _shown := 0.0
+
 const CORNER := Vector2(176, 52)
+const AHEAD := 0.8 # Seconds the menu has for itself first.
 
 func _ready() -> void:
     Daily.stop()
@@ -393,5 +398,21 @@ func _open_stage(number: int) -> void:
     _enter(number)
 
 func _enter(number: int) -> void:
-    var path := "res://scenes/main.tscn" if number == 1 else "res://scenes/stage%d.tscn" % number
-    get_tree().call_deferred("change_scene_to_file", path)
+    StageDoor.enter(get_tree(), StageDoor.path_of(number), _ahead)
+    if _ahead and _ahead.path == StageDoor.path_of(number):
+        _ahead = null # The door has it now.
+
+# The stage of the big button is read while the menu is only looked at.
+func _process(delta: float) -> void:
+    _shown += minf(delta, 0.05)
+    if _shown < AHEAD or StageDoor.closed(get_tree()):
+        return
+    if _ahead == null:
+        _ahead = StageDoor.Fetch.new(StageDoor.path_of(unlocked_stage))
+    _ahead.step(1)
+    if _ahead.finished():
+        set_process(false)
+
+func _exit_tree() -> void:
+    if _ahead:
+        _ahead.stop()

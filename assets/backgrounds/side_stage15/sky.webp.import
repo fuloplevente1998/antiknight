@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/sky.webp-896d1cf0683f9b92d5540b5ce3ae2320.cte
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.84
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -8,6 +8,7 @@ const Endless = preload("res://scripts/endless.gd")
 const SideWorldStage = preload("res://scripts/side_world_stage.gd")
 const Course = preload("res://scripts/side_world_course.gd")
 const CaptainFall = preload("res://tests/captain_fall.gd")
+const StageDoor = preload("res://scripts/stage_door.gd")
 const PATH := "user://reverse_platformer_progress.cfg"
 
 func _initialize() -> void:
@@ -64,6 +65,8 @@ func _road() -> bool:
     return _check(Endless.stage_of(0) == 1 and Endless.stage_of(1) == 2 and Endless.stage_of(14) == 15 and Endless.stage_of(15) == 2 and Endless.health_factor(5) > Endless.health_factor(1) and Endless.health_factor(99) <= 2.2, "Order or factors")
 
 func _settle() -> Node:
+    await process_frame
+    while StageDoor.closed(self): await process_frame
     for i in range(6): await process_frame
     await physics_frame
     await physics_frame

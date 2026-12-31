@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/fenyo_1.webp-5ea4f39647f0e8bbfbb80fb2d2089bd5
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.84
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -110,6 +110,7 @@ jobs:
               language_smoke
               sound_smoke
               picture_smoke
+              stage_door_smoke
           - name: moving parts
             tests: |
               secrets_smoke 1 2 3

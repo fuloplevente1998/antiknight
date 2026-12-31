@@ -55,6 +55,20 @@ func _run() -> void:
     Quality.steps = {false: 0, true: 0}
     quality._restore()
     _check(Quality.steps == {false: 2, true: 0}, "A new start tries one step better: %s" % Quality.steps)
+    # A few long stalls among smooth frames say nothing about the drawing.
+    Quality.steps = {false: 0, true: 0}
+    quality._start_over()
+    quality.watching = true
+    for i in range(Quality.HITCHES * 60):
+        quality._process(0.2 if i % 60 == 30 else 1.0 / 60.0)
+    _check(Quality.steps[true] == 0, "Stalls must not cost quality")
+    quality._start_over()
+    quality._given_up.clear()
+    for i in range(600):
+        quality._process(0.06)
+        if Quality.steps[true] > 0: break
+    _check(Quality.steps[true] > 0, "A phone that is slow all the time must still step down")
+    quality.watching = false
     var meter := FrameMeter.new()
     meter.quality = quality
     stage.add_child(meter)

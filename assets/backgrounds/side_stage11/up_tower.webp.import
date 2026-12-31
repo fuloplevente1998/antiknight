@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/up_tower.webp-a5eb80b04b1189501df16fbcdef9928
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.9
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

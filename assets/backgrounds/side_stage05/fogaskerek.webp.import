@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/fogaskerek.webp-9e5f5074117964504f6519d8cff2e
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.84
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

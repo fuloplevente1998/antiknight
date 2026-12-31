@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/labirintus.webp-55217a21d8eae3fee86ee55f8441f
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.84
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

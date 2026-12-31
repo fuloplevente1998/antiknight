@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/orhely.webp-e19d8db3b8dbe0eb3c731b195a8a65da.
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.84
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -8,7 +8,10 @@
 
 ## Kiadás
 - main: **0.2 (kód 42)**, Levi engedte; a Play Console-ba Levi tölti fel.
-- Munkaág: **0.2.1 (kód 43)**: a képkocka-időzítő (Swappy) automata módja 30-ra zárt; most fix 60 a cél. Telefonon még igazolandó, main csak Levi szavára.
+- Munkaág: **0.2.2 (kód 44)**, ezt teszi Levi a Console-ba. 0.2.1 óta 60 FPS
+  (Levi mérte). Új: betöltési takaró (`stage_door.gd`), előre fordított
+  shaderek (`tools/collect_looks.gd` → `looks.tscn`; új anyag után újra futtatni),
+  veszteséges képek 0.8-on. Main csak Levi szavára.
 - Weboldal ÉLES: https://fuloplevente1998.github.io/antiknight/ (`web/`,
   `pages.yml`). Play-megjelenéskor a gomb linkre cserélendő (`web/index.html`).
 - Play-csomag: `store/play/`. Aláíró titkok a GitHubon, a `.jks` Levinél.

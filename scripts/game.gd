@@ -14,6 +14,7 @@ const CaptainBar = preload("res://scripts/captain_bar.gd")
 const Progress = preload("res://scripts/progress.gd")
 const Journal = preload("res://scripts/journal.gd")
 const PictureQuality = preload("res://scripts/picture_quality.gd")
+const StageDoor = preload("res://scripts/stage_door.gd")
 const WarmUp = preload("res://scripts/warm_up.gd")
 const FrameMeter = preload("res://scripts/frame_meter.gd")
 const StageResult = preload("res://scripts/stage_result.gd")
@@ -660,7 +661,7 @@ func _next_section() -> void:
     ended = true
     player.set_physics_process(false)
     Endless.cross(self)
-    get_tree().call_deferred("change_scene_to_file", _stage_path(Endless.stage()))
+    StageDoor.enter(get_tree(), _stage_path(Endless.stage()))
 
 func _end_endless() -> void:
     var run := Endless.finish(self)
@@ -674,7 +675,7 @@ func _end_endless() -> void:
 func _new_endless() -> void:
     get_tree().paused = false
     Endless.start()
-    get_tree().call_deferred("change_scene_to_file", _stage_path(Endless.stage()))
+    StageDoor.enter(get_tree(), _stage_path(Endless.stage()))
 
 # The daily course opens nothing: a badge, a time and the day after.
 func _finish_daily() -> void:
@@ -688,7 +689,7 @@ func _final_score(lilies: int) -> int:
     return score.finish(run_time, Progress.par_time(stage_number, difficulty_index), float(player.hp) / player.max_hp, lilies)
 
 func _stage_path(number: int) -> String:
-    return "res://scenes/main.tscn" if number == 1 else "res://scenes/stage%d.tscn" % number
+    return StageDoor.path_of(number)
 
 func _unlocked_stage() -> int:
     return Progress.unlocked_stage()
@@ -777,7 +778,7 @@ func _begin_again() -> void:
         return
     get_tree().paused = false
     StageGenerator.keep_course(true)
-    get_tree().call_deferred("reload_current_scene")
+    StageDoor.enter(get_tree(), _stage_path(stage_number))
 
 func _cycle_difficulty() -> void:
     var open := Progress.open_level()
@@ -797,7 +798,7 @@ func _cycle_difficulty() -> void:
     get_tree().paused = false
     # Restart so player and guard statistics use the same chosen difficulty.
     if Daily.active:
-        get_tree().call_deferred("reload_current_scene")
+        StageDoor.enter(get_tree(), _stage_path(stage_number))
         return
     if Endless.active:
         _new_endless()
@@ -805,9 +806,9 @@ func _cycle_difficulty() -> void:
     # A stage this difficulty has not reached yet falls back to its last open one.
     var far := Progress.unlocked_stage()
     if stage_number > far:
-        get_tree().call_deferred("change_scene_to_file", _stage_path(far))
+        StageDoor.enter(get_tree(), _stage_path(far))
     else:
-        get_tree().call_deferred("reload_current_scene")
+        StageDoor.enter(get_tree(), _stage_path(stage_number))
 
 func _end_peek() -> void:
     _peek = false
@@ -818,17 +819,17 @@ func _select_stage(number: int) -> void:
     if _is_stage_unlocked(number):
         Daily.stop()
         Endless.stop()
-        get_tree().call_deferred("change_scene_to_file", _stage_path(number))
+        StageDoor.enter(get_tree(), _stage_path(number))
 
 func _open_next_stage() -> void:
     if stage_number < Progress.STAGES:
         Daily.stop()
-        get_tree().call_deferred("change_scene_to_file", _stage_path(stage_number + 1))
+        StageDoor.enter(get_tree(), _stage_path(stage_number + 1))
 
 func _go_home() -> void:
     get_tree().paused = false
     player.set_touch_axis(Vector2.ZERO)
-    get_tree().call_deferred("change_scene_to_file", "res://scenes/title.tscn")
+    StageDoor.enter(get_tree(), "res://scenes/title.tscn")
 
 func _finish_game(message: String) -> void:
     ended = true
@@ -876,7 +877,7 @@ func _restart() -> void:
     ended = false
     get_tree().paused = false
     StageGenerator.keep_course(player.hp <= 0)
-    get_tree().reload_current_scene()
+    StageDoor.enter(get_tree(), _stage_path(stage_number))
 
 func _bind_touch_buttons() -> void:
     var bindings := {

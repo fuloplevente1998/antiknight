@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/boltiv.webp-ebf5f3bb33814d1fa44ae25b0c7ef6e4.
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.84
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

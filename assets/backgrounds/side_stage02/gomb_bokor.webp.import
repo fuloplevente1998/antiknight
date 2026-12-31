@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/gomb_bokor.webp-c7d38c9a6df4cf0ffb38bbc0129a7
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.84
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

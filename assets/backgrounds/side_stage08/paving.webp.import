@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/paving.webp-492757a2e55ed550380626c482d6567c.
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.9
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

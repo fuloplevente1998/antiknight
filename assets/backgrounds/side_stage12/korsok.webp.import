@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/korsok.webp-df393e10c7b4be5a965b44fd90b691eb.
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.84
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/hajoorr.webp-afd36f08120dce311e51b5652a23eb11
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.84
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

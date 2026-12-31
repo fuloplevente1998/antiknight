@@ -1,7 +1,8 @@
-0.2: a big expansion!
+0.2.2: a big expansion!
 • 15 stages, with the new Storm Harbour, City of Sand, Crystal Mine, Marshlands and Cloud Castle
 • 19 new enemies and a captain at the end of every stage
 • Missions, a smithy and an endless mode
 • Daily challenge, secrets, a journal and 3 save slots
 • A richer 3D world, with a moving sun and shadows on sunny stages
+• Smoother play, smaller download
 • Play in portrait or landscape, in English or Hungarian

@@ -1,4 +1,4 @@
-# HANDOFF — AntiKnight állás (2026-12-30)
+# HANDOFF — AntiKnight állás (2026-12-31)
 
 ## Döntött
 - Név: **AntiKnight**, csomag `com.fultechstudios.antiknight` (teszt: `.preview`).
@@ -7,7 +7,7 @@
   felületekre. A 3D-t Claude készíti, a képeket Muse.
 
 ## Kiadás
-- main: 0.1.6 (kód 33) + weboldal, CI zöld. Munkaág: 0.1.7 (kód 34).
+- main: 0.1.6 (kód 33) + weboldal, CI zöld. Munkaág: 0.1.8 (kód 35).
 - Weboldal ÉLES: https://fuloplevente1998.github.io/antiknight/ (`web/`,
   `pages.yml`). Play-megjelenéskor a gomb linkre cserélendő (`web/index.html`).
 - Play-csomag: `store/play/`. Aláíró titkok a GitHubon, a `.jks` Levinél.
@@ -20,14 +20,17 @@
   napló a főmenüben, új köpeny 10 és 20 liliomnál.
 - **4. fázis**: pályánkénti fogások (2–10.), nézetváltás-titkok (2, Nehézen 3),
   „TITKOK” sor az összesítőn. A jutalom a falból kilebeg, bejárható kamra nincs.
+- **5. fázis**: kapitány minden pálya végén (1/2/3 szakasz), zárt kapu;
+  dupla ugrás (3. után), vágta (5.), pajzstörés (7.), hozzájuk titkos utak.
+  A ★3 időcél +12/16/20 mp a kapitány miatt. Az önteszt a kapitányt is méri.
 - Hang, angol nyelv, képminőség-fokozatok, önteszt, nehézségzár.
-- Teszt helyben: 18 smoke, `side_worlds`, `secrets`, `gimmicks` — ld. CI-lista.
+- Teszt helyben: 18 smoke, `side_worlds`, `secrets`, `gimmicks`,
+  `captains`, `abilities` — ld. CI-lista.
 
 ## Következő
-1. Levi próbája (0.1.7 Teszt): fogások és titkok mindkét nézetben, ÖNTESZT, liliom,
-   napló, felső út NEHÉZ-en, hangok, álló mód. Utána munkaág → main (szóra).
-2. 5. fázis (képességek, kapitány-fázisok): a kapitányok zipje kell, két 10 MB
-   alatti darabban. 6. fázis: kombó/pontszám, napi kihívás.
+1. Levi próbája (0.1.8 Teszt): kapitányok nehézsége, képességek, ÖNTESZT (5.
+   pálya 2D 26 m: 203 ms akadás volt, itt nem reprodukálható). Main csak szóra.
+2. 6. fázis: kombó/pontszám, napi kihívás – a próba után.
 3. Később: mentés a telefonra dátummal és idővel (Levi kérése).
 4. 1. pálya első 100 m a mockup szintjén; táj a pályán kívül.
 5. Képhibák: 3. pálya köd a gödörben, 9. fényfolt, 10. ovális folt.

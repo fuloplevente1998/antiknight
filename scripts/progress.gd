@@ -8,7 +8,8 @@ const Daily = preload("res://scripts/daily.gd")
 
 const SAVE_PATH := "user://reverse_platformer_progress.cfg"
 const SECTION := "progress"
-const STAGES := 10
+const STAGES := 15
+const OPENS := 10 # Winning this one opens the next difficulty; the rest follow after it.
 const LEVELS := 3
 
 # Bits of a stage's star mask.
@@ -269,7 +270,7 @@ static func apply_run(state: Dictionary, number: int, level: int, seconds: float
         best = time
         state["best_times"][index][level] = best
     var opened := -1
-    if number == STAGES and level == state["open_level"] and level + 1 < LEVELS:
+    if number == OPENS and level == state["open_level"] and level + 1 < LEVELS:
         opened = level + 1
         state["open_level"] = opened
     return {
@@ -491,13 +492,17 @@ static func _parse_levels(file: ConfigFile, state: Dictionary, furthest: int) ->
     for level in range(LEVELS):
         if old and state["best_times"].any(func(row): return row[level] > 0.0):
             open = maxi(open, level)
-        if state["best_times"][STAGES - 1][level] > 0.0:
+        if state["best_times"][OPENS - 1][level] > 0.0:
             open = maxi(open, mini(level + 1, LEVELS - 1))
     var saved = file.get_value(SECTION, "reach", [])
     state["reach"] = []
     for level in range(LEVELS):
         var far := clampi(int(_number(_item(saved, level), 1)), 1, STAGES)
-        state["reach"].append((furthest if level <= open else 1) if old else far)
+        far = (furthest if level <= open else 1) if old else far
+        # A save from when stage 10 was the last one goes on after it.
+        if far == OPENS and state["best_times"][OPENS - 1][level] > 0.0:
+            far += 1
+        state["reach"].append(far)
     state["open_level"] = open
     state["difficulty"] = mini(chosen, open)
     state["unlocked_stage"] = state["reach"][state["difficulty"]]

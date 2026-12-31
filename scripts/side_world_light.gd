@@ -40,6 +40,11 @@ const DAY := {
     10: {"sun":Vector3(1.5,1.34,1.16), "shade":Vector3(0.68,0.74,1.0), "aim":Vector2(-32,-26), "glow":Color(1.0,0.76,0.56),
         "haze":0.007, "low":0.003, "dapple":0.65, "relief":1.6, "wet":0.16, "ember":0.5, "halo":0.65, "beams":0.14,
         "motes":"petal", "hero":Vector3(1.05,0.36,0.32)},
+    11: {"sun":Vector3(1.5,1.12,0.8), "shade":Vector3(0.72,0.78,0.98), "aim":Vector2(-32,-26), "glow":Color(1.0,0.68,0.42), "haze":0.008, "low":0.006, "dapple":0.5, "relief":2.0, "wet":0.3, "ember":0.2, "halo":0.3, "beams":0.15, "motes":"dust", "hero":Vector3(1.0,0.42,0.38)},
+    12: {"sun":Vector3(1.32,1.12,0.88), "shade":Vector3(0.72,0.66,0.7), "aim":Vector2(-40,24), "glow":Color(1.0,0.82,0.55), "haze":0.007, "low":0.0, "dapple":0.55, "relief":1.8, "wet":0.0, "ember":0.0, "halo":0.3, "beams":0.15, "motes":"dust", "hero":Vector3(1.0,0.36,0.32)},
+    13: {"sun":Vector3(1.5,1.4,1.5), "shade":Vector3(0.95,0.92,1.15), "aim":Vector2(-44,22), "glow":Color(0.45,0.6,1.0), "haze":0.008, "low":0.006, "dapple":0.6, "relief":2.2, "wet":0.3, "ember":0.3, "halo":0.6, "beams":0.2, "motes":"firefly", "hero":Vector3(1.05,0.46,0.4)},
+    14: {"sun":Vector3(1.35,1.42,1.05), "shade":Vector3(0.78,0.95,0.86), "aim":Vector2(-38,-24), "glow":Color(0.72,0.95,0.6), "haze":0.009, "low":0.012, "dapple":0.75, "relief":2.0, "wet":0.25, "ember":0.2, "halo":0.5, "beams":0.25, "motes":"firefly", "hero":Vector3(1.0,0.44,0.4)},
+    15: {"sun":Vector3(1.02,0.95,0.86), "shade":Vector3(0.66,0.7,0.88), "aim":Vector2(-42,26), "glow":Color(1.0,0.9,0.8), "haze":0.006, "low":0.004, "dapple":0.5, "relief":1.6, "wet":0.0, "ember":0.0, "halo":0.35, "beams":0.25, "motes":"petal", "hero":Vector3(1.0,0.36,0.32)},
 }
 # Colour, metres per second, size, sway, brightness, blinking, leaf-shaped.
 const MOTES := {
@@ -62,10 +67,12 @@ const LAMPS := {
     "lampas": [Color(1.0,0.62,0.3),3.4,0.54], "tuzoszlop": [FIRE,4.0,0.72], "orhely": [FIRE,3.4,0.48], "ortorony": [FIRE,3.4,0.48],
     "tuzgolyo": [FIRE,3.4,0.66], "kandelaber": [Color(1.0,0.66,0.32),3.2,0.48],
     "kek_tuztal": [Color(0.2,0.55,1.0),3.8,0.60], "jegkristaly_1": [Color(0.15,0.6,1.0),2.6,0.30], "kristalycsoport": [Color(0.15,0.6,1.0),3.4,0.42],
+    "lampaoszlop": [Color(1.0,0.62,0.3),3.4,0.54], "lampasor": [Color(1.0,0.66,0.32),3.4,0.48], "lampa": [Color(1.0,0.72,0.42),3.0,0.42],
+    "kristaly_nagy": [Color(0.15,0.6,1.0),3.6,0.48], "kristaly_kicsi": [Color(0.15,0.6,1.0),2.6,0.34], "lidercfeny": [Color(0.45,1.0,0.6),3.2,0.48],
 }
 
 static func day(number: int) -> Dictionary:
-    return DAY[clampi(number, 1, 10)]
+    return DAY[clampi(number, 1, 15)]
 
 static func aim(number: int) -> Vector3:
     var turn: Vector2 = day(number)["aim"]

@@ -26,6 +26,11 @@ const STAGES := [
     {"name":"ÁRNYÉKSZURDOK", "part":"A TÖRÖTT HÍD", "aim":"JUSS ÁT A HÍDON", "width":14.0, "gaps":[2,9,25,32], "color":Color("#7395b6"), "sky":Color("#91c4dd"), "enemies":[["archer",-4,-3],["scout",4,19],["guard",0,37]]},
     {"name":"FEKETEERDŐ ERŐDJE", "part":"AZ UTOLSÓ ŐRSÉG", "aim":"TÖRD ÁT AZ ŐRSÉGET", "width":18.0, "gaps":[9,27], "color":Color("#aa8bac"), "sky":Color("#b298c7"), "enemies":[["scout",-4,0],["brute",4,20],["archer",-4,36],["guard",4,36]]},
     {"name":"A KORONA CITADELLÁJA", "part":"A VÉGSŐ OSTROM", "aim":"TÖRJ BE A CITADELLÁBA", "width":22.0, "gaps":[], "color":Color("#b7a988"), "sky":Color("#9db0c4"), "enemies":[["guard",-5,2],["archer",5,20],["brute",-5,26],["captain",0,34]]},
+    {"name":"VIHARKIKÖTŐ", "part":"A MÓLÓK VÉGÉN", "aim":"JUSS ÁT A KIKÖTŐN", "width":18.0, "gaps":[], "color":Color("#5f7f95"), "sky":Color("#7f8fa8"), "enemies":[["guard",-5,0],["archer",5,20],["brute",0,36]]},
+    {"name":"HOMOKVÁROS", "part":"A NAGY BAZÁR", "aim":"TALÁLJ UTAT A SIVATAGBAN", "width":18.0, "gaps":[], "color":Color("#d0a262"), "sky":Color("#e8c48a"), "enemies":[["guard",-5,0],["archer",5,20],["brute",0,36]]},
+    {"name":"KRISTÁLYBÁNYA", "part":"A KÉK MÉLYSÉG", "aim":"JUSS KI A BÁNYÁBÓL", "width":16.0, "gaps":[], "color":Color("#5a62b8"), "sky":Color("#4a55a0"), "enemies":[["guard",-5,0],["archer",5,20],["brute",0,36]]},
+    {"name":"LÁPVILÁG", "part":"A LIDÉRCEK ÚTJA", "aim":"KELJ ÁT A LÁPON", "width":16.0, "gaps":[], "color":Color("#6b7f55"), "sky":Color("#7f9a86"), "enemies":[["guard",-5,0],["archer",5,20],["brute",0,36]]},
+    {"name":"FELHŐVÁR", "part":"AZ ÉG KAPUJA", "aim":"ÉRJ FEL A FELHŐVÁRBA", "width":20.0, "gaps":[], "color":Color("#d8d4e4"), "sky":Color("#b8c4ea"), "enemies":[["guard",-5,0],["archer",5,20],["brute",0,36]]},
 ]
 
 static func on_side_course(number: int) -> bool:

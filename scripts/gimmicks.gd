@@ -23,6 +23,7 @@ var _seen := {}
 var _lights: Array[Vector3] = []
 var _veil: ShaderMaterial
 var _sheet: ColorRect
+var _bushes := false # Only then can he hide from the guards.
 var _exposed := 0.0
 var _reach := 3.4
 var _time := 0.0
@@ -38,6 +39,7 @@ static func build(host: Node3D, course: Dictionary) -> Node3D:
         var part := Gimmick.new()
         part.setup(host, item, not course["water"].is_empty())
         root.add_child(part)
+        root._bushes = root._bushes or part.kind == "bush"
     if root.number in [DARK, MIST]:
         root._dress(course)
         root._make_veil()
@@ -103,10 +105,10 @@ func _physics_process(delta: float) -> void:
             _seen[part.kind] = true
             game._pulse_status(tr(Gimmick.HINTS[part.kind]), 1.8)
         hidden = hidden or (part.kind == "bush" and part.inside)
-    if number == MIST:
+    if _bushes or number == MIST:
         for foe in get_tree().get_nodes_in_group("enemies"):
             if "sight" in foe and foe.archetype != "captain":
-                foe.sight = HIDDEN if hidden and _exposed <= 0.0 else SIGHT
+                foe.sight = HIDDEN if hidden and _exposed <= 0.0 else (SIGHT if number == MIST else 1.0)
 
 func _process(delta: float) -> void:
     if _veil == null:

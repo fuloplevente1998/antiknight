@@ -14,7 +14,7 @@ func _check(condition: bool, message: String) -> bool:
 
 func _verify() -> void:
     var start_z: float = SegmentBuilderScript.STAGE_START_Z
-    for number in range(1, 11):
+    for number in range(1, 16):
         var recipe: Dictionary = StageGenerator.STAGES[number - 1]
         var stage_width: float = float(recipe["width"])
         var gaps: Array = recipe["gaps"]
@@ -133,7 +133,7 @@ func _verify() -> void:
     var other := _fingerprint(SegmentBuilderScript.build_segments(3, 778, 1))
     if not _check(first != other, "Different seeds produced identical segments"):
         return
-    print("PASS: segment builder counts, bounds, checkpoint, difficulty extras, long-stage split and seeded determinism for 10 stages")
+    print("PASS: segment builder counts, bounds, checkpoint, difficulty extras, long-stage split and seeded determinism for 15 stages")
     quit(0)
 
 func _fingerprint(segments: Array) -> String:

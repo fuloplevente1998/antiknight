@@ -26,7 +26,7 @@ func _verify() -> void:
     var numbers := []
     for text in OS.get_cmdline_user_args():
         if text.is_valid_int(): numbers.append(int(text))
-    if numbers.is_empty(): numbers = range(1,11)
+    if numbers.is_empty(): numbers = range(1,16)
     if not _saves(): return
     for number: int in numbers:
         for level: int in [number % 2, 2]:
@@ -60,7 +60,7 @@ func _wait(steps: int) -> void:
     for i in range(steps): await physics_frame
 
 func _hunt(number: int, level: int) -> bool:
-    _write({"difficulty":level,"unlocked_stage":10})
+    _write({"difficulty":level,"unlocked_stage":15})
     Stage.course_seed = 300+number
     stage = load("res://scenes/main.tscn" if number==1 else "res://scenes/stage%d.tscn" % number).instantiate()
     root.add_child(stage)

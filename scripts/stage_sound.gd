@@ -4,12 +4,14 @@ extends Node
 
 const Sound = preload("res://scripts/sound.gd")
 const StageGenerator = preload("res://scripts/stage_generator.gd")
-# Music, air and ground of the ten stages.
+# Music, air and ground of the fifteen stages.
 const STAGES := [
     ["castle", "birds", "stone"], ["castle", "birds", "stone"], ["journey", "wind", "stone"],
     ["deep", "wind", "snow"], ["battle", "fire", "stone"], ["journey", "wind", "grass"],
     ["deep", "cave", "stone"], ["journey", "wind", "stone"], ["deep", "night", "grass"],
     ["battle", "wind", "stone"],
+    ["journey", "wind", "stone"], ["castle", "wind", "stone"], ["deep", "cave", "stone"],
+    ["deep", "night", "grass"], ["battle", "wind", "stone"],
 ]
 const EAR := 13.0 # Metres at which a trap or a guard falls silent.
 const STEP := 1.25 # Metres between two footfalls.

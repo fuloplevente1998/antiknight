@@ -80,7 +80,7 @@ func _verify() -> void:
             number = int(word.trim_prefix("stage="))
         elif word.begins_with("level="):
             level = int(word.trim_prefix("level="))
-    var visit := {"difficulty": level, "side_view": true, "unlocked_stage": 10, "open_level": 2, "reach": [10, 10, 10]}
+    var visit := {"difficulty": level, "side_view": true, "unlocked_stage": 15, "open_level": 2, "reach": [15, 15, 15]}
     Progress.visit = visit
     _check(not Progress.has("double") and not Progress.has("dash") and not Progress.has("break"), "A save without abilities has none")
     await _enter(number)

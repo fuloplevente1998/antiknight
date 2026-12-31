@@ -18,7 +18,7 @@ const STAR_SIZE := 30.0
 const THUMB_SHADER := preload("res://assets/ui/stage_thumb.gdshader")
 # The pictures of stage 2 (garden) and 3 (broken bridge) were delivered in
 # swapped order; pair them with the stage they actually show.
-const THUMBS := [1, 3, 2, 4, 5, 6, 7, 8, 9, 10]
+const THUMBS := [1, 3, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
 
 var unlocked := 1
 var current := 0 # Stage being played; 0 on the title page.
@@ -62,7 +62,7 @@ func setup(unlocked_stage: int, playing: int, difficulty_text: String) -> void:
         UiKit.set_content(_home, preload("res://assets/ui/hud/hud_fogaskerek.png"), tr("FŐMENÜ"), 26, 19)
         add_child(_home)
         _home.pressed.connect(func(): home_pressed.emit())
-    for number in range(1, 11):
+    for number in range(1, Progress.STAGES + 1):
         var card := _build_card(number)
         add_child(card)
         _cards.append(card)
@@ -198,8 +198,8 @@ func _arrange() -> void:
         _home.size = Vector2(150, 64)
         _home.position = Vector2(_back.position.x + 80, top)
     var upright := UiKit.is_upright(safe.size)
-    var columns := 2 if upright else 5
-    var rows := 10 / columns
+    var columns := 3 if upright else 5
+    var rows := ceili(float(_cards.size()) / columns)
     var head := 64.0 + (92.0 if upright else 0.0) # Upright the title has a line of its own.
     _title.arrange(Rect2(safe.get_center().x - 260, top + (78 if upright else -6), 520, 72), 42)
     var gap := 20.0
@@ -228,9 +228,17 @@ func _arrange() -> void:
             var stars := card.get_node("Stars") as Panel
             stars.position = Vector2((width - stars.size.x) * 0.5, picture_height - stars.size.y - 3)
         card.get_node("Caption").position = Vector2(0, picture_height + 8)
+        _fit_caption(card.get_node("Caption"), width - 12.0)
         card.get_node("Caption").size = Vector2(width, 28)
         card.get_node("State").position = Vector2(0, picture_height + 36)
         card.get_node("State").size = Vector2(width, 22)
         if card.has_node("Missions"):
             var mark: Control = card.get_node("Missions")
             mark.position = Vector2(width - mark.size.x - 8, picture_height + 36)
+
+# The largest letters a long name has room for on its card.
+func _fit_caption(caption: Label, room: float) -> void:
+    var letters := 20
+    while letters > 11 and UiKit.STRONG.get_string_size(caption.text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > room:
+        letters -= 1
+    caption.add_theme_font_size_override("font_size", letters)

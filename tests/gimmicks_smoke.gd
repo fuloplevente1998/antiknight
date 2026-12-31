@@ -1,5 +1,5 @@
 extends SceneTree
-# The playful parts of stages 2-10: fairly placed on every course, each does
+# The playful parts of stages 2-15: fairly placed on every course, each does
 # what it says, and one course of each stage is walked to the gate with all of
 # them at work. Optional arguments pick the stages and the difficulty to walk:
 # -- 2 3 level=2
@@ -33,7 +33,7 @@ func _verify() -> void:
     for text in OS.get_cmdline_user_args():
         if text.is_valid_int(): numbers.append(int(text))
         elif text.begins_with("level="): level = int(text.trim_prefix("level="))
-    if numbers.is_empty(): numbers = range(2,11)
+    if numbers.is_empty(): numbers = range(2,16)
     for number: int in numbers:
         for each in range(3):
             if not _fair(number,each): return

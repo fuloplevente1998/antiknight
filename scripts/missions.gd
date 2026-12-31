@@ -18,6 +18,11 @@ const TABLE := {
     8: [["trapless", 0], ["fast", 0], ["unhurt", 0]],
     9: [["arena", 0], ["guards", 0], ["row", 10]],
     10: [["secret", 1], ["captain", 50], ["unhurt", 0]],
+    11: [["secret", 1], ["captain", 45], ["row", 12]],
+    12: [["trapless", 0], ["upper", 0], ["guards", 0]],
+    13: [["lilies", 0], ["arena", 0], ["row", 12]],
+    14: [["secret", 2], ["captain", 45], ["trapless", 0]],
+    15: [["guards", 0], ["captain", 50], ["unhurt", 0]],
 }
 const UPPER_SHARE := 0.5 # Of the platforms of the second route.
 

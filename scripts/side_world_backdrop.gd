@@ -140,7 +140,7 @@ func _foreground(travel: float) -> void:
     var from: float = CAMERA_START*FRONT["factor"]-MARGIN
     var width: float = travel*FRONT["factor"]+MARGIN-from
     Paint.material("border", true)
-    _earth = Upright.earth(self, preload("res://assets/backgrounds/side_common/ground_earth.webp"), FRONT["x"]-0.5)
+    _earth = Upright.earth(self, preload("res://assets/backgrounds/side_common/ground_earth.webp"), FRONT["x"]-0.5, Paint.stage)
     _panel(group, "border", Rect2(from, LOWEST+FRONT_TOP-FRONT_SIZE.y, width, FRONT_SIZE.y), Rect2(0, 0.01, width/FRONT_SIZE.x, 0.98), 0.0, Color.WHITE)
 
 func _process(_delta: float) -> void:

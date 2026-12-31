@@ -28,6 +28,11 @@ const LOOKS := {
     7: {"line": 0.07, "hang": [1.5, 0.375], "ladder": 0.7},
     8: {"lift": [1.8, 0.55]},
     10: {"under": 0.3, "lift": [1.8, 0.84]},
+    11: {"line": 0.3, "ladder": 1.1},
+    12: {"ladder": 1.1},
+    13: {"ladder": 0.7},
+    14: {"line": 0.17},
+    15: {"line": 0.03},
 }
 # Where a long run of the walk picture repeats: from one cut to the other it is
 # laid back and forth, mirrored, so the seams meet in solid paint and only the
@@ -35,6 +40,7 @@ const LOOKS := {
 const CUTS := {
     1: [0.263, 0.70], 2: [0.085, 0.91], 3: [0.2, 0.8], 4: [0.1, 0.9], 5: [0.06, 0.94],
     6: [0.145, 0.855], 7: [0.15, 0.855], 8: [0.08, 0.93], 9: [0.1, 0.9], 10: [0.08, 0.92],
+    11: [0.07, 0.93], 12: [0.045, 0.94], 13: [0.215, 0.87], 14: [0.06, 0.94], 15: [0.03, 0.97],
 }
 # Pictures whose middle repeats as it stands, unturned: [from, to].
 const REPEATS := {2: [0.279, 0.6], 3: [0.175, 0.598], 4: [0.188, 0.785], 9: [0.263, 0.631]}

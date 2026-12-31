@@ -26,6 +26,11 @@ const OWN_PAVING := {
     7: [Rect2(0.6758,0.1328,0.1494,0.2305), Rect2(0.6758,0.6328,0.1494,0.2305), Rect2(0.5107,0.5078,0.1475,0.2305), Rect2(0.3438,0.1328,0.1494,0.2305)],
     8: [Rect2(0.0107,0.6318,0.1514,0.2266), Rect2(0.5117,0.2607,0.1475,0.2295), Rect2(0.3447,0.6172,0.1494,0.2295), Rect2(0.1797,0.5088,0.1475,0.2295)],
     9: [Rect2(0.3398,0.0664,0.1514,0.1680), Rect2(0.0107,0.7695,0.1436,0.1748), Rect2(0.5088,0.0156,0.1484,0.2188), Rect2(0.5088,0.2520,0.1484,0.2383)],
+    11: [Rect2(0.3906,0.7344,0.1055,0.0781), Rect2(0.5195,0.6602,0.1016,0.082), Rect2(0.3906,0.8398,0.1016,0.082), Rect2(0.6445,0.1367,0.0977,0.0859)],
+    12: [Rect2(0.185,0.275,0.135,0.275), Rect2(0.355,0.42,0.13,0.27), Rect2(0.52,0.28,0.135,0.275), Rect2(0.69,0.42,0.13,0.27)],
+    13: [Rect2(0.5117,0.043,0.1758,0.3242), Rect2(0.1094,0.0781,0.1875,0.3047), Rect2(0.707,0.2227,0.1836,0.3281), Rect2(0.313,0.255,0.17,0.305)],
+    14: [Rect2(0.6328,0.8633,0.1055,0.1172), Rect2(0.1289,0.3633,0.1094,0.1133), Rect2(0.8828,0.3555,0.1055,0.1289), Rect2(0.5156,0.4453,0.0977,0.1406)],
+    15: [Rect2(0.3516,0.0938,0.1367,0.3203), Rect2(0.6836,0.4297,0.1367,0.3203), Rect2(0.1836,0.2891,0.1406,0.3125), Rect2(0.3516,0.4414,0.1367,0.3242)],
 }
 const LIP := 0.42 # Kerb between the walkway and the land beside it.
 const LAND := [[PATH,0.0,0.96],[9.0,0.0,0.88],[26.0,1.2,0.75],[90.0,7.0,0.68]] # Distance, rise, light.
@@ -44,6 +49,11 @@ const SOIL := {
     8: ["earth", Color(0.62,0.68,0.98), 0.66, "earth", Color(0.5,0.58,0.9), 0.4, Color(0.7,0.62,0.8)],
     9: ["grass", Color(0.66,0.86,0.85), 0.85, "earth", Color(0.62,0.66,0.72), 0.32, Color(0.9,0.85,0.7)],
     10: ["grass", Color(0.95,1.0,0.88), 1.15, "earth", Color(1.1,1.0,0.86), 0.2, Color(1.25,1.05,0.75)],
+    11: ["earth", Color(0.78,0.8,0.86), 0.72, "earth", Color(0.62,0.68,0.8), 0.35, Color(0.85,0.75,0.62)],
+    12: ["earth", Color(1.5,1.12,0.68), 1.25, "earth", Color(1.6,1.2,0.75), 0.3, Color(1.35,0.92,0.5)],
+    13: ["earth", Color(0.5,0.52,0.98), 0.62, "earth", Color(0.42,0.46,0.92), 0.4, Color(0.6,0.55,0.9)],
+    14: ["grass", Color(0.7,0.85,0.55), 0.72, "earth", Color(0.62,0.62,0.45), 0.3, Color(0.85,0.78,0.45)],
+    15: ["grass", Color(1.0,1.08,0.95), 1.25, "earth", Color(1.25,1.18,1.1), 0.12, Color(1.2,1.1,0.85)],
 }
 # The tufts of each ground: picture, brightness and how many of the places grow one.
 const TUFTS := {"grass": ["tufts_grass", 1.0, 1.0], "earth": ["tufts_earth", 1.7, 0.6], "snow": ["tufts_snow", 1.05, 0.4]}
@@ -87,12 +97,14 @@ const TALL_ONES := {5: {"kemeny": [6.6, 2.457, "tall"]}, 7: {"oszlop_magas": [5.
     8: {"fenyo_magas_1": [6.4, 2.574, "tall"], "fenyo_magas_2": [5.6, 3.497, "tall"]}}
 # What the way leads to, far off: [width, height of its foot, turn from the way].
 const LANDMARKS := {2: [205.0, -4.0, 0.03], 3: [142.0, -9.0, 0.03], 4: [185.0, -5.0, 0.03], 5: [168.0, -8.0, 0.03], 6: [235.0, 2.0, 0.05],
-    7: [165.0, -8.0, 0.03], 8: [158.0, -8.0, 0.03], 9: [225.0, 2.0, 0.03], 10: [195.0, -9.0, 0.03]}
+    7: [165.0, -8.0, 0.03], 8: [158.0, -8.0, 0.03], 9: [225.0, 2.0, 0.03], 10: [195.0,-9.0,0.03],
+    11: [190.0, -8.0, 0.03], 12: [190.0, -8.0, 0.03], 13: [185.0, -8.0, 0.03], 14: [135.0, -8.0, 0.03], 15: [170.0, -6.0, 0.03]}
 const LANDMARK_AT := 300.0
 const VIEW_YAW := 0.234 # Where the 3D camera looks; the horizon is centred on it.
 # Where the route of each stage leads: picture and its height in metres.
 const GATES := {1: ["mid_c", 8.0], 2: ["pavilon", 8.0], 3: ["oromtorony", 9.0], 4: ["jegkapu", 8.5], 5: ["scene", 10.0],
-    6: ["szelmalom", 10.0], 7: ["vaskapu", 8.0], 8: ["viadukt", 8.0], 9: ["kapuerod", 9.0], 10: ["uvegablak_kapu", 9.0]}
+    6: ["szelmalom", 10.0], 7: ["vaskapu", 8.0], 8: ["viadukt", 8.0], 9: ["kapuerod", 9.0], 10: ["uvegablak_kapu", 9.0],
+    11: ["scene", 10.0], 12: ["scene", 10.0], 13: ["scene", 10.0], 14: ["scene", 10.0], 15: ["scene", 10.0]}
 const GATE_BEHIND := 6.0
 const BEYOND := 170.0
 const CHUNK := 64.0 # Pictures of one kind share a mesh along this length.
@@ -1112,6 +1124,9 @@ func liquid(parent: Node3D, span: float, surface: float) -> void:
         mat.shader = preload("res://assets/materials/painted_river.gdshader")
         mat.set_shader_parameter("paint", (Pit if Paint.stage == 1 else Paint).materials["moat"].get_shader_parameter("paint"))
         mat.set_shader_parameter("lava", lava)
+        # The harbour is painted almost black; the open sea carries more blue.
+        if Paint.stage == 11:
+            mat.set_shader_parameter("tint", Vector3(1.0, 2.0, 2.9))
         Daylight.apply(mat, Paint.stage, _air)
         _mats["moat"] = mat
     _mesh(parent, tool, _mats["moat"], "SceneLiquid")

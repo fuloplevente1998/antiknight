@@ -51,8 +51,8 @@ func _saves() -> bool:
 # Every task can be read and asks for no more than the easy course holds.
 func _stages() -> bool:
     var abilities := ["secret", "upper", "lilies", "guards", "unhurt", "dry", "arena", "row", "captain", "trapless", "fast"]
-    _write({"unlocked_stage": 10, "difficulty": 0})
-    for number in range(1, 11):
+    _write({"unlocked_stage": 15, "difficulty": 0})
+    for number in range(1, 16):
         var stage = load(_scene(number)).instantiate()
         root.add_child(stage)
         await process_frame
@@ -191,13 +191,13 @@ func _measures() -> bool:
 
 func _daily() -> bool:
     DirAccess.remove_absolute(PATH)
-    _write({"unlocked_stage": 10, "difficulty": 0})
+    _write({"unlocked_stage": 15, "difficulty": 0})
     var stage = await _open(Daily.start())
     if not _check(stage.missions == null and not stage.pause_panel.has_node("Missions"), "The daily course has missions"): return false
     CaptainFall.now(self)
     stage._on_goal_body_entered(stage.player)
     await process_frame
-    for number in range(1, 11):
+    for number in range(1, 16):
         if not _check(Progress.missions(number) == 0, "The daily course saved a mission"): return false
     await _close(stage)
     return true

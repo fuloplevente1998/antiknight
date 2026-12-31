@@ -6,6 +6,7 @@ render_mode unshaded, shadows_disabled, cull_disabled, fog_disabled;
 
 uniform sampler2D paint : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool lava = false;
+uniform vec3 tint = vec3(1.0);
 varying vec3 place;
 
 void vertex() {
@@ -33,8 +34,8 @@ void fragment() {
         colour *= mix(0.4, 1.0, smoothstep(0.0, 0.7, shore + (fine.g - 0.5) * 0.7));
     } else {
         // The colour of the painted moat, taken as a whole: no brush strokes to repeat.
-        vec3 body = ink(textureLod(paint, vec2(0.37, 0.55), 6.0).rgb);
-        vec3 bright = ink(textureLod(paint, vec2(0.37, 0.16), 5.0).rgb);
+        vec3 body = ink(textureLod(paint, vec2(0.37, 0.55), 6.0).rgb) * tint;
+        vec3 bright = ink(textureLod(paint, vec2(0.37, 0.16), 5.0).rgb) * tint;
         vec3 small = texture(drift, at.yx * 0.83 + TIME * vec2(0.051, -0.043)).rgb;
         float calm = 1.0 / (1.0 + far * 0.07);
         vec2 slope = (one.rg + two.gr - 1.0) * 0.2 + ((fine.rg - 0.5) * 0.3 + (small.rg - 0.5) * 0.26) * calm;
@@ -56,6 +57,8 @@ void fragment() {
         colour = mix(colour, sky, clamp(mirror, 0.0, 0.68));
         // The sun breaks up on the ripples.
         float spark = smoothstep(0.64, 0.74, small.g * 0.6 + fine.r * 0.4) * smoothstep(0.7, 0.97, toward);
+        // Right before the camera the glints would grow into flakes.
+        spark *= smoothstep(4.0, 14.0, far);
         colour += ink(glow) * (pow(toward, 220.0) * 1.2 + spark * 0.9) * (1.0 - fog.a);
         // Foam runs up the bank and falls back.
         float surge = shore - 0.16 - 0.12 * sin(TIME * 0.9 + place.x * 0.7 + one.r * 6.0);

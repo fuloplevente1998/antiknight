@@ -37,6 +37,16 @@ const LOOKS := {
         "trees":[["fenyo_1",5.6,0.6],["fenyo_2",5.0,0.73]], "share":0.75, "tint":Color(0.95,0.95,0.95)},
     10: {"bed":0.86, "flags":Color(1.0,0.88,0.7), "gain":0.82, "tall":4.4, "teeth":true, "banner":["zaszlo_hosszu",3.1,0.49], "vine":["fuggo_viragok",2.0,1.75], "drape":["fuggo_viragok",0.86,1.75],
         "trees":[["ciprus",5.6,0.29]], "share":0.7, "tint":Color(0.88,0.95,0.96)},
+    11: {"bed":0.8, "flags":Color(0.9,0.92,1.0), "gain":0.95, "tall":4.2, "teeth":false, "banner":["kotelhalo",2.4,0.61], "vine":["kotelhalo",2.0,0.61],
+        "drape":[], "trees":[["vitorla",5.0,0.68]], "share":0.4, "tint":Color(0.8,0.86,0.95)},
+    12: {"bed":0.9, "flags":Color(1.05,0.98,0.86), "gain":0.95, "tall":4.4, "teeth":true, "banner":["szonyegek",2.2,1.20], "vine":["szonyegek",1.8,1.20],
+        "drape":[], "trees":[["palma",6.0,0.68]], "share":0.7, "tint":Color(1.0,0.95,0.85)},
+    13: {"bed":0.8, "flags":Color(0.85,0.88,1.1), "gain":0.95, "tall":4.0, "teeth":false, "banner":["cseppko",2.4,0.62], "vine":["cseppko",1.8,0.62],
+        "drape":[], "trees":[["kobalvany",4.6,0.69]], "share":0.35, "tint":Color(0.7,0.75,1.1)},
+    14: {"bed":0.8, "flags":Color(0.85,0.95,0.8), "gain":0.95, "tall":4.0, "teeth":false, "banner":["gyokerek",2.0,2.19], "vine":["gyokerek",1.8,2.19],
+        "drape":[], "trees":[["fuzfa",6.2,0.83]], "share":0.7, "tint":Color(0.72,0.82,0.7)},
+    15: {"bed":0.95, "flags":Color(1.0,0.98,1.0), "gain":0.9, "tall":4.2, "teeth":true, "banner":["rozsafal",2.6,0.91], "vine":["rozsafal",2.2,0.91],
+        "drape":[], "trees":[["ciprus",5.8,0.32]], "share":0.7, "tint":Color(0.95,1.0,1.0)},
 }
 
 # `scene` is the SideScene3D; its queues take the pictures.

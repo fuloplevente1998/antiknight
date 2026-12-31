@@ -26,7 +26,7 @@ func _verify() -> void:
             number = int(word.trim_prefix("stage="))
         elif word.begins_with("level="):
             level = int(word.trim_prefix("level="))
-    Progress.visit = {"difficulty": level, "side_view": true, "unlocked_stage": 10, "open_level": 2, "reach": [10, 10, 10]}
+    Progress.visit = {"difficulty": level, "side_view": true, "unlocked_stage": 15, "open_level": 2, "reach": [15, 15, 15]}
     var game: Node3D = load("res://scenes/main.tscn" if number == 1 else "res://scenes/stage%d.tscn" % number).instantiate()
     root.add_child(game)
     current_scene = game
@@ -35,11 +35,11 @@ func _verify() -> void:
     var hero: CharacterBody3D = game.player
     var gate: Node3D = game.get_node("CaptainGate")
     var captains := get_nodes_in_group("captains")
-    _check(captains.size() == (2 if number == 10 else 1), "Every stage has its captain, the last one two")
+    _check(captains.size() == (2 if number == 10 else 1), "Every stage has its captain, the citadel two")
     var captain: CharacterBody3D = captains[0]
     _check(captain.phases == level+1, "One phase on Easy, two on Normal, three on Hard")
     _check(captain.home.z < gate.position.z-3.0, "The captain waits before the gate")
-    _check(gate.open == (number == 10), "Only the last gate is open from afar")
+    _check(gate.open == (number == 10), "Only the citadel gate is open from afar")
     for z in range(int(captain.home.z)-7, int(gate.position.z)):
         _check(not game.get_meta("side_course_gaps").any(func(gap: Vector2) -> bool: return z > gap.x and z < gap.y), "His ground has no gap")
     # He holds his ground until someone comes.

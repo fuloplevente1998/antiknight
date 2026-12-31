@@ -16,6 +16,11 @@ const MIX := {
     8: {"crumble":[4,6,8]},
     9: {"bush":[5,7,8]},
     10: {"catapult":[3,4,5], "spout":[2,3,4], "crumble":[2,3,4]},
+    11: {"plank":[3,4,6], "gust":[2,3,4]},
+    12: {"crumble":[3,5,7], "gust":[2,3,4]},
+    13: {"torch":[5,7,9], "crumble":[2,3,4]},
+    14: {"bush":[4,6,8], "plank":[3,4,5]},
+    15: {"gust":[3,5,6], "crumble":[3,4,6]},
 }
 const GAPS := ["gust", "melt", "spout", "plank", "crumble"]
 const ROOM := {"gate":0.8, "ice":2.6, "steam":0.8, "torch":0.6, "bush":1.4, "catapult":2.2} # Half length.

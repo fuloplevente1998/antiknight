@@ -30,6 +30,16 @@ const PAGES := [
         "Holnap elérem a Citadellát. Ülök a tűznél, és azon gondolkodom, amit egész úton nem mertem: ha visszaveszem a harangot, az leszek, akinek mondanak. Tolvaj. Szörny. Ha meg nem veszem vissza, akkor is az maradok, csak távolabb. A kétség nem old meg semmit, de legalább őszinte. Reggel eldől, mint mindig."],
     ["A harang",
         "A Citadella legmélyén nem kincs van. Egy harang. A mieink első koronájából öntötték, amikor letették a fegyvert, és béke lett. Azért szólt hajnalban, hogy emlékeztessen: a béke is munka. A királyság elvette, elhallgattatta, és azt mondta, az övé. Most itt lóg előttem, nyelve a helyén, kezem a kötélen. A döntés a tiéd."],
+    ["A hang nyomában",
+        "A harang szólt, és valaki a tengeren túl válaszolt rá. Egyetlen ütés, messziről, a víz felől. A Viharkikötőben a hajósok úgy tettek, mintha nem hallanák. Egy öreg matróz mégis megszólalt: apja idejében öt harang volt, öt helyen, és egymásnak feleltek. A többit elvitték hajóval, éjjel. A rakjegyzéket megtaláltam. Az első állomás: a homok."],
+    ["Amit a homok őriz",
+        "A bazárban mindent árulnak, csak választ nem. Végül egy szőnyegszövő nem szólt semmit, csak elém terített egy régi mintát. Anyám mintája volt, a kertből. Azt mondta, a mieink hozták ide, amikor elűzték őket, és kaptak érte vizet, házat, nevet. Nem mindenki felejtett el minket. Van, ahol csak nem kérdezte senki."],
+    ["A kő visszaszól",
+        "A bányában a kristály megőrzi a hangot. Ha elég mélyre mész, hallod, amit évekkel ezelőtt mondtak ott. Hallottam a bányászokat énekelni, aztán egy parancsot, aztán csendet. És alatta, egészen halkan, egy harangot. A kristálylovag nem kincset őriz. Azt őrzi, hogy senki ne hallgassa végig, amit a kő tud."],
+    ["Lidércfény",
+        "A lápon azt mondják, a lidérc rossz útra visz. Engem egész éjjel vezettek, és reggelre egy süllyedő kápolnához értem. A harangja a vízben hevert, moha nőtte be, de amikor megkocogtattam, felelt. Az óriás nem támadt rám azonnal. Azt kérdezte, elviszem-e. Mondtam, hogy csak hallani akarom. Ezen sokáig gondolkodott."],
+    ["Öt harang",
+        "A Felhővárban lóg az ötödik. Innen látni, merre van a többi: a Citadella, a sivatag, a bánya, a láp, és köztük az út, amit megtettem. A Csillagőr azt mondta, azért hozták ide az utolsót, mert ide senki sem jön fel kérdezni. Feljöttem. Lent lassan hajnalodik. Ha most meghúzom a kötelet, mindenhol hallani fogják. És ezúttal mindenki tudni fogja, kié a hang."],
 ]
 
 var _backdrop: TextureRect
@@ -117,7 +127,7 @@ func show_page(number: int) -> void:
     else:
         _place.text = ""
         _name.text = tr("MÉG NINCS NAPLÓOLDALAD")
-        _text.text = tr("Minden pályán egy oldal vár, a felső úton. Keresd meg mind a tízet!")
+        _text.text = tr("Minden pályán egy oldal vár, a felső úton. Keresd meg mindet!")
     for index in range(_tabs.size()):
         var tab := _tabs[index]
         UiKit.style_button(tab, 24, index + 1 == number)
@@ -143,14 +153,15 @@ func _arrange() -> void:
     _lilies.position = Vector2(safe.end.x - 36 - _lilies.size.x, top + (84 if upright else 4))
     _lily_icon.size = Vector2(56, 56)
     _lily_icon.position = _lilies.position + Vector2(-66, 0)
-    var columns := 5 if upright else 2
+    var columns := 5 if upright else 3
+    var rows := ceili(_tabs.size() / float(columns))
     var gap := 14.0
-    var tab := Vector2((safe.size.x - 72.0 - gap * 4) / 5, 76) if upright else Vector2(104, minf(92.0, (safe.end.y - top - 92.0 - 28.0 - gap * 4) / 5))
+    var tab := Vector2((safe.size.x - 72.0 - gap * 4) / 5, 76) if upright else Vector2(84, minf(92.0, (safe.end.y - top - 92.0 - 28.0 - gap * (rows - 1)) / rows))
     var origin := Vector2(left, top + (168.0 if upright else 92.0))
     for index in range(_tabs.size()):
         _tabs[index].position = origin + Vector2(index % columns, index / columns) * (tab + Vector2(gap, gap))
         _tabs[index].size = tab
-    var corner := origin + (Vector2(0, tab.y * 2 + gap * 2 + 8) if upright else Vector2(tab.x * 2 + gap * 2 + 14, 0))
+    var corner := origin + (Vector2(0, (tab.y + gap) * rows + 8) if upright else Vector2((tab.x + gap) * columns + 14, 0))
     _sheet.position = corner
     _sheet.size = Vector2(safe.end.x - 36, safe.end.y - 28) - corner
     var edge := 34.0

@@ -42,10 +42,10 @@ func _saved(key: String) -> Variant:
 func _saves() -> bool:
     DirAccess.remove_absolute(PATH)
     var state := Progress.read()
-    if not _check(state["unlocked_stage"]==1 and state["difficulty"]==0 and state["open_level"]==0 and state["side_view"] and state["stars"].size()==10 and Progress.total_stars()==0,"Empty save must give the defaults"): return false
+    if not _check(state["unlocked_stage"]==1 and state["difficulty"]==0 and state["open_level"]==0 and state["side_view"] and state["stars"].size()==15 and Progress.total_stars()==0,"Empty save must give the defaults"): return false
     _write({"unlocked_stage":7,"difficulty":2,"later":"kept"})
     state = Progress.read()
-    if not _check(state["unlocked_stage"]==7 and state["difficulty"]==2 and state["stars"]==[1,1,1,1,1,1,0,0,0,0] and state["best_times"][6]==[0.0,0.0,0.0],"Old save did not load"): return false
+    if not _check(state["unlocked_stage"]==7 and state["difficulty"]==2 and state["stars"]==[1,1,1,1,1,1,0,0,0,0,0,0,0,0,0] and state["best_times"][6]==[0.0,0.0,0.0],"Old save did not load"): return false
     Progress.record_run(3,2,100.0,1,2,0.3)
     if not _check(_saved("unlocked_stage")==7 and _saved("difficulty")==2 and _saved("later")=="kept","A result dropped old keys"): return false
     Progress.unlock(4)
@@ -55,10 +55,10 @@ func _saves() -> bool:
         _write({"unlocked_stage":bad,"difficulty":bad,"stars":bad,"star3_time":bad,"star3_flawless":bad,"best_times":bad})
         state = Progress.read()
         var number: bool = bad is int
-        if not _check(state["unlocked_stage"]==(5 if number else 1) and state["difficulty"]==(2 if number else (0 if bad==null else 1)) and Progress.total_stars()==(4 if number else 0) and state["star3_time"].count(false)==10 and state["best_times"][9]==[0.0,0.0,0.0],"Broken value not defaulted: %s" % [bad]): return false
+        if not _check(state["unlocked_stage"]==(5 if number else 1) and state["difficulty"]==(2 if number else (0 if bad==null else 1)) and Progress.total_stars()==(4 if number else 0) and state["star3_time"].count(false)==15 and state["best_times"][9]==[0.0,0.0,0.0],"Broken value not defaulted: %s" % [bad]): return false
     _write({"stars":["7",3.5,99,true],"star3_time":[1,"yes",true],"best_times":[["a",-4.0,INF],7,[12,13.5]]})
     state = Progress.read()
-    if not _check(state["stars"]==[0,0,3,0,0,0,0,0,0,0] and state["star3_time"][0]==false and state["star3_time"][2]==true,"Broken list items not defaulted"): return false
+    if not _check(state["stars"]==[0,0,3,0,0,0,0,0,0,0,0,0,0,0,0] and state["star3_time"][0]==false and state["star3_time"][2]==true,"Broken list items not defaulted"): return false
     return _check(state["best_times"][0]==[0.0,0.0,0.0] and state["best_times"][1]==[0.0,0.0,0.0] and state["best_times"][2]==[12.0,13.5,0.0],"Broken times not defaulted: %s" % [state["best_times"]])
 
 func _rules() -> bool:
@@ -123,11 +123,18 @@ func _locks() -> bool:
     if not _check(Progress.unlocked_stage()==10 and Progress.open_level()==0,"Nine stages opened the next difficulty"): return false
     if not _check(Progress.record_run(10,0,500.0,0,5,0.1)["opened"]==1 and Progress.next_level(0)==1 and Progress.next_level(1)==0,"Easy did not open normal"): return false
     if not _check(Progress.record_run(10,0,400.0,0,5,0.1)["opened"]==-1,"Normal opened twice"): return false
+    # The road past the citadel: open at once, also for who won it before there was one.
+    if not _check(Progress.unlocked_stage()==11,"A winner of the citadel must find the harbour open"): return false
+    for number in range(11,16):
+        Progress.unlock(number)
+        if not _check(Progress.record_run(number,0,500.0,0,5,0.1)["opened"]==-1,"Only the citadel opens a difficulty"): return false
+    Progress.unlock(16)
+    if not _check(Progress.unlocked_stage()==15,"There is no sixteenth stage"): return false
     Progress.set_difficulty(1)
-    if not _check(Progress.difficulty()==1 and Progress.unlocked_stage()==1 and Progress.total_stars()==10,"Normal must start at stage one and keep the stars"): return false
+    if not _check(Progress.difficulty()==1 and Progress.unlocked_stage()==1 and Progress.total_stars()==15,"Normal must start at stage one and keep the stars"): return false
     Progress.unlock(3)
     Progress.set_difficulty(0)
-    if not _check(Progress.unlocked_stage()==10 and Progress.reach(1)==3 and not Progress.side_view(),"The levels lost their own stages"): return false
+    if not _check(Progress.unlocked_stage()==15 and Progress.reach(1)==3 and not Progress.side_view(),"The levels lost their own stages"): return false
     Progress.set_difficulty(1)
     if not _check(Progress.record_run(10,1,500.0,0,5,0.1)["opened"]==2 and Progress.next_level(1)==2,"Normal did not open hard"): return false
     # A test round plays anything and writes nothing.
@@ -193,7 +200,18 @@ func _last_stage() -> bool:
     stage.player.hp = 1
     CaptainFall.now(self)
     stage._on_goal_body_entered(stage.player)
-    if not _check(stage.result_screen!=null and Progress.stars(10)==1 and Progress.open_level()==1 and Progress.reach(1)==1 and stage.result_screen.panel.get_node("StageName").text=="ÚJ NEHÉZSÉG NYÍLT: NORMÁL" and stage.result_screen.panel.get_node("Heading").text=="A KAPITÁNY LEGYŐZVE\nA HERCEGNŐ VÁRA A TIÉD!" and not stage.next_button.visible,"The closing summary is wrong"): return false
+    if not _check(stage.result_screen!=null and Progress.stars(10)==1 and Progress.open_level()==1 and Progress.reach(1)==1 and stage.result_screen.panel.get_node("StageName").text=="ÚJ NEHÉZSÉG NYÍLT: NORMÁL" and stage.result_screen.panel.get_node("Heading").text=="A KAPITÁNY LEGYŐZVE\nA HERCEGNŐ VÁRA A TIÉD!" and stage.next_button.visible,"The closing summary is wrong"): return false
+    if not await _fits(stage,[stage.next_button,stage.restart_button,stage.home_button]): return false
+    if not _check(Progress.unlocked_stage()==11,"The citadel did not open the harbour"): return false
+    await _unload(stage)
+    # The very last stage: nothing follows, and it opens no difficulty.
+    _write({"unlocked_stage":15,"difficulty":0,"open_level":1,"reach":[15,1,1]})
+    stage = await _load(15)
+    stage._on_goal_body_entered(stage.player)
+    if not _check(not stage.ended,"The last captain can be skipped"): return false
+    CaptainFall.now(self)
+    stage._on_goal_body_entered(stage.player)
+    if not _check(stage.result_screen!=null and Progress.stars(15)>=1 and Progress.open_level()==1 and Progress.unlocked_stage()==15 and not stage.next_button.visible and stage.result_screen.panel.get_node("Heading").text.begins_with("A CSILLAGŐR LEGYŐZVE"),"The end of the last stage is wrong: %s" % [stage.result_screen.panel.get_node("Heading").text if stage.result_screen else ""]): return false
     if not await _fits(stage,[stage.restart_button,stage.home_button]): return false
     await _unload(stage)
     return true
@@ -233,7 +251,7 @@ func _menus() -> bool:
         for i in range(3): await process_frame
         var plate: PanelContainer = title.get_node("StarTotal")
         var rect := plate.get_global_rect()
-        if not _check(plate.find_child("Count",true,false).text=="6 / 30" and root.get_visible_rect().encloses(rect),"Star total is wrong at %s" % size): return false
+        if not _check(plate.find_child("Count",true,false).text=="6 / 45" and root.get_visible_rect().encloses(rect),"Star total is wrong at %s" % size): return false
         for other: Control in [title._heading,title._play,title._stages,title.difficulty_button]:
             var area := other.get_global_rect()
             if other==title._heading: # Its box is wider than its words.

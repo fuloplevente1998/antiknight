@@ -61,7 +61,7 @@ func _road() -> bool:
                 var z: float = course["traps"][i][1]
                 for gap: Vector2 in gaps:
                     if not _check(z <= gap.x - 4.0 or z >= gap.y + 4.0, "A trap at a gap: %s %s" % [z, gap]): return false
-    return _check(Endless.stage_of(0) == 1 and Endless.stage_of(1) == 2 and Endless.stage_of(9) == 10 and Endless.stage_of(10) == 2 and Endless.health_factor(5) > Endless.health_factor(1) and Endless.health_factor(99) <= 2.2, "Order or factors")
+    return _check(Endless.stage_of(0) == 1 and Endless.stage_of(1) == 2 and Endless.stage_of(14) == 15 and Endless.stage_of(15) == 2 and Endless.health_factor(5) > Endless.health_factor(1) and Endless.health_factor(99) <= 2.2, "Order or factors")
 
 func _settle() -> Node:
     for i in range(6): await process_frame
@@ -84,7 +84,7 @@ func _run() -> bool:
     var nodes: Array[int] = []
     var far := 0
     var points := 0
-    for section in range(12):
+    for section in range(16):
         for enemy: Node in get_nodes_in_group("enemies"):
             enemy.process_mode = Node.PROCESS_MODE_DISABLED
         CaptainFall.now(self)
@@ -98,16 +98,16 @@ func _run() -> bool:
         if not _check(stage.stage_number == Endless.stage_of(section + 1) and stage.score.points == points and stage.player.hp == Endless.hp, "Section %d arrives wrong" % (section + 2)): return false
         if not _check(Progress.endless_best(0) > 0, "The record was not kept on the way"): return false
         nodes.append(int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)))
-    # The same world nine sections later is no bigger but for the added actors.
-    if not _check(nodes[9] < nodes[0] + 250 and nodes[10] < nodes[1] + 250 and get_nodes_in_group("captains").size() <= 2, "Sections pile up: %s" % [nodes]): return false
-    if not _check(stage.objective_label.text.contains("13") and stage.kill_label.text.contains(str(Endless.metres())), "The HUD: %s / %s" % [stage.objective_label.text, stage.kill_label.text]): return false
+    # The same world fourteen sections later is no bigger but for the added actors.
+    if not _check(nodes[14] < nodes[0] + 250 and nodes[15] < nodes[1] + 250 and get_nodes_in_group("captains").size() <= 2, "Sections pile up: %s" % [nodes]): return false
+    if not _check(stage.objective_label.text.contains("17") and stage.kill_label.text.contains(str(Endless.metres())), "The HUD: %s / %s" % [stage.objective_label.text, stage.kill_label.text]): return false
     var guard: Node = get_nodes_in_group("enemies").filter(func(foe) -> bool: return not foe.is_in_group("captains"))[0]
     if not _check(guard.damage > 0 and guard.max_hp == guard.hp, "A guard of a late section"): return false
     # A fall ends the run.
     stage.player.take_damage(100000)
     await process_frame
     var screen: Control = stage.result_screen
-    if not _check(stage.ended and screen != null and screen.result["record"] and screen.result["segment"] == 13 and screen.result["distance"] >= far, "No end panel"): return false
+    if not _check(stage.ended and screen != null and screen.result["record"] and screen.result["segment"] == 17 and screen.result["distance"] >= far, "No end panel"): return false
     if not _check(Progress.endless_best(0) == screen.result["distance"] and Progress.endless_best(1) == 0, "The record was not saved"): return false
     if not _check(stage.restart_button.visible and stage.home_button.visible and not stage.next_button.visible, "The end buttons"): return false
     var card: Rect2 = screen.panel.get_global_rect()

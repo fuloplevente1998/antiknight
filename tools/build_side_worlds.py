@@ -84,7 +84,7 @@ JOINTS = {
     15: (215, 325, 521, 695, 872),
 }
 PROPS.update({
-    11: [("daru", 4.4, "tall"), ("vitorla", 3.8, "tall"), ("halo", 2.2, "low"), ("haltarto", 1.5, "low"), ("hordok", 1.4, "low"),
+    11: [("daru", 4.4, "tall"), ("vitorla", 3.8, "tall"), ("halaszhalo", 2.2, "low"), ("haltarto", 1.5, "low"), ("hordok", 1.4, "low"),
          ("horgony", 1.8, "low"), ("kikotobak", 1.1, "low"), ("ladak", 1.5, "low"), ("lampaoszlop", 2.6, "low"), ("hajoorr", 1.5, "low"),
          ("kotelhalo", 2.2, "hang")],
     12: [("palma", 4.2, "tall"), ("satorbolt", 2.6, "low"), ("kaktusz", 2.2, "low"), ("korsok", 1.2, "low"), ("kut", 2.6, "low"),

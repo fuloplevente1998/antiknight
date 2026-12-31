@@ -23,7 +23,7 @@ func _verify() -> void:
         assert(enemy.visual_root.find_child("EnemyRig", true, false) != null, "Prior defender model lost")
     stage.queue_free()
     await process_frame
-    for number in range(2,11):
+    for number in range(2,16):
         stage=load("res://scenes/stage%d.tscn" % number).instantiate()
         root.add_child(stage)
         await process_frame

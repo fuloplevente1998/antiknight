@@ -27,7 +27,7 @@ func _verify() -> void:
     for text in OS.get_cmdline_user_args():
         if text.is_valid_int(): numbers.append(int(text))
         elif text.begins_with("level="): levels = [int(text.trim_prefix("level="))]
-    if numbers.is_empty(): numbers = range(2,11)
+    if numbers.is_empty(): numbers = range(2,16)
     for number: int in numbers:
         for level in range(3):
             if not _rules(number,level) or not _landmarks(number,level): return
@@ -99,8 +99,9 @@ func _rules(number: int, level: int) -> bool:
 func _landmarks(number: int, level: int) -> bool:
     Paint.use(number)
     var props: Dictionary = Dressing.pictures()
-    var muse: Dictionary = Paint.world["muse"]
-    if not _check(muse.size()==8,"Stage %d lost a landmark picture" % number): return false
+    # From stage 11 on the landmarks came in one set with the other pictures.
+    var muse: Dictionary = Paint.world["muse"] if number<=10 else Paint.world["props"]
+    if not _check(muse.size()>=8,"Stage %d lost a landmark picture" % number): return false
     for seed_value in range(25):
         var tag := " (stage %d, seed %d, level %d)" % [number,seed_value,level]
         var course: Dictionary = Course.compose(number,seed_value,level)

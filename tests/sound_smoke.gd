@@ -25,7 +25,7 @@ func _verify() -> void:
     for effect: String in Sound.EFFECTS:
         var stream: AudioStream = node._effects[effect]
         if not _check(stream!=null and stream.get_length()>0.02 and stream.get_length()<3.0,"Bad effect: "+effect): return
-    if not _check(StageSound.STAGES.size()==10,"Ten stages need music"): return
+    if not _check(StageSound.STAGES.size()==15,"Fifteen stages need music"): return
     var tracks := {"menu":"music"}
     for setup: Array in StageSound.STAGES:
         tracks[setup[0]] = "music"

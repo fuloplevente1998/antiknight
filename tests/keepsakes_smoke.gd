@@ -19,7 +19,7 @@ func _check(ok: bool, message: String) -> bool:
 func _verify() -> void:
     root.size = Vector2i(1280,720)
     if not _saves() or not _words(): return
-    for number in range(1, 11):
+    for number in range(1, 16):
         for level in ([0,1,2] if number in [1,2,10] else [number % 3]):
             if not await _laid(number, level): return
     if not await _taken(): return
@@ -38,7 +38,7 @@ func _saves() -> bool:
     _write({"unlocked_stage":4})
     if not _check(Progress.total_lilies() == 0 and Progress.cape() == 0 and Progress.pages().is_empty(), "An old save must start without keepsakes"): return false
     _write({"lilies":[3,"x",-1,99,null], "pages":[4,"7",44,4,1]})
-    if not _check(Progress.read()["lilies"].size() == 10 and Progress.read()["lilies"].all(func(mask): return mask >= 0 and mask < 32), "A broken lily list must be tidied: %s" % [Progress.read()["lilies"]]): return false
+    if not _check(Progress.read()["lilies"].size() == 15 and Progress.read()["lilies"].all(func(mask): return mask >= 0 and mask < 32), "A broken lily list must be tidied: %s" % [Progress.read()["lilies"]]): return false
     if not _check(Progress.pages() == [1,4], "A broken page list must be tidied: %s" % [Progress.pages()]): return false
     _write({"lilies":7, "pages":"all"})
     if not _check(Progress.total_lilies() == 0 and Progress.pages().is_empty(), "Broken keepsakes must read as none"): return false
@@ -59,7 +59,7 @@ func _words() -> bool:
         for text: String in page:
             var other := str(TranslationServer.get_translation_object("en").get_message(text))
             if not _check(not other.is_empty() and other != text, "Not translated: %s" % text.left(40)): return false
-    return _check(Journal.PAGES.size() == 10, "The journal must have ten pages")
+    return _check(Journal.PAGES.size() == 15, "The journal must have fifteen pages")
 
 func _open(number: int) -> Node3D:
     var stage: Node3D = load("res://scenes/main.tscn" if number == 1 else "res://scenes/stage%d.tscn" % number).instantiate()
@@ -117,12 +117,12 @@ func _taken() -> bool:
 func _journal() -> bool:
     for size: Vector2i in [Vector2i(1280,720), Vector2i(720,1280), Vector2i(2400,1080)]:
         root.size = size
-        _write({"pages":range(1,11)})
+        _write({"pages":range(1,16)})
         var menu: Control = load("res://scenes/title.tscn").instantiate()
         root.add_child(menu)
         for i in range(3): await process_frame
         menu.journal_button.pressed.emit()
-        for number in range(1, 11):
+        for number in range(1, 16):
             menu.journal.show_page(number)
             for i in range(2): await process_frame
             var text: Label = menu.journal._text

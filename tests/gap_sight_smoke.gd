@@ -15,7 +15,7 @@ func _initialize() -> void:
 
 func _verify() -> void:
     var seen := 0
-    for number in range(1,11):
+    for number in range(1,16):
         for level in range(3):
             for value in range(SEEDS):
                 var course: Dictionary = First.compose(value,level) if number==1 else Course.compose(number,value,level)

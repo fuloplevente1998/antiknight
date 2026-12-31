@@ -2,7 +2,7 @@ extends RefCounted
 # The daily challenge: one course a day, the same for everyone. The date alone
 # picks the stage and the seed, so nothing has to be fetched.
 
-const STAGES := 10
+const STAGES := 15
 
 static var active := false
 static var day := 0 # The day being played, yyyymmdd; kept past midnight.

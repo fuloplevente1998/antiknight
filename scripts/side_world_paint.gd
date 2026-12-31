@@ -13,7 +13,7 @@ const CAP_TAIL := 0.8 # Wall painted into the lower part of the cap picture.
 const CORNER_WIDTH := 2.0
 const CORNER_TAIL := 4.0
 # Where the first joint of the corner stones is painted; five equal ones follow.
-const JOINT := [0.27,0.165,0.17,0.228,0.215,0.19,0.22,0.2,0.17,0.215]
+const JOINT := [0.27,0.165,0.17,0.228,0.215,0.19,0.22,0.2,0.17,0.215,0.208,0.235,0.225,0.243,0.168]
 const BLEND := 2.5 # Beside a step the wall takes on the shade of the lower side.
 const SLAB_WIDTH := 2.06
 const BRIDGE_WIDTH := 2.5
@@ -194,7 +194,7 @@ static func block(parent: Node3D, top: float) -> void:
 static func water(parent: Node3D, z0: float, z1: float, surface: float) -> void:
     if not materials.has("moat"):
         var mat := ShaderMaterial.new()
-        mat.shader = preload("res://assets/materials/painted_water.gdshader") if world["water"] == "viz" else preload("res://assets/materials/painted_lava.gdshader")
+        mat.shader = preload("res://assets/materials/painted_lava.gdshader") if world["water"] == "lava" else preload("res://assets/materials/painted_water.gdshader")
         mat.set_shader_parameter("paint", texture("water"))
         materials["moat"] = mat
     var tool := SurfaceTool.new()

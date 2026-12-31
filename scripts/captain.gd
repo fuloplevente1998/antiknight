@@ -29,6 +29,11 @@ const STYLES := {
     8: {"name":"SZÁMSZERÍJÁSZ", "tall":2.7, "hp":540, "speed":2.4, "keeps":7.0, "moves":[["cut","shot"],["volley"],["dash"]]},
     9: {"name":"SZARVASVEZÉR", "tall":2.9, "hp":690, "speed":2.2, "wave":"fire", "shade":Color(0.92,0.95,0.92), "moves":[["smash","charge"],["slam"],["slam"]]},
     10: {"name":"KORONAŐR", "tall":2.75, "hp":690, "speed":2.7, "wave":"fire", "moves":[["cut","lunge"],["slam","double"],["vanish"]]},
+    11: {"name":"TENGERNAGY", "tall":2.7, "hp":720, "speed":2.6, "shield":true, "moves":[["cut","lunge"],["double"],["dash"]]},
+    12: {"name":"HOMOKVEZÉR", "tall":2.65, "hp":690, "speed":3.5, "moves":[["cut","dash"],["double"],["vanish"]]},
+    13: {"name":"KRISTÁLYLOVAG", "tall":2.9, "hp":780, "speed":2.1, "wave":"steam", "shade":Color(0.9,0.92,1.0), "moves":[["smash"],["slam"],["charge"]]},
+    14: {"name":"LÁPI ÓRIÁS", "tall":3.1, "hp":840, "speed":1.9, "wave":"steam", "shade":Color(0.92,0.96,0.9), "moves":[["smash","charge"],["slam"],["slam"]]},
+    15: {"name":"CSILLAGŐR", "tall":2.8, "hp":840, "speed":2.9, "wave":"fire", "moves":[["cut","lunge"],["shot","dash"],["volley","vanish"]]},
 }
 # reach: he starts it from this near; wind: the warning; hit: share of his damage;
 # rest: out of breath afterwards, the hero's chance. rush: [speed, time].
@@ -48,13 +53,14 @@ const SURPRISE := 3.0
 const PLUNGE := 1.6 # Struck from above.
 const WINDED := 1.25 # Struck while he is out of breath or stunned.
 const SHIELDED := 0.2
-const SEES := {7:8.0, 9:6.0} # Metres; 11 elsewhere.
+const SEES := {7:8.0, 9:6.0, 13:8.0, 14:8.0} # Metres; 11 elsewhere.
 const HEARS := 2.0 # Behind his back.
 const WALK := 2.4 # He paces so far to both sides of his post.
 const ROAR := 0.8
 const WIDTHS := { # Of the pictures, front/side/back; all are 512 high.
     1:[364,220,360], 2:[340,284,340], 3:[324,264,324], 4:[380,312,408], 5:[392,388,388],
     6:[340,280,352], 7:[372,276,340], 8:[392,372,356], 9:[356,296,328], 10:[348,300,364],
+    11:[332,172,280], 12:[252,172,260], 13:[256,240,272], 14:[312,192,292], 15:[260,208,260],
 }
 
 var number := 1

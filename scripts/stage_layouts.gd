@@ -44,6 +44,11 @@ const LAYOUTS := [
     {"length": 1100.0}, # 8 ARNYEKSZURDOK - 44 segments
     {"length": 1200.0}, # 9 FEKETEERDO ERODJE - 48 segments
     {"length": 1300.0}, # 10 A KORONA CITADELLAJA - 52 segments
+    {"length": 1300.0}, # 11 VIHARKIKOTO
+    {"length": 1300.0}, # 12 HOMOKVAROS
+    {"length": 1300.0}, # 13 KRISTALYBANYA
+    {"length": 1300.0}, # 14 LAPVILAG
+    {"length": 1300.0}, # 15 FELHOVAR
 ]
 
 

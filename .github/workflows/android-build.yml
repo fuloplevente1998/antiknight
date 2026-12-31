@@ -90,6 +90,7 @@ jobs:
               world_art_smoke
               scene_quality_smoke 1 2 3 4 5
               scene_quality_smoke 6 7 8 9 10
+              scene_quality_smoke 11 12 13 14 15
               side_sample_smoke
               knight_model_smoke
               progress_smoke
@@ -109,6 +110,8 @@ jobs:
               secrets_smoke 1 2 3
               secrets_smoke 4 5 6 7
               secrets_smoke 8 9 10
+              secrets_smoke 11 12 13
+              secrets_smoke 14 15
               gimmicks_smoke 2 level=0
               gimmicks_smoke 3 level=1
               gimmicks_smoke 4 level=2
@@ -118,6 +121,11 @@ jobs:
               gimmicks_smoke 8 level=2
               gimmicks_smoke 9 level=0
               gimmicks_smoke 10 level=1
+              gimmicks_smoke 11 level=0
+              gimmicks_smoke 12 level=1
+              gimmicks_smoke 13 level=2
+              gimmicks_smoke 14 level=0
+              gimmicks_smoke 15 level=1
               captains_smoke stage=1 level=1
               captains_smoke stage=2 level=2
               captains_smoke stage=3 level=0
@@ -128,6 +136,11 @@ jobs:
               captains_smoke stage=8 level=2
               captains_smoke stage=9 level=0
               captains_smoke stage=10 level=1
+              captains_smoke stage=11 level=2
+              captains_smoke stage=12 level=0
+              captains_smoke stage=13 level=1
+              captains_smoke stage=14 level=2
+              captains_smoke stage=15 level=0
               abilities_smoke stage=1 level=2
               abilities_smoke stage=2 level=0
               abilities_smoke stage=3 level=1
@@ -138,6 +151,11 @@ jobs:
               abilities_smoke stage=8 level=0
               abilities_smoke stage=9 level=1
               abilities_smoke stage=10 level=2
+              abilities_smoke stage=11 level=0
+              abilities_smoke stage=12 level=1
+              abilities_smoke stage=13 level=2
+              abilities_smoke stage=14 level=0
+              abilities_smoke stage=15 level=1
           - name: stages 2-5
             tests: |
               side_worlds_smoke 2 level=0
@@ -151,6 +169,13 @@ jobs:
               side_worlds_smoke 9 level=1
               side_worlds_smoke 6 level=1
               side_worlds_smoke 8 level=0
+          - name: stages 11-15
+            tests: |
+              side_worlds_smoke 11 level=2
+              side_worlds_smoke 12 level=0
+              side_worlds_smoke 13 level=1
+              side_worlds_smoke 14 level=2
+              side_worlds_smoke 15 level=0
     name: test (${{ matrix.name }})
     steps:
       - uses: actions/checkout@v5

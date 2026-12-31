@@ -112,7 +112,7 @@ ARANY LILIOM: %d / %d,ARANY LILIOM: %d / %d,GOLDEN LILIES: %d / %d
 ÚJ KÖPENY: %d LILIOMNÁL,ÚJ KÖPENY: %d LILIOMNÁL,NEW CAPE AT %d LILIES
 MINDEN KÖPENY A TIÉD,MINDEN KÖPENY A TIÉD,EVERY CAPE IS YOURS
 MÉG NINCS NAPLÓOLDALAD,MÉG NINCS NAPLÓOLDALAD,NO PAGES FOUND YET
-"Minden pályán egy oldal vár, a felső úton. Keresd meg mind a tízet!","Minden pályán egy oldal vár, a felső úton. Keresd meg mind a tízet!","One page waits on every stage, on the upper way. Find all ten!"
+"Minden pályán egy oldal vár, a felső úton. Keresd meg mindet!","Minden pályán egy oldal vár, a felső úton. Keresd meg mindet!","One page waits on every stage, on the upper way. Find them all!"
 Miért nem sietnek,Miért nem sietnek,Why they are not hurrying
 "Azt mondják, szörny jön a Citadella felé. Engem várnak, csak nem tudják. A kincstárhoz vezető utat őrzik, sorfalat álltak, íjászokat tettek a tetőkre. Én a régi zarándokúton jövök, ahol senki sem áll őrt. Ki őrizne egy harangot? Pedig én azért jövök. A többi csak zaj. A kapunál a strázsa rám nézett, és átengedett. Szörnyet várt, nem lovagot.","Azt mondják, szörny jön a Citadella felé. Engem várnak, csak nem tudják. A kincstárhoz vezető utat őrzik, sorfalat álltak, íjászokat tettek a tetőkre. Én a régi zarándokúton jövök, ahol senki sem áll őrt. Ki őrizne egy harangot? Pedig én azért jövök. A többi csak zaj. A kapunál a strázsa rám nézett, és átengedett. Szörnyet várt, nem lovagot.","They say a monster is coming to the Citadel. They are waiting for me; they just do not know it. They guard the road to the treasury, they have formed ranks and put archers on the roofs. I come by the old pilgrims' way, where no one stands watch. Who would guard a bell? Yet that is what I came for. The rest is only noise. At the gate the sentry looked at me and let me through. He was expecting a monster, not a knight."
 A kertek emlékeznek,A kertek emlékeznek,The gardens remember
@@ -245,3 +245,34 @@ TÁV,TÁV,DISTANCE
 %d m,%d m,%d m
 SZAKASZ,SZAKASZ,SECTION
 REKORD,REKORD,RECORD
+VIHARKIKÖTŐ,VIHARKIKÖTŐ,STORM HARBOUR
+A MÓLÓK VÉGÉN,A MÓLÓK VÉGÉN,AT THE END OF THE PIERS
+JUSS ÁT A KIKÖTŐN,JUSS ÁT A KIKÖTŐN,CROSS THE HARBOUR
+HOMOKVÁROS,HOMOKVÁROS,CITY OF SAND
+A NAGY BAZÁR,A NAGY BAZÁR,THE GREAT BAZAAR
+TALÁLJ UTAT A SIVATAGBAN,TALÁLJ UTAT A SIVATAGBAN,FIND A WAY THROUGH THE DESERT
+KRISTÁLYBÁNYA,KRISTÁLYBÁNYA,CRYSTAL MINE
+A KÉK MÉLYSÉG,A KÉK MÉLYSÉG,THE BLUE DEEP
+JUSS KI A BÁNYÁBÓL,JUSS KI A BÁNYÁBÓL,GET OUT OF THE MINE
+LÁPVILÁG,LÁPVILÁG,THE MARSHLANDS
+A LIDÉRCEK ÚTJA,A LIDÉRCEK ÚTJA,THE WISPS' WAY
+KELJ ÁT A LÁPON,KELJ ÁT A LÁPON,CROSS THE MARSH
+FELHŐVÁR,FELHŐVÁR,CLOUD CASTLE
+AZ ÉG KAPUJA,AZ ÉG KAPUJA,THE GATE OF THE SKY
+ÉRJ FEL A FELHŐVÁRBA,ÉRJ FEL A FELHŐVÁRBA,REACH THE CLOUD CASTLE
+TENGERNAGY,TENGERNAGY,ADMIRAL
+HOMOKVEZÉR,HOMOKVEZÉR,SAND WARLORD
+KRISTÁLYLOVAG,KRISTÁLYLOVAG,CRYSTAL KNIGHT
+LÁPI ÓRIÁS,LÁPI ÓRIÁS,MARSH GIANT
+CSILLAGŐR,CSILLAGŐR,STAR WARDEN
+A CSILLAGŐR LEGYŐZVE — AZ ÉG KAPUJA NYITVA ÁLL!,A CSILLAGŐR LEGYŐZVE — AZ ÉG KAPUJA NYITVA ÁLL!,THE STAR WARDEN IS DEFEATED — THE GATE OF THE SKY STANDS OPEN!
+A hang nyomában,A hang nyomában,Following the Sound
+"A harang szólt, és valaki a tengeren túl válaszolt rá. Egyetlen ütés, messziről, a víz felől. A Viharkikötőben a hajósok úgy tettek, mintha nem hallanák. Egy öreg matróz mégis megszólalt: apja idejében öt harang volt, öt helyen, és egymásnak feleltek. A többit elvitték hajóval, éjjel. A rakjegyzéket megtaláltam. Az első állomás: a homok.","A harang szólt, és valaki a tengeren túl válaszolt rá. Egyetlen ütés, messziről, a víz felől. A Viharkikötőben a hajósok úgy tettek, mintha nem hallanák. Egy öreg matróz mégis megszólalt: apja idejében öt harang volt, öt helyen, és egymásnak feleltek. A többit elvitték hajóval, éjjel. A rakjegyzéket megtaláltam. Az első állomás: a homok.","The bell rang, and someone across the sea answered. A single stroke, far away, from the water. In Storm Harbour the sailors acted as if they had not heard it. One old seaman spoke up all the same: in his father's day there were five bells in five places, and they answered one another. The rest were shipped away at night. I found the cargo list. The first stop: the sand."
+Amit a homok őriz,Amit a homok őriz,What the Sand Keeps
+"A bazárban mindent árulnak, csak választ nem. Végül egy szőnyegszövő nem szólt semmit, csak elém terített egy régi mintát. Anyám mintája volt, a kertből. Azt mondta, a mieink hozták ide, amikor elűzték őket, és kaptak érte vizet, házat, nevet. Nem mindenki felejtett el minket. Van, ahol csak nem kérdezte senki.","A bazárban mindent árulnak, csak választ nem. Végül egy szőnyegszövő nem szólt semmit, csak elém terített egy régi mintát. Anyám mintája volt, a kertből. Azt mondta, a mieink hozták ide, amikor elűzték őket, és kaptak érte vizet, házat, nevet. Nem mindenki felejtett el minket. Van, ahol csak nem kérdezte senki.","They sell everything in the bazaar except answers. In the end a carpet weaver said nothing, only spread an old pattern before me. It was my mother's, the one from the garden. The weaver told me our people brought it here when they were driven out, and were given water, a house and a name for it. Not everyone forgot us. In some places nobody ever asked."
+A kő visszaszól,A kő visszaszól,The Stone Answers
+"A bányában a kristály megőrzi a hangot. Ha elég mélyre mész, hallod, amit évekkel ezelőtt mondtak ott. Hallottam a bányászokat énekelni, aztán egy parancsot, aztán csendet. És alatta, egészen halkan, egy harangot. A kristálylovag nem kincset őriz. Azt őrzi, hogy senki ne hallgassa végig, amit a kő tud.","A bányában a kristály megőrzi a hangot. Ha elég mélyre mész, hallod, amit évekkel ezelőtt mondtak ott. Hallottam a bányászokat énekelni, aztán egy parancsot, aztán csendet. És alatta, egészen halkan, egy harangot. A kristálylovag nem kincset őriz. Azt őrzi, hogy senki ne hallgassa végig, amit a kő tud.","In the mine the crystal keeps every sound. Go deep enough and you hear what was said there years ago. I heard the miners singing, then an order, then silence. And beneath it, very faintly, a bell. The Crystal Knight guards no treasure. He guards against anyone listening to the end of what the stone knows."
+Lidércfény,Lidércfény,Will-o'-the-Wisp
+"A lápon azt mondják, a lidérc rossz útra visz. Engem egész éjjel vezettek, és reggelre egy süllyedő kápolnához értem. A harangja a vízben hevert, moha nőtte be, de amikor megkocogtattam, felelt. Az óriás nem támadt rám azonnal. Azt kérdezte, elviszem-e. Mondtam, hogy csak hallani akarom. Ezen sokáig gondolkodott.","A lápon azt mondják, a lidérc rossz útra visz. Engem egész éjjel vezettek, és reggelre egy süllyedő kápolnához értem. A harangja a vízben hevert, moha nőtte be, de amikor megkocogtattam, felelt. Az óriás nem támadt rám azonnal. Azt kérdezte, elviszem-e. Mondtam, hogy csak hallani akarom. Ezen sokáig gondolkodott.","In the marsh they say the wisps lead you astray. They led me all night, and by morning I had reached a sinking chapel. Its bell lay in the water, grown over with moss, but when I tapped it, it answered. The giant did not attack me at once. He asked if I would take it away. I said I only wanted to hear it. He thought about that for a long time."
+Öt harang,Öt harang,Five Bells
+"A Felhővárban lóg az ötödik. Innen látni, merre van a többi: a Citadella, a sivatag, a bánya, a láp, és köztük az út, amit megtettem. A Csillagőr azt mondta, azért hozták ide az utolsót, mert ide senki sem jön fel kérdezni. Feljöttem. Lent lassan hajnalodik. Ha most meghúzom a kötelet, mindenhol hallani fogják. És ezúttal mindenki tudni fogja, kié a hang.","A Felhővárban lóg az ötödik. Innen látni, merre van a többi: a Citadella, a sivatag, a bánya, a láp, és köztük az út, amit megtettem. A Csillagőr azt mondta, azért hozták ide az utolsót, mert ide senki sem jön fel kérdezni. Feljöttem. Lent lassan hajnalodik. Ha most meghúzom a kötelet, mindenhol hallani fogják. És ezúttal mindenki tudni fogja, kié a hang.","The fifth one hangs in the Cloud Castle. From here I can see where the others are: the Citadel, the desert, the mine, the marsh, and between them the road I have walked. The Star Warden said they brought the last one here because nobody climbs this high to ask. I climbed. Below, dawn is slowly breaking. If I pull the rope now, they will hear it everywhere. And this time everyone will know whose voice it is."

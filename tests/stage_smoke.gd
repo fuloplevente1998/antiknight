@@ -1,7 +1,8 @@
 extends SceneTree
 const CaptainFall = preload("res://tests/captain_fall.gd")
 
-const NAMES := ["VÁRUDVAR","A KIRÁLYI KERTEK","SAS-SZIRT","DERMEDT BÁSTYA","VASKOHÓ","SZÉLMALOM-VÖLGY","AZ ELFELEDETT KATAKOMBÁK","ÁRNYÉKSZURDOK","FEKETEERDŐ ERŐDJE","A KORONA CITADELLÁJA"]
+const NAMES := ["VÁRUDVAR","A KIRÁLYI KERTEK","SAS-SZIRT","DERMEDT BÁSTYA","VASKOHÓ","SZÉLMALOM-VÖLGY","AZ ELFELEDETT KATAKOMBÁK","ÁRNYÉKSZURDOK","FEKETEERDŐ ERŐDJE","A KORONA CITADELLÁJA",
+    "VIHARKIKÖTŐ","HOMOKVÁROS","KRISTÁLYBÁNYA","LÁPVILÁG","FELHŐVÁR"]
 
 func _initialize() -> void:
     call_deferred("_verify")
@@ -30,7 +31,7 @@ func _verify() -> void:
     for difficulty in range(3):
         progress.set_value("progress", "difficulty", difficulty)
         progress.save("user://reverse_platformer_progress.cfg")
-        for number in range(1, 11):
+        for number in range(1, 16):
             var path := "res://scenes/main.tscn" if number == 1 else "res://scenes/stage%d.tscn" % number
             var stage = load(path).instantiate()
             root.add_child(stage)
@@ -110,15 +111,15 @@ func _verify() -> void:
                 return
             CaptainFall.now(self)
             stage._on_goal_body_entered(stage.player)
-            if not _check(stage.ended and (number == 10 or stage._is_stage_unlocked(number+1)), "Level progression failed"):
+            if not _check(stage.ended and (number == 15 or stage._is_stage_unlocked(number+1)), "Level progression failed"):
                 return
             stage.queue_free()
             await process_frame
-    if not _check(layouts.size() == 10 and kinds.size() == 5, "Expected ten layouts and five enemy types"):
+    if not _check(layouts.size() == 15 and kinds.size() == 5, "Expected fifteen layouts and five enemy types"):
         return
     if not await _verify_combat():
         return
-    print("PASS: 30 stage/difficulty combinations, five enemies, outer physics, joystick aspect ratios, pause, captain gate, projectile damage and timed traps")
+    print("PASS: 45 stage/difficulty combinations, five enemies, outer physics, joystick aspect ratios, pause, captain gate, projectile damage and timed traps")
     quit(0)
 
 

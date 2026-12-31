@@ -21,7 +21,7 @@ func _initialize() -> void:
 func _verify() -> void:
     var stages := Array(OS.get_cmdline_user_args()).filter(func(arg: String) -> bool: return arg.is_valid_int()).map(func(arg: String) -> int: return int(arg))
     if stages.is_empty():
-        stages = range(1, 11)
+        stages = range(1, 16)
     for number: int in stages:
         for code: int in [77, 4021]:
             await _stage(number, code)
@@ -33,7 +33,7 @@ func _verify() -> void:
     quit(0)
 
 func _stage(number: int, code: int) -> void:
-    load("res://scripts/progress.gd").visit = {"difficulty":code % 3,"side_view":false,"unlocked_stage":10,"open_level":2,"reach":[10,10,10]}
+    load("res://scripts/progress.gd").visit = {"difficulty":code % 3,"side_view":false,"unlocked_stage":15,"open_level":2,"reach":[10,10,10]}
     SideWorldStage.course = {"stage":number}
     SideWorldStage.course_seed = code
     SideStageOne.course_seed = code

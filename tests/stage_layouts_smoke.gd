@@ -18,7 +18,7 @@ func _verify() -> void:
     var segment_length: float = SegmentBuilderScript.SEGMENT_LENGTH
     if not _check(StageLayoutsScript.LAYOUTS.size() == StageGenerator.STAGES.size(), "Layout count does not match stage count"):
         return
-    for number in range(1, 11):
+    for number in range(1, 16):
         var recipe: Dictionary = StageGenerator.STAGES[number - 1]
         var stage_width: float = float(recipe["width"])
         var gaps: Array = recipe["gaps"]
@@ -110,7 +110,7 @@ func _verify() -> void:
     # Seed strategy: shipped layouts are stable, stage seeds never
     # collide, and a run seed re-dresses without touching gameplay.
     var seen := {}
-    for number in range(1, 11):
+    for number in range(1, 16):
         var seed_value: int = StageLayoutsScript.stage_seed(number)
         if not _check(not seen.has(seed_value), "Stage seed collision at stage %d" % number):
             return
@@ -122,7 +122,7 @@ func _verify() -> void:
     var redressed := _decor_fingerprint(StageLayoutsScript.build_segments(3, 1, 0))
     if not _check(shipped != redressed, "Run seed did not change the dressing"):
         return
-    print("PASS: stage layouts lengths, segment counts, bounds, checkpoint and seed strategy for 10 stages")
+    print("PASS: stage layouts lengths, segment counts, bounds, checkpoint and seed strategy for 15 stages")
     quit(0)
 
 func _decor_fingerprint(segments: Array) -> String:

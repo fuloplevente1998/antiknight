@@ -130,7 +130,7 @@ func _verify_parallax() -> bool:
 # enemy, one hazard and one decor item after the director pass — and
 # the raw scatter itself must reach beyond the authored arc.
 func _verify_tail_content() -> bool:
-    for number in range(1, 11):
+    for number in range(1, 16):
         var raw: Array = StageLayoutsScript.build_segments(number)
         var directed: Array = EncounterDirectorScript.apply(raw, StageLayoutsScript.stage_seed(number))
         var foes := 0
@@ -366,7 +366,7 @@ func _verify_director() -> bool:
         and EncounterDirectorScript.hazard_multiplier(1) <= EncounterDirectorScript.hazard_multiplier(2),
         "Hazard density decreases across thirds"):
         return false
-    for number in range(1, 11):
+    for number in range(1, 16):
         var recipe: Dictionary = StageGenerator.STAGES[number - 1]
         var gaps: Array = recipe["gaps"]
         var raw: Array = StageLayoutsScript.build_segments(number)

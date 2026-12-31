@@ -12,7 +12,8 @@ const TALL := 3.05
 const WIDE := 3.0 # Of the opening in the side view.
 const LINTEL := 0.8
 const DROP_AT := 27.0 # The last gate falls shut behind his back.
-const PROPS := {1:"barrel", 2:"cauldron", 3:"barrel", 4:"cauldron", 5:"cauldron", 6:"barrel", 7:"chandelier", 8:"barrel", 9:"cauldron", 10:"chandelier"}
+const PROPS := {1:"barrel", 2:"cauldron", 3:"barrel", 4:"cauldron", 5:"cauldron", 6:"barrel", 7:"chandelier", 8:"barrel", 9:"cauldron", 10:"chandelier",
+    11:"barrel", 12:"barrel", 13:"chandelier", 14:"cauldron", 15:"chandelier"}
 
 var game: Node3D
 var end := 0.0

@@ -37,12 +37,15 @@
   (`upgrades.gd`: kard, páncél, pajzs, ital 3-3 fokozat), VÉGTELEN mód
   (`endless.gd`, külön rekord nehézségenként); szakadékperem földdel, fűvel,
   minden bónusz elérhető, alacsonyabb előtér-fű álló nézetben.
+- **11–15. pálya** (munkaág): kikötő, bazár, kristálybánya, láp, hattyúkert:
+  képek, kapitányok, küldetések, naplóoldalak, fogások; a következő nehézséget
+  továbbra is a 10. pálya nyitja. Álló nézetben pályaszínű a föld.
 - Hang, angol nyelv, képminőség, önteszt, nehézségzár.
 - Teszt: `android-build.yml`.
 
 ## Következő
-1. Muse bővítés beépítése: 11–15. pálya, új ellenfelek, 5 kapitány
-   (leírás: `docs/muse-uj-palyak/`, `docs/muse-ellenfelek/`).
+1. Új ellenfelek beépítése a Muse képeiből (10 közös + 5 pályafüggő, állatok,
+   lövedékek; leírás: `docs/muse-ellenfelek/`, `docs/muse-uj-palyak/`).
 2. Levi próbája: küldetések nehézsége, kapitányok nehézsége, képességek, napi kihívás,
    ÖNTESZT (5. pálya 2D 26 m: 203 ms akadás volt). A kész 3D-javítás mehet mainre.
 3. Levi további képhiba-jelzései.

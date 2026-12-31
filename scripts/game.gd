@@ -1,6 +1,6 @@
 extends Node3D
 
-@export_range(1, 10) var stage_number := 1
+@export_range(1, 15) var stage_number := 1
 const STATUS_FONT := 34 # Of the short messages at the top.
 const MENU_SIZE := 72.0 # Across the round buttons of the corner.
 const StageTwo = preload("res://scripts/stage_two.gd")
@@ -634,13 +634,15 @@ func _on_goal_body_entered(body: Node) -> void:
     var run := Progress.record_run(stage_number, difficulty_index, run_time, enemies_defeated, enemies_total, float(player.hp) / player.max_hp)
     var message := tr("%d. PÁLYA TELJESÍTVE") % stage_number
     var fresh := Progress.record_missions(stage_number, missions.met())
-    if stage_number < 10:
+    if stage_number < Progress.STAGES:
         _unlock_stage(stage_number + 1)
+        if stage_number == Progress.OPENS:
+            message = tr("A KAPITÁNY LEGYŐZVE — A HERCEGNŐ VÁRA A TIÉD!")
         _finish_game(message)
         next_button.visible = true
         next_button.move_to_front()
     else:
-        message = tr("A KAPITÁNY LEGYŐZVE — A HERCEGNŐ VÁRA A TIÉD!")
+        message = tr("A CSILLAGŐR LEGYŐZVE — AZ ÉG KAPUJA NYITVA ÁLL!")
         _finish_game(message)
     run.merge(Progress.keepsakes(stage_number, difficulty_index))
     run["new_cape"] = new_cape
@@ -814,7 +816,7 @@ func _select_stage(number: int) -> void:
         get_tree().call_deferred("change_scene_to_file", _stage_path(number))
 
 func _open_next_stage() -> void:
-    if stage_number < 10:
+    if stage_number < Progress.STAGES:
         Daily.stop()
         get_tree().call_deferred("change_scene_to_file", _stage_path(stage_number + 1))
 

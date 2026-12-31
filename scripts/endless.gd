@@ -33,9 +33,9 @@ static func start() -> void:
 static func stop() -> void:
     active = false
 
-# The first section is the gentle first stage, then worlds 2-10 round and round.
+# The first section is the gentle first stage, then worlds 2-15 round and round.
 static func stage_of(index: int) -> int:
-    return 1 if index == 0 else 2 + (index - 1) % 9
+    return 1 if index == 0 else 2 + (index - 1) % 14
 
 static func stage() -> int:
     return stage_of(segment)

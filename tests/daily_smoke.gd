@@ -40,9 +40,9 @@ func _calendar() -> bool:
     for pair in months:
         if not _check(Daily.index_of(pair[1]) - Daily.index_of(pair[0]) == 1, "Not neighbours: %s" % [pair]): return false
     var seen := {}
-    for day in range(20270101, 20270111):
+    for day in range(20270101, 20270116):
         seen[Daily.stage_of(day)] = true
-    if not _check(seen.size() == 10, "Ten days must bring ten stages: %s" % [seen.keys()]): return false
+    if not _check(seen.size() == 15, "Fifteen days must bring fifteen stages: %s" % [seen.keys()]): return false
     for bad in [0, -5, 5, 20261301, 20260100, 20260132, 999999999999]:
         if not _check(Daily.valid(bad) == 0, "Taken for a date: %d" % bad): return false
     return _check(Daily.valid(20261231) == 20261231 and Daily.text(20270105) == "2027. 01. 05." and Daily.valid(Daily.today()) > 0, "The date is wrong")
@@ -128,8 +128,8 @@ func _course() -> bool:
             if not _check(card != null and card._medal.won and card.panel.has_node("Streak") and card.panel.has_node("Score"), "No daily summary on stage %d" % number): return false
             await _close(stage)
         if not _check(laid[0] == laid[1], "Stage %d differs within a day" % wanted): return false
-        var other := day + 10 if day + 10 <= 20270131 else day - 10
-        if not _check(Daily.stage_of(other) == wanted, "Ten days later is another stage"): return false
+        var other := day + 15 if day + 15 <= 20270131 else day - 15
+        if not _check(Daily.stage_of(other) == wanted, "Fifteen days later is another stage"): return false
         Daily.start(other)
         var later = await _open(wanted)
         if not _check(var_to_str(StageOne.course if wanted == 1 else WorldStage.course).hash() != laid[0], "Stage %d is the same ten days later" % wanted): return false

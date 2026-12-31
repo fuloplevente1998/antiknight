@@ -133,7 +133,7 @@ func _aim() -> void:
     var out := maxf(0.0, -global_position.x - camera.position.x - BESIDE)
     camera.position += Vector3(out, _lift, -out * 0.35)
     camera.fov = lerpf(VIEW, TALL_VIEW, tall) + 6.0 * rush
-    camera.look_at(global_position + LEAD.lerp(TALL_LEAD, tall) + Vector3(_pace.x * 0.3, _lift * 0.25, 0))
+    camera.look_at(global_position + LEAD.lerp(TALL_LEAD, tall) + Vector3(_pace.x * 0.3, _lift * 0.45, 0))
 
 func _focus() -> Vector3:
     # Where the hero is drawn this frame, not where the last physics step left it.

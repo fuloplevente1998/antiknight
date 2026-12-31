@@ -13,7 +13,7 @@ uniform float relief = 0.0;
 uniform float wet = 0.0; // Sheen of damp or frozen stone against the light.
 uniform float span = 4.4; // Metres of one repeat.
 uniform float deep = 0.07; // Metres from the highest stone down to the joints.
-uniform sampler2D cracks : source_color, filter_linear_mipmap, hint_default_white; // By UV2, as deep as the vertex alpha says.
+uniform sampler2D cracks : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white; // Distance to the next crack by UV2; the vertex alpha says how far they gape.
 
 varying vec3 place;
 varying float flat_; // 0 on the front of a step.
@@ -48,8 +48,8 @@ void fragment() {
     float bump = clamp(dot(normal, sunward) / sunward.y - 1.0, -0.42, 0.45) * flat_;
     float hollow = mix(0.72, 1.0, smoothstep(0.05, 0.6, shape.b));
     vec3 colour = picture * COLOR.rgb * ink(wash) * gain * hollow;
-    float split = dot(texture(cracks, UV2).rgb, vec3(0.3, 0.5, 0.2));
-    colour *= mix(1.0, 0.16, (1.0 - smoothstep(0.004, 0.022, split)) * (1.0 - COLOR.a));
+    float gape = (1.0 - COLOR.a) * 0.42 - texture(cracks, UV2).r;
+    colour *= mix(1.0, 0.12, smoothstep(-0.05, 0.05, gape)) * (1.0 + 0.22 * smoothstep(-0.16, -0.05, gape) * (1.0 - smoothstep(-0.05, 0.0, gape)));
     vec4 fog = mist(place, CAMERA_POSITION_WORLD);
     float graze = 1.0 - clamp(-ray.y / far, 0.0, 1.0);
     vec3 sheen = ink(glow) * wet * graze * graze * graze * (0.25 + bump + picture.g) * hollow;

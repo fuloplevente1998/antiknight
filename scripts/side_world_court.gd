@@ -8,6 +8,7 @@ const THICK := 0.9
 const BAY := 8.0 # From pier to pier.
 const PIER := 0.55 # Half width of a pier.
 const MERLON := Vector2(0.95, 0.62) # Width and height of one tooth.
+const CLOTH := Color(0.82,0.8,0.84) # The sun on the wall would bleach the banners.
 const VIEW := 60.0 # The wall goes on this far behind the finish.
 # Paler pictures of the first stage: masonry, the wall of a bed and a slab.
 const PALE := {"wall":"rampart", "caps":"bed", "slab":"ledge"}
@@ -20,19 +21,19 @@ const LOOKS := {
         "trees":[["cypress_a",5.6,0.31],["cypress_b",5.0,0.4]], "share":0.86, "tint":Color(0.8,0.92,0.95)},
     2: {"bed":0.8, "flags":Color(1.0,0.94,0.82), "gain":0.82, "tall":3.4, "teeth":false, "banner":["fuggo_rozsa_1",2.5,1.33], "vine":["fuggo_rozsa_2",1.9,2.08], "drape":["fuggo_rozsa_2",0.8,2.08],
         "trees":[["ciprus",5.4,0.265]], "share":0.8, "tint":Color(0.9,0.96,0.96)},
-    3: {"bed":0.8, "flags":Color(0.86,0.8,0.72), "gain":0.78, "tall":2.6, "teeth":true, "banner":["fuggo_borostyan",2.0,1.45], "vine":["fuggo_borostyan",1.7,1.45], "drape":["fuggo_borostyan",0.8,1.45],
+    3: {"bed":0.8, "flags":Color(1.0,0.97,0.9), "gain":1.75, "tall":2.6, "teeth":true, "banner":["fuggo_borostyan",2.0,1.45], "vine":["fuggo_borostyan",1.7,1.45], "drape":["fuggo_borostyan",0.8,1.45],
         "trees":[["fenyo_1",5.0,0.89],["fenyo_2",4.6,0.47]], "share":0.6, "tint":Color(0.92,0.96,1.0)},
     4: {"bed":0.8, "flags":Color(0.72,0.86,1.0), "gain":0.86, "tall":4.2, "teeth":true, "banner":["kek_zaszlo",2.9,0.41], "vine":["jegcsapok",1.6,2.07], "drape":["jegcsapok",0.5,2.07],
         "trees":[["fenyo_1",4.8,0.66],["fenyo_2",4.4,0.44]], "share":0.6, "tint":Color(0.95,0.98,1.0)},
-    5: {"bed":0.8, "flags":Color(0.66,0.48,0.42), "gain":0.54, "tall":4.6, "teeth":false, "banner":["rudzaszlo",2.9,0.52], "vine":["lancok",2.4,0.81], "drape":[],
+    5: {"bed":0.8, "flags":Color(0.92,1.0,1.0), "gain":1.35, "tall":4.6, "teeth":false, "banner":["rudzaszlo",2.9,0.52], "vine":["lancok",2.4,0.81], "drape":[],
         "trees":[["kohotorony",5.0,0.62]], "share":0.16, "tint":Color(0.95,0.95,0.95)},
     6: {"bed":0.8, "flags":Color(1.0,0.86,0.62), "gain":0.8, "tall":2.0, "teeth":false, "banner":["fuggo_szolo",1.5,2.25], "vine":["fuggo_szolo",1.3,2.25], "drape":["fuggo_szolo",0.8,2.25],
         "trees":[["almafa",4.4,0.85]], "share":0.5, "tint":Color(0.92,0.96,0.92)},
-    7: {"bed":0.8, "flags":Color(0.68,0.6,0.74), "gain":0.52, "tall":5.2, "teeth":false, "banner":["rudzaszlo",3.0,0.47], "vine":["fuggo_pokhalo",2.1,1.77], "drape":[],
+    7: {"bed":0.8, "flags":Color(1.0,0.97,1.0), "gain":0.72, "tall":5.2, "teeth":false, "banner":["rudzaszlo",3.0,0.47], "vine":["fuggo_pokhalo",2.1,1.77], "drape":[],
         "trees":[["oszlop",4.8,0.53]], "share":0.3, "tint":Color(0.95,0.95,0.95)},
-    8: {"bed":0.8, "flags":Color(0.66,0.72,0.86), "gain":0.42, "tall":3.6, "teeth":true, "banner":["rongyos_zaszlo",2.8,0.37], "vine":["fuggo_lancok",1.9,2.09], "drape":["fuggo_lancok",0.8,2.09],
+    8: {"bed":0.8, "flags":Color(1.0,0.97,0.96), "gain":1.4, "tall":3.6, "teeth":true, "banner":["rongyos_cimer",2.7,0.37], "vine":["fuggo_lancok",1.9,2.09], "drape":["fuggo_lancok",0.8,2.09],
         "trees":[["fenyo",4.8,0.52],["szaraz_fa_1",4.6,0.6]], "share":0.5, "tint":Color(0.95,0.95,0.95)},
-    9: {"bed":0.8, "flags":Color(0.78,0.76,0.6), "gain":0.4, "tall":2.8, "teeth":true, "banner":["rudzaszlo",2.4,0.46], "vine":["fuggo_moha",1.7,1.9], "drape":["fuggo_moha",0.8,1.9],
+    9: {"bed":0.8, "flags":Color(1.0,0.93,0.68), "gain":1.3, "tall":2.8, "teeth":true, "banner":["rudzaszlo",2.4,0.46], "vine":["fuggo_moha",1.7,1.9], "drape":["fuggo_moha",0.8,1.9],
         "trees":[["fenyo_1",5.6,0.6],["fenyo_2",5.0,0.73]], "share":0.75, "tint":Color(0.95,0.95,0.95)},
     10: {"bed":0.86, "flags":Color(1.0,0.88,0.7), "gain":0.82, "tall":4.4, "teeth":true, "banner":["zaszlo_hosszu",3.1,0.49], "vine":["fuggo_viragok",2.0,1.75], "drape":["fuggo_viragok",0.86,1.75],
         "trees":[["ciprus",5.6,0.29]], "share":0.7, "tint":Color(0.88,0.95,0.96)},
@@ -90,7 +91,7 @@ static func _run(scene: Node3D, chunks: Dictionary, look: Dictionary, side: floa
         var banner: Array = look["banner"]
         var vine: Array = look["vine"]
         if i % 2 == 0:
-            _hang(scene, banner[0], Vector3(face, top-0.4, middle), Vector2(banner[2], 1.0)*banner[1], false)
+            _hang(scene, banner[0], Vector3(face, top-0.4, middle), Vector2(banner[2], 1.0)*banner[1], false, CLOTH)
             var part := rng.randf_range(0.6, 0.8)
             _hang(scene, vine[0], Vector3(face, top+0.06, middle+bay*0.31), Vector2(vine[2], 1.0)*vine[1]*part, rng.randf() < 0.5)
         else:
@@ -117,14 +118,14 @@ static func _drape(scene: Node3D, vine: Array, side: float, end: float, rng: Ran
         z += wide*0.5+rng.randf_range(1.6, 4.6)
 
 # A picture flat against a wall along the route; `at` is the middle of its upper edge.
-static func _hang(scene: Node3D, id: String, at: Vector3, size: Vector2, flip: bool) -> void:
+static func _hang(scene: Node3D, id: String, at: Vector3, size: Vector2, flip: bool, tint := Color.WHITE) -> void:
     var key := [id, int(floor(at.z/scene.CHUNK))]
     if not scene._bins.has(key):
         scene._bins[key] = scene._tool()
     var tool: SurfaceTool = scene._bins[key]
     var half := size.x*0.5*(-1.0 if flip else 1.0)
     for pick in [[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]]:
-        tool.set_color(Color.WHITE)
+        tool.set_color(tint)
         tool.set_uv(Vector2(0.004 if pick[0] < 0 else 0.996, 0.996*pick[1]+0.002))
         tool.set_uv2(Vector2.ZERO)
         tool.add_vertex(at+Vector3(0, -size.y*pick[1], half*pick[0]))

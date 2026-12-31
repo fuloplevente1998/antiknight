@@ -19,6 +19,14 @@ const PATH := 2.75 # Half width of the walkway; the unseen walls stand here.
 const ACROSS := [[-PATH,-2.45,0.5,0.9],[-2.45,-1.2,0.9,1.06],[-1.2,1.2,1.06,1.06],[1.2,2.45,1.06,0.9],[2.45,PATH,0.9,0.5]]
 # Single stones in the picture of the paving that may lie loose.
 const LOOSE := [Rect2(0.4404,0.0029,0.1230,0.1377), Rect2(0.0029,0.5029,0.1270,0.1445), Rect2(0.1357,0.0566,0.1445,0.1289), Rect2(0.2861,0.5312,0.1484,0.1289), Rect2(0.0029,0.6533,0.1270,0.1562), Rect2(0.2861,0.3906,0.1484,0.1348)]
+# Worlds with a painted paving of their own, and the stones to pick from it.
+const OWN_PAVING := {
+    3: [Rect2(0.1768,0.0098,0.1484,0.2305), Rect2(0.5098,0.7588,0.1484,0.2314), Rect2(0.1768,0.2578,0.1484,0.2344), Rect2(0.6758,0.3799,0.1494,0.2354)],
+    5: [Rect2(0.3418,0.7598,0.1523,0.2285), Rect2(0.6768,0.7588,0.1494,0.2305), Rect2(0.1748,0.6289,0.1494,0.2305), Rect2(0.0098,0.0088,0.1475,0.2305)],
+    7: [Rect2(0.6758,0.1328,0.1494,0.2305), Rect2(0.6758,0.6328,0.1494,0.2305), Rect2(0.5107,0.5078,0.1475,0.2305), Rect2(0.3438,0.1328,0.1494,0.2305)],
+    8: [Rect2(0.0107,0.6318,0.1514,0.2266), Rect2(0.5117,0.2607,0.1475,0.2295), Rect2(0.3447,0.6172,0.1494,0.2295), Rect2(0.1797,0.5088,0.1475,0.2295)],
+    9: [Rect2(0.3398,0.0664,0.1514,0.1680), Rect2(0.0107,0.7695,0.1436,0.1748), Rect2(0.5088,0.0156,0.1484,0.2188), Rect2(0.5088,0.2520,0.1484,0.2383)],
+}
 const LIP := 0.42 # Kerb between the walkway and the land beside it.
 const LAND := [[PATH,0.0,0.96],[9.0,0.0,0.88],[26.0,1.2,0.75],[90.0,7.0,0.68]] # Distance, rise, light.
 const DEPTH := 8.0
@@ -166,7 +174,8 @@ func _paint(id: String, shader: Shader) -> ShaderMaterial:
 static func own(id: String) -> String:
     return Court.PALE.get(id, id) if Paint.stage == 1 else id
 
-# The flagstones of the walkway, one picture in the colour of each world.
+# The flagstones of the walkway: painted for this world, or one picture for all
+# in the colour of each.
 func paving() -> ShaderMaterial:
     if not _mats.has("common/paving"):
         _mats["common/paving"] = flagstones()
@@ -176,8 +185,9 @@ static func flagstones() -> ShaderMaterial:
     var look: Dictionary = Court.LOOKS[Paint.stage]
     var mat := ShaderMaterial.new()
     mat.shader = preload("res://assets/materials/painted_paving.gdshader")
-    mat.set_shader_parameter("paint", Paint.texture("common/paving"))
-    mat.set_shader_parameter("form", preload("res://assets/backgrounds/side_common/paving_form.webp"))
+    var from := "" if OWN_PAVING.has(Paint.stage) else "common/"
+    mat.set_shader_parameter("paint", Paint.texture(from+"paving"))
+    mat.set_shader_parameter("form", Paint.texture(from+"paving_form"))
     mat.set_shader_parameter("span", Court.PAVING)
     mat.set_shader_parameter("wash", look["flags"])
     mat.set_shader_parameter("gain", look["gain"])
@@ -723,6 +733,7 @@ func _weather(land: Array) -> void:
     rng.seed = _course["seed"]*7+31
     var kinds: Array = TUFTS[land[0]]
     var slabs := _tool()
+    var stones: Array = OWN_PAVING.get(Paint.stage, LOOSE)
     for i in range(1, _parts.size()-1):
         var part: Array = _parts[i]
         var z: float = part[0]+0.9+rng.randf_range(0.0, 2.0)
@@ -731,7 +742,7 @@ func _weather(land: Array) -> void:
             var top := Terrain.path_at(_parts, i, z)
             if rng.randf() < 0.4:
                 var turn := rng.randf_range(-0.35, 0.35)
-                _loose(slabs, Vector3(side*rng.randf_range(2.22,2.4), top, z), (Terrain.path_at(_parts, i, z+0.4)-top)/0.4, side, turn, LOOSE[rng.randi() % LOOSE.size()])
+                _loose(slabs, Vector3(side*rng.randf_range(2.22,2.4), top, z), (Terrain.path_at(_parts, i, z+0.4)-top)/0.4, side, turn, stones[rng.randi() % stones.size()])
             for k in range(rng.randi_range(1, 3)):
                 var kind := rng.randi_range(0, 1)*2
                 var along := clampf(z+rng.randf_range(-0.8,0.8), part[0]+0.3, part[1]-0.3)
@@ -754,7 +765,7 @@ func _loose(tool: SurfaceTool, at: Vector3, slope: float, side: float, turn: flo
         var lean: float = 0.045+0.03*pick[1]*side # The outer edge rests on the kerb.
         var uv := cut.position+cut.size*Vector2(pick[0]+1, pick[1]+1)*0.5
         var corner := at+spot+Vector3(0, slope*spot.z, 0)
-        top.append([corner+Vector3(0, lean, 0), uv, 1.04])
+        top.append([corner+Vector3(0, lean, 0), uv, 0.93])
         foot.append([corner+Vector3(spot.x, 0, spot.z)*0.03+Vector3(0, -0.02, 0), uv.lerp(cut.get_center(), 0.3), 0.3])
     _quad(tool, top, Vector3.UP)
     for k in range(4):
@@ -925,12 +936,16 @@ func _arch(tool: SurfaceTool, x0: float, x1: float, z0: float, z1: float, top: f
     var low := func(k: int) -> Vector3:
         var t := absf(2.0*k/steps-1.0)
         return Vector3(x0, top-0.14-(tall-0.14)*(1.0-sqrt(maxf(0.0, 1.0-t*t))), lerpf(z0, z1, float(k)/steps))
+    var way := z0 # Along the curve, so that its stones keep their length.
     for k in range(steps):
         var a: Vector3 = low.call(k)
         var b: Vector3 = low.call(k+1)
         _quad(tool, _corners([[Vector3(x0,top,a.z),0.62],[Vector3(x0,top,b.z),0.62],[b,0.95],[a,0.95]], 2, 1), Vector3.LEFT)
         var back := Vector3(x1-x0, 0, 0)
-        _quad(tool, _corners([[a,0.6],[b,0.6],[b+back,0.42],[a+back,0.42]], 2, 0), Vector3.DOWN)
+        var on := way+a.distance_to(b)
+        _quad(tool, [[a,Vector2(way/_along,0),0.6], [b,Vector2(on/_along,0),0.6],
+            [b+back,Vector2(on/_along,back.x/_down),0.42], [a+back,Vector2(way/_along,back.x/_down),0.42]], Vector3.DOWN)
+        way = on
 
 # Corners [place, light] with the wall picture laid along two axes of the world.
 func _corners(points: Array, along: int, down: int) -> Array:
@@ -994,12 +1009,13 @@ func _slab(tool: SurfaceTool, x0: float, x1: float, z0: float, z1: float, top: f
         return
     for face: Array in [
         [Vector3.UP, light, [[x0,top,z0],[x0,top,z1],[x1,top,z1],[x1,top,z0]]],
-        [Vector3.DOWN, light*0.45, [[x0,bottom,z0],[x0,bottom,z1],[x1,bottom,z1],[x1,bottom,z0]]],
+        [Vector3.DOWN, light*0.34, [[x0,bottom,z0],[x0,bottom,z1],[x1,bottom,z1],[x1,bottom,z0]]],
         [Vector3.LEFT, light*0.72, [[x0,top,z0],[x0,top,z1],[x0,bottom,z1],[x0,bottom,z0]]],
         [Vector3.FORWARD, light*0.6, [[x0,top,z0],[x1,top,z0],[x1,bottom,z0],[x0,bottom,z0]]]]:
         var corners := []
         for p: Array in face[2]:
-            var uv := Vector2(p[2]/_along, p[0]/_down) if absf(face[0].y) > 0.5 else (Vector2(p[2]/_along, -p[1]/_down) if absf(face[0].x) > 0.5 else Vector2(p[0]/_along, -p[1]/_down))
+            # Overhead the courses lie across the way: along it they would run out into lines.
+            var uv := Vector2(p[0]/_along, p[2]/_down) if face[0].y < -0.5 else Vector2(p[2]/_along, p[0]/_down) if absf(face[0].y) > 0.5 else (Vector2(p[2]/_along, -p[1]/_down) if absf(face[0].x) > 0.5 else Vector2(p[0]/_along, -p[1]/_down))
             corners.append([Vector3(p[0], p[1], p[2]), uv, face[1]])
         _quad(tool, corners, face[0])
 

@@ -226,7 +226,7 @@ func _make_bridge(fresh: String, worn: String, region: Vector4) -> void:
         # Seen from behind, the cracks warn from the start.
         var top := Vector2(EDGE*2.0, long)
         if kind == "crumble":
-            list.append(Art.paved(self, long, position.z, 0.6 if id == fresh else 1.0, "crumble_broken", region))
+            list.append(Art.paved(self, long, position.z, 0.6 if id == fresh else 1.0))
         else:
             list.append(Art.flat(self, id, Vector3.ZERO, top, region, false))
         list.append(Art.scene(self, id, Vector3(0,-tall,-long*0.5-0.02), tall, EDGE*2.0))

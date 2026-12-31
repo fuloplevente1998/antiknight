@@ -489,6 +489,8 @@ func _layout_result(safe: Rect2, buttons: Array) -> void:
 
 func _show_result(heading: String, run: Dictionary) -> void:
     result_screen = StageResult.new()
+    if has_node("FrameMeter"): # Its lines would lie on the buttons.
+        get_node("FrameMeter").visible = false
     result_screen.setup(heading, StageGenerator.title(stage_number), run)
     result_screen.z_index = 100
     # The panel carries the message; the run's HUD makes way for it.

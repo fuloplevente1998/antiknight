@@ -63,8 +63,8 @@ static func flat(parent: Node3D, id: String, at: Vector3, size: Vector2, region 
     return card
 
 # Broken flagstones from kerb to kerb: the walkway's own paving goes on over
-# them, cracked as a picture shows it. `depth` 0..1 is how far it has split.
-static func paved(parent: Node3D, long: float, middle: float, depth: float, cracks: String, region: Vector4) -> MeshInstance3D:
+# them, with cracks between the kerbs. `depth` 0..1 is how far it has split.
+static func paved(parent: Node3D, long: float, middle: float, depth: float) -> MeshInstance3D:
     var tool := SurfaceTool.new()
     tool.begin(Mesh.PRIMITIVE_TRIANGLES)
     for band: Array in Scenery.ACROSS:
@@ -75,13 +75,13 @@ static func paved(parent: Node3D, long: float, middle: float, depth: float, crac
             tool.set_color(Color(tone, tone, tone, 1.0-depth))
             tool.set_normal(Vector3.UP)
             tool.set_uv(Scenery.tread(middle+z, x))
-            tool.set_uv2(Vector2(region.x+region.z*(x/Scenery.PATH+1.0)*0.5, region.y+region.w*(pick[1]+0.5)))
+            tool.set_uv2(Vector2(x, middle+z)/4.4)
             tool.add_vertex(Vector3(x, 0, z))
     if not materials.has("paved"):
         var mat: ShaderMaterial = Scenery.flagstones()
-        mat.set_shader_parameter("cracks", texture(cracks))
+        mat.set_shader_parameter("cracks", texture("crumble_cracks"))
         materials["paved"] = mat
-    return _node(parent, cracks, tool.commit(), materials["paved"], SCENE)
+    return _node(parent, "crumble_cracks", tool.commit(), materials["paved"], SCENE)
 
 # The top and the near edge of a walkable deck in the 3D view.
 static func deck(parent: Node3D, id: String, size: Vector3, top: float, region: Vector4, edge: float) -> void:

@@ -7,7 +7,7 @@
   felületekre. A 3D-t Claude készíti, a képeket Muse.
 
 ## Kiadás
-- main: 0.1.12 (kód 39) + weboldal. A munkaág ugyanez.
+- main: 0.1.13 (kód 40) + weboldal. A munkaág ugyanez.
 - Weboldal ÉLES: https://fuloplevente1998.github.io/antiknight/ (`web/`,
   `pages.yml`). Play-megjelenéskor a gomb linkre cserélendő (`web/index.html`).
 - Play-csomag: `store/play/`. Aláíró titkok a GitHubon, a `.jks` Levinél.
@@ -24,25 +24,23 @@
 - **6. fázis**: napi kihívás (`daily.gd`: dátum → pálya, jelvény,
   sorozat), pontszám (`score.gd`: ütéssor ×1–×5).
 - Két kis HUD-gomb, szünetlap (`pause_panel.gd`), álló nézet.
-- **0.1.10**: szebb titkos termek, angol „s” a csizmánál,
-  egyenletes segítő-kiosztás (`pickup.gd`); **MENTÉSEK** lap a főmenüben:
-  automatikus + 3 kézi mentés dátummal, idővel, csak a telefonon.
+- **MENTÉSEK** lap a főmenüben: automatikus + 3 kézi, csak a telefonon.
 - **0.1.11**: 3D mind a 10 pályán a várudvar-mockup felé: apró kőjárda, magas
-  ágyásfal, várfal, nagy fák, indák (`side_world_court.gd` `LOOKS` táblázat);
-  2D: szakadékszél, 3. pálya sziklái, 10. pálya ciprusai, egyenes felső út.
+  ágyásfal, várfal, nagy fák, indák (`side_world_court.gd` `LOOKS` táblázat).
 - **0.1.12**: domború kőjárda 3D-ben; Muse látképei az út végén (2–10.),
   kémény, oszlop, fenyők; képhiba-tesztek a build előtt (`scene_quality_smoke`,
   `scene_look_preview`), hibánál nem készül APK.
+- **0.1.13**: Muse saját járdái a 3., 5., 7., 8., 9. pályán; omló híd repedései,
+  boltívek, terasz alja, 8. pálya címeres zászlaja, elhagyott tárgy eltűnik a
+  kamera elől, a mérősáv nem lóg az eredményképernyőre.
 - Hang, angol nyelv, képminőség, önteszt, nehézségzár.
 - Teszt: `android-build.yml`.
 
 ## Következő
-1. Levi próbája (0.1.12 Teszt): kapitányok nehézsége, képességek, napi kihívás,
+1. Levi próbája (0.1.13 Teszt): kapitányok nehézsége, képességek, napi kihívás,
    ÖNTESZT (5. pálya 2D 26 m: 203 ms akadás volt). A kész 3D-javítás mehet mainre.
 2. Bolti/web képek kész (hu+en).
-3. Muse új járdaképei (a mostani 5 csíkos, nem került be), utána beépítés
-   pályánként (`flagstones()`).
-4. Képhibák: 5./7. plafonél, 8./9. kamera néha a talajba néz.
+3. Levi további képhiba-jelzései.
 
 ## Tudni kell
 - `tools/ground_side_props.py` egyszer futott le a képeken, újra NE.

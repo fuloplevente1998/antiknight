@@ -100,7 +100,16 @@ func _process(delta: float) -> void:
     var lift := sin(_age*2.4)*0.09
     _icon.position.y = lift
     _halo.position.y = lift
-    _halo.modulate.a = 0.85+sin(_age*3.1)*0.15
+    var there := _clear_of_camera()
+    _icon.modulate.a = there*(0.35 if had else 1.0)
+    _halo.modulate.a = there*(0.85+sin(_age*3.1)*0.15)
+
+# Missed and left behind, it must not float right before the camera behind the hero.
+func _clear_of_camera() -> float:
+    var camera := get_viewport().get_camera_3d()
+    if camera == null or camera.projection == Camera3D.PROJECTION_ORTHOGONAL:
+        return 1.0
+    return smoothstep(1.6, 3.2, global_position.z-camera.global_position.z)
 
 func _on_body_entered(body: Node3D) -> void:
     if not body.has_method("grant") or body.dead:

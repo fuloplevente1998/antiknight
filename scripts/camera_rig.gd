@@ -61,6 +61,15 @@ func side_size() -> float:
     var course: bool = target.get_parent().on_side_course()
     return maxf(8.8 if course else SIDE_HEIGHT, TALL_WIDTH * area.y / maxf(1.0, area.x))
 
+func _floor_center() -> float:
+    var lying: float = COURSE_FLOOR_CENTER if target.get_parent().on_side_course() else SIDE_FLOOR_CENTER
+    return lerpf(lying, side_size() * TALL_FLOOR, upright())
+
+# How much lower under the middle an upright phone shows the walkway: what
+# stands in front of it must sink as much, or it hides the wall.
+func side_sink() -> float:
+    return maxf(0.0, _floor_center() - COURSE_FLOOR_CENTER)
+
 func toggle_view() -> void:
     if target.get_parent().get("room_floor") > -INF:
         return # The secret chamber exists in the side view only.
@@ -141,9 +150,7 @@ func _focus() -> Vector3:
     if side_view:
         # Keep ordinary jumps inside a stable frame; follow only tall platforms.
         var ground: float = target.get_parent().side_ground_height(hero.z)
-        var floor_center: float = COURSE_FLOOR_CENTER if target.get_parent().on_side_course() else SIDE_FLOOR_CENTER
-        floor_center = lerpf(floor_center, side_size() * TALL_FLOOR, upright())
-        return Vector3(0, ground + floor_center + maxf(_shift, hero.y - ground - 4.8), hero.z + look_ahead)
+        return Vector3(0, ground + _floor_center() + maxf(_shift, hero.y - ground - 4.8), hero.z + look_ahead)
     return hero
 
 # From the main way to the level he last stood on, above or below it.

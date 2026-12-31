@@ -312,8 +312,10 @@ func _process(_delta: float) -> void:
                 group.scale = Vector3(1, tall, tall)
                 group.position.z = cam_z - _tile_width * 1.5 * tall
                 group.position.y += (tall - 1.0) * 8.8 * 0.53
+            elif float(entry["factor"]) == LAYER_FACTORS[4]:
+                group.position.y -= _rig.side_sink()
     if _earth != null:
         var level := _rig.global_position.y - SIDE_X[4] * tan(CameraRig.COURSE_TILT)
-        Upright.follow(_earth, _rig, level + BORDER_TOP - BORDER_SIZE.y, cam_z)
+        Upright.follow(_earth, _rig, level - _rig.side_sink() + BORDER_TOP - BORDER_SIZE.y, cam_z)
     if _horizon != null:
         _horizon.position = Vector3(_rig.global_position.x, 0, cam_z)

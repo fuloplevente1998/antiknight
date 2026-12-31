@@ -159,4 +159,6 @@ func _process(_delta: float) -> void:
             var tall := Upright.growth(_rig)
             entry[0].scale = Vector3(1, tall, tall)
             entry[0].position.y += (1.0-tall)*(LOWEST-0.3)
-    Upright.follow(_earth, _rig, climb+LOWEST+FRONT_TOP-FRONT_SIZE.y, at.z)
+        elif layer == FRONT:
+            entry[0].position.y -= _rig.side_sink()
+    Upright.follow(_earth, _rig, climb-_rig.side_sink()+LOWEST+FRONT_TOP-FRONT_SIZE.y, at.z)

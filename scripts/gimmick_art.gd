@@ -7,6 +7,7 @@ const SOLID = preload("res://assets/materials/gimmick_solid.gdshader")
 const ART := "res://assets/gimmicks/%s.webp"
 const STONY := ["crumble", "crumble_broken", "rubble"]
 const Paint = preload("res://scripts/side_world_paint.gd")
+const Scenery = preload("res://scripts/side_world_scene3d.gd")
 const SIDE := 4
 const SCENE := 2
 static var materials := {}
@@ -60,6 +61,27 @@ static func flat(parent: Node3D, id: String, at: Vector3, size: Vector2, region 
     card.position = at
     card.set_instance_shader_parameter("region", region)
     return card
+
+# Broken flagstones from kerb to kerb: the walkway's own paving goes on over
+# them, cracked as a picture shows it. `depth` 0..1 is how far it has split.
+static func paved(parent: Node3D, long: float, middle: float, depth: float, cracks: String, region: Vector4) -> MeshInstance3D:
+    var tool := SurfaceTool.new()
+    tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for band: Array in Scenery.ACROSS:
+        for pick: Array in [[0,-0.5],[1,-0.5],[1,0.5],[0,-0.5],[1,0.5],[0,0.5]]:
+            var x: float = band[pick[0]]
+            var z: float = long*pick[1]
+            var tone: float = band[2+pick[0]]*0.94
+            tool.set_color(Color(tone, tone, tone, 1.0-depth))
+            tool.set_normal(Vector3.UP)
+            tool.set_uv(Scenery.tread(middle+z, x))
+            tool.set_uv2(Vector2(region.x+region.z*(x/Scenery.PATH+1.0)*0.5, region.y+region.w*(pick[1]+0.5)))
+            tool.add_vertex(Vector3(x, 0, z))
+    if not materials.has("paved"):
+        var mat: ShaderMaterial = Scenery.flagstones()
+        mat.set_shader_parameter("cracks", texture(cracks))
+        materials["paved"] = mat
+    return _node(parent, cracks, tool.commit(), materials["paved"], SCENE)
 
 # The top and the near edge of a walkable deck in the 3D view.
 static func deck(parent: Node3D, id: String, size: Vector3, top: float, region: Vector4, edge: float) -> void:

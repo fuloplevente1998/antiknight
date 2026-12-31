@@ -6,6 +6,7 @@ const Ferry = preload("res://scripts/moving_platform.gd")
 const Sound = preload("res://scripts/sound.gd")
 
 const HALF := 2.6 # Half the width of the walkway.
+const EDGE := 2.74 # A bridge is seen up to the kerbs.
 const FRONT := -2.74 # Side view: just in front of the painted walkway.
 const FEET := 0.9 # The hero's origin is this far above the soles.
 const SURFACE := 1.2 # Liquid below its bank (side_world_stage.gd).
@@ -223,9 +224,19 @@ func _make_bridge(fresh: String, worn: String, region: Vector4) -> void:
         var tall := 0.72 if id == fresh else 0.92
         list.append(Art.side(self, id, Vector3(FRONT, 0.05-tall, 0), tall, long+0.1))
         # Seen from behind, the cracks warn from the start.
-        list.append(Art.flat(self, "crumble_broken" if kind == "crumble" else id, Vector3(0,0.0,0), Vector2(HALF*2.0,long), region, false))
-        list.append(Art.scene(self, id, Vector3(0,-tall,-long*0.5-0.02), tall, HALF*2.0))
-    _show(_more, "fade", 0.0)
+        var top := Vector2(EDGE*2.0, long)
+        if kind == "crumble":
+            list.append(Art.paved(self, long, position.z, 0.6 if id == fresh else 1.0, "crumble_broken", region))
+        else:
+            list.append(Art.flat(self, id, Vector3.ZERO, top, region, false))
+        list.append(Art.scene(self, id, Vector3(0,-tall,-long*0.5-0.02), tall, EDGE*2.0))
+    _fade(_more, 0.0)
+
+# The paving of a bridge cannot fade, it just goes.
+func _fade(cards: Array, value: float) -> void:
+    _show(cards, "fade", value)
+    for card: MeshInstance3D in cards:
+        card.visible = value > 0.0
 
 func _run_bridge(delta: float) -> void:
     var half: float = (item["z1"]-item["z0"])*0.5
@@ -259,8 +270,8 @@ func _run_bridge(delta: float) -> void:
         if not card.has_meta("y"):
             card.set_meta("y", card.position.y)
         card.position.y = float(card.get_meta("y"))-drop+shake
-    _show(_cards, "fade", 0.0 if worn else fade)
-    _show(_more, "fade", fade if worn else 0.0)
+    _fade(_cards, 0.0 if worn else fade)
+    _fade(_more, fade if worn else 0.0)
 
 # --- 5: lava spouts over the gaps, steam vents in the ground ---------------
 

@@ -7,7 +7,7 @@
   felületekre. A 3D-t Claude készíti, a képeket Muse.
 
 ## Kiadás
-- main: 0.1.11 (kód 38) + weboldal. A munkaág ugyanez.
+- main: 0.1.12 (kód 39) + weboldal. A munkaág ugyanez.
 - Weboldal ÉLES: https://fuloplevente1998.github.io/antiknight/ (`web/`,
   `pages.yml`). Play-megjelenéskor a gomb linkre cserélendő (`web/index.html`).
 - Play-csomag: `store/play/`. Aláíró titkok a GitHubon, a `.jks` Levinél.
@@ -23,24 +23,26 @@
   dupla ugrás (3. után), vágta (5.), pajzstörés (7.), hozzájuk titkos utak.
 - **6. fázis**: napi kihívás (`daily.gd`: dátum → pálya, jelvény,
   sorozat), pontszám (`score.gd`: ütéssor ×1–×5).
-- Levi 135–137.: emelkedő mögött nincs rejtett szakadék; két kis HUD-gomb,
-  szünetlap (`pause_panel.gd`); új álló nézet; 2D felső szint és 3D
-  illesztések (boltíves terasz, szakadékperem) szebbek.
+- Két kis HUD-gomb, szünetlap (`pause_panel.gd`), álló nézet.
 - **0.1.10**: szebb titkos termek, angol „s” a csizmánál,
   egyenletes segítő-kiosztás (`pickup.gd`); **MENTÉSEK** lap a főmenüben:
   automatikus + 3 kézi mentés dátummal, idővel, csak a telefonon.
 - **0.1.11**: 3D mind a 10 pályán a várudvar-mockup felé: apró kőjárda, magas
   ágyásfal, várfal, nagy fák, indák (`side_world_court.gd` `LOOKS` táblázat);
   2D: szakadékszél, 3. pálya sziklái, 10. pálya ciprusai, egyenes felső út.
+- **0.1.12**: domború kőjárda 3D-ben; Muse látképei az út végén (2–10.),
+  kémény, oszlop, fenyők; képhiba-tesztek a build előtt (`scene_quality_smoke`,
+  `scene_look_preview`), hibánál nem készül APK.
 - Hang, angol nyelv, képminőség, önteszt, nehézségzár.
 - Teszt: `android-build.yml`.
 
 ## Következő
-1. Levi próbája (0.1.11 Teszt): kapitányok nehézsége, képességek, napi kihívás,
+1. Levi próbája (0.1.12 Teszt): kapitányok nehézsége, képességek, napi kihívás,
    ÖNTESZT (5. pálya 2D 26 m: 203 ms akadás volt). A kész 3D-javítás mehet mainre.
 2. Bolti/web képek kész (hu+en).
-3. Muse: 18 kép a 3D-hez (`docs/muse-3d/`), utána beépítés.
-4. Képhibák: 7. pálya sötét 3D-ben, 9. fényfolt, 8./10. hídlap sarka.
+3. Muse új járdaképei (a mostani 5 csíkos, nem került be), utána beépítés
+   pályánként (`flagstones()`).
+4. Képhibák: 5./7. plafonél, 8./9. kamera néha a talajba néz.
 
 ## Tudni kell
 - `tools/ground_side_props.py` egyszer futott le a képeken, újra NE.

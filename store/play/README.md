@@ -48,4 +48,4 @@ A workflow **nem** tölt fel semmit a Playre.
 ## Következő kiadás
 Minden feltöltéshez nagyobb `version/code` kell, mindhárom presetben
 (`export_presets.cfg`), a `version/name` és a `project.godot`
-`config/version` pedig együtt változik. Most: 0.1.11, kód 38.
+`config/version` pedig együtt változik. Most: 0.1.12, kód 39.

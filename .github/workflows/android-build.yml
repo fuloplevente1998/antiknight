@@ -88,6 +88,8 @@ jobs:
               segment_builder_smoke
               side_view_smoke
               world_art_smoke
+              scene_quality_smoke 1 2 3 4 5
+              scene_quality_smoke 6 7 8 9 10
               side_sample_smoke
               knight_model_smoke
               progress_smoke
@@ -181,7 +183,10 @@ jobs:
       - uses: ./.github/actions/godot
 
       - name: Capture gameplay previews
-        run: printf '%s\n' preview_capture side_course_preview side_sample_preview | xargs -P 2 -I{} bash .github/scripts/run_preview.sh {}
+        run: |
+          printf '%s\n' preview_capture side_course_preview side_sample_preview \
+            "scene_look_preview 1 2 3 4 5" "scene_look_preview 6 7 8 9 10" \
+            | xargs -P 2 -L 1 bash .github/scripts/run_preview.sh
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -194,7 +199,7 @@ jobs:
   # Separate test app: installs beside the store version. Built as a release, so
   # that its speed is the real one, and shows a frame meter (feature "tester").
   debug-apk:
-    needs: prepare
+    needs: [prepare, test, previews] # Nothing is built from a broken game.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -240,7 +245,7 @@ jobs:
 
   # Signed files for the Play Console. Secrets never reach pull requests.
   release:
-    needs: prepare
+    needs: [prepare, test, previews] # Nothing is built from a broken game.
     if: needs.prepare.outputs.signing == 'true' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 40

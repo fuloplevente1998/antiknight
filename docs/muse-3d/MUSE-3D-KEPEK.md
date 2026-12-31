@@ -2,7 +2,7 @@
 
 A 3D nézethez kellenek; ami itt nincs, azt a meglévő képekből már megoldottam.
 
-**Neked, Levi:** másold be Muse-nak a vonal alatti részt, és csatold mellé a 2–10. pálya mockupképét. Az első 3 kép után álljon meg, azokat küldd el nekem. A kész képek egy zipben jöjjenek.
+**Neked, Levi:** a `Muse-3D-csomag.zip`-ben a prompt és a 9 mockupkép együtt van, azt add oda neki. Az első 3 kép után álljon meg, azokat küldd el nekem. A kész képek egy zipben jöjjenek.
 
 ---
 
@@ -73,7 +73,7 @@ Felülnézeti, ismétlődő kőburkolat. Vászon: 1024×1024. A többi pályán 
 
 Közös szöveg mindegyik elé:
 
-> Seamless tileable hand-painted game texture of stone paving, seen exactly from above, no perspective. Rectangular flagstones in a running bond, 6 rows, about 4 stones per row, slightly uneven edges, narrow darker joints. Flat even light, no cast shadows, no bright or dark spot that would show when repeated. Left edge continues on the right edge, top edge continues on the bottom edge. Fills the whole canvas.
+> Seamless tileable hand-painted game texture of stone paving, seen exactly from above, no perspective. Rectangular flagstones in a running bond, 6 rows, about 4 stones per row, slightly uneven edges, joints clearly darker than every stone (the game reads the depth from them). Flat even light, no cast shadows, no bright or dark spot that would show when repeated. Left edge continues on the right edge, top edge continues on the bottom edge. Fills the whole canvas.
 
 ### `p03_3d_jarda.png`
 > Rough grey-brown mountain slabs, small tufts of moss in a few joints.

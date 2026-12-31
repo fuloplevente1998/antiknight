@@ -7,6 +7,7 @@ uniform vec4 veil : source_color = vec4(0.01, 0.015, 0.04, 0.85);
 uniform vec4 warmth : source_color = vec4(1.0, 0.55, 0.2, 0.16);
 uniform vec4 lights[MOST]; // Place in pixels, reach in pixels, strength.
 uniform int count = 0;
+uniform float strength = 1.0;
 
 void fragment() {
     float dark = 1.0;
@@ -17,7 +18,7 @@ void fragment() {
         dark *= 1.0 - open;
         warm = max(warm, open * near * 1.6);
     }
-    float cover = veil.a * dark;
+    float cover = veil.a * strength * dark;
     float glow = warmth.a * warm * (1.0 - cover);
     COLOR = vec4(mix(veil.rgb, warmth.rgb, glow / max(glow + cover, 0.001)), cover + glow);
 }

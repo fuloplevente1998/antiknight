@@ -133,6 +133,10 @@ func _process(delta: float) -> void:
     for part in get_children():
         if part is Gimmick and part.kind == "torch" and not part.taken and absf(part.position.z-hero.z) < 30.0:
             _light(spots, camera, part.position+Vector3(0,1.1,0), 1.9, 0.9, pixels)
+    # From behind the hero the lights stand in a line in the middle of the picture:
+    # a full veil would only black out the sides of the way.
+    var flat := camera.projection == Camera3D.PROJECTION_ORTHOGONAL
+    _veil.set_shader_parameter("strength", 1.0 if flat else (0.66 if number == DARK else 0.4))
     _veil.set_shader_parameter("count", spots.size())
     while spots.size() < MOST:
         spots.append(Vector4.ZERO)
@@ -141,6 +145,8 @@ func _process(delta: float) -> void:
 func _light(spots: PackedVector4Array, camera: Camera3D, at: Vector3, reach: float, power: float, pixels: Vector2) -> void:
     if spots.size() >= MOST or camera.is_position_behind(at):
         return
+    if camera.projection == Camera3D.PROJECTION_PERSPECTIVE: # None that the camera is just passing.
+        power *= smoothstep(3.0, 7.0, camera.global_position.distance_to(at))
     var centre := camera.unproject_position(at)
     var edge := camera.unproject_position(at+camera.global_basis.y*reach)
     spots.append(Vector4(centre.x*pixels.x, centre.y*pixels.y, centre.distance_to(edge)*pixels.y, power))

@@ -7,7 +7,7 @@
   felületekre. A 3D-t Claude készíti, a képeket Muse.
 
 ## Kiadás
-- main: 0.1.6 (kód 33) + weboldal, CI zöld. Munkaág: 0.1.9 (kód 36).
+- main: 0.1.6 (kód 33) + weboldal, CI zöld. Munkaág: 0.1.10 (kód 37).
 - Weboldal ÉLES: https://fuloplevente1998.github.io/antiknight/ (`web/`,
   `pages.yml`). Play-megjelenéskor a gomb linkre cserélendő (`web/index.html`).
 - Play-csomag: `store/play/`. Aláíró titkok a GitHubon, a `.jks` Levinél.
@@ -26,14 +26,14 @@
 - Levi 135–137.: emelkedő mögött nincs rejtett szakadék; két kis HUD-gomb,
   szünetlap (`pause_panel.gd`); új álló nézet; 2D felső szint és 3D
   illesztések (boltíves terasz, szakadékperem) szebbek.
-- 0.1.9 után (APK-ban még nincs): szebb titkos termek, angol „s” a csizmánál,
+- **0.1.10**: szebb titkos termek, angol „s” a csizmánál,
   egyenletes segítő-kiosztás (`pickup.gd`); **MENTÉSEK** lap a főmenüben:
   automatikus + 3 kézi mentés dátummal, idővel, csak a telefonon.
 - Hang, angol nyelv, képminőség-fokozatok, önteszt, nehézségzár.
 - Teszt: CI-lista (`android-build.yml`).
 
 ## Következő
-1. Levi próbája (0.1.9 Teszt): kapitányok nehézsége, képességek, napi kihívás,
+1. Levi próbája (0.1.10 Teszt): kapitányok nehézsége, képességek, napi kihívás,
    ÖNTESZT (5. pálya 2D 26 m: 203 ms akadás volt). Main csak szóra.
 2. Bolti/web képek kész (hu+en); a weboldal main után frissül.
 3. 1. pálya első 100 m a mockup szintjén; táj a pályán kívül.

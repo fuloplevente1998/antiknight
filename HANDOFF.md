@@ -8,6 +8,7 @@
 
 ## Kiadás
 - main: **0.2 (kód 42)**, Levi engedte; a Play Console-ba Levi tölti fel.
+- Munkaág: **0.2.1 (kód 43)**: a képkocka-időzítő (Swappy) automata módja 30-ra zárt; most fix 60 a cél. Telefonon még igazolandó, main csak Levi szavára.
 - Weboldal ÉLES: https://fuloplevente1998.github.io/antiknight/ (`web/`,
   `pages.yml`). Play-megjelenéskor a gomb linkre cserélendő (`web/index.html`).
 - Play-csomag: `store/play/`. Aláíró titkok a GitHubon, a `.jks` Levinél.

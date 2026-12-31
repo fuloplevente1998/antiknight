@@ -25,10 +25,8 @@ var _given_up := {}
 
 func _ready() -> void:
     name = "PictureQuality"
-    # A screen of 120 Hz would otherwise spend the phone's strength on frames
-    # that cannot be held, and heat it up.
-    if watching and roundi(rate()) % 60 == 0:
-        Engine.max_fps = int(GOAL)
+    if watching:
+        Engine.max_fps = limit(rate())
     if steps.is_empty():
         steps = {false: 0, true: 0}
         if watching:
@@ -39,6 +37,12 @@ func _ready() -> void:
 static func rate() -> float:
     var hertz := DisplayServer.screen_get_refresh_rate()
     return roundf(hertz) if hertz > 20.0 else GOAL
+
+# A screen of 120 Hz would otherwise spend the phone's strength on frames that
+# cannot be held, and heat it up. Only one of 90 Hz and the like runs freely:
+# 60 frames do not divide evenly there. A phone may report a lowered rate.
+static func limit(hertz: float) -> int:
+    return int(GOAL) if hertz <= GOAL or roundi(hertz) % 60 == 0 else 0
 
 func show_side(enabled: bool) -> void:
     side = enabled
@@ -91,7 +95,9 @@ func _process(delta: float) -> void:
 
 # Takes one measurement, in frames a second.
 func judge(speed: float) -> void:
-    var goal := minf(GOAL, rate())
+    # Not the screen's present rate: a phone lowers that to 30 Hz when the
+    # game is slow, and 30 frames would then pass for smooth.
+    var goal := GOAL
     var last: int = STEPS[side].size() - 1
     if speed >= goal * ENOUGH or _given_up.get(side, false):
         _slow = 0

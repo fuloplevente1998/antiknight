@@ -49,6 +49,9 @@ func _run() -> void:
     _check(Quality.steps[true] == 0 and root.scaling_3d_scale == 1.0, "Where fewer lines win nothing, the picture must be sharp again")
     _measure(quality, 30.0, 6)
     _check(Quality.steps[true] == 0, "Giving up must last")
+    _check(Quality.limit(30.0) == 60 and Quality.limit(60.0) == 60 and Quality.limit(120.0) == 60 and Quality.limit(90.0) == 0, "A lowered screen must not lower the frames")
+    # In its automatic modes the pacer locks a phone that misses 60 to 30.
+    _check(ProjectSettings.get_setting("display/window/frame_pacing/android/swappy_mode") == 0, "The frame pacer must not halve the frames")
     Quality.steps = {false: 0, true: 0}
     quality._restore()
     _check(Quality.steps == {false: 2, true: 0}, "A new start tries one step better: %s" % Quality.steps)

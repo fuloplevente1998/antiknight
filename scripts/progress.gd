@@ -42,7 +42,7 @@ static func par_time(number: int, level: int) -> float:
 # The whole save, cleaned: per stage arrays are indexed by stage - 1, and
 # best_times[stage - 1][level] is 0.0 until that level was finished.
 static func read() -> Dictionary:
-    var state := _parse(_open())
+    var state := parse(_open())
     state.merge(visit, true)
     return state
 
@@ -88,7 +88,7 @@ static func pages() -> Array:
 # Saved the moment it is picked up: a fall later on does not take it back.
 static func keep(number: int, kind: String, slot: int) -> bool:
     var file := _open()
-    var state := _parse(file)
+    var state := parse(file)
     if kind == "page":
         if number not in state["pages"]:
             state["pages"].append(number)
@@ -121,7 +121,7 @@ static func _ones(mask: int) -> int:
 # Opens a stage on the chosen difficulty and on every easier one.
 static func unlock(number: int) -> bool:
     var file := _open()
-    var state := _parse(file)
+    var state := parse(file)
     for level in range(state["difficulty"] + 1):
         state["reach"][level] = clampi(maxi(state["reach"][level], number), 1, STAGES)
     _put_reach(file, state)
@@ -157,7 +157,7 @@ static func set_sound(on: bool) -> bool:
 
 static func set_difficulty(level: int) -> bool:
     var file := _open()
-    var state := _parse(file)
+    var state := parse(file)
     state["difficulty"] = clampi(level, 0, state["open_level"])
     _put_reach(file, state)
     return _store(file)
@@ -217,7 +217,7 @@ static func _learn(state: Dictionary) -> void:
 
 static func record_run(number: int, level: int, seconds: float, defeated: int, total: int, health: float) -> Dictionary:
     var file := _open()
-    var state := _parse(file)
+    var state := parse(file)
     var knew: Array = state["abilities"].duplicate()
     var result := apply_run(state, number, level, seconds, defeated, total, health)
     _learn(state)
@@ -261,7 +261,7 @@ static func apply_daily(state: Dictionary, day: int, level: int, seconds: float)
 
 static func record_daily(day: int, level: int, seconds: float) -> Dictionary:
     var file := _open()
-    var state := _parse(file)
+    var state := parse(file)
     var result := apply_daily(state, day, level, seconds)
     for key in ["daily_last_date", "daily_streak", "daily_badges", "daily_times", "daily_best"]:
         file.set_value(SECTION, key, state[key])
@@ -285,7 +285,7 @@ static func daily(day: int, level: int) -> Dictionary:
 # The best score of a stage on a difficulty; tells whether this one is it.
 static func record_score(number: int, level: int, points: int) -> Dictionary:
     var file := _open()
-    var state := _parse(file)
+    var state := parse(file)
     var row: Array = state["best_scores"][number - 1]
     var record: bool = points > row[level]
     if record:
@@ -296,7 +296,14 @@ static func record_score(number: int, level: int, points: int) -> Dictionary:
     return {"score": points, "score_best": row[level], "score_record": record}
 
 static func _store(file: ConfigFile) -> bool:
-    return not visit.is_empty() or file.save(SAVE_PATH) == OK
+    return not visit.is_empty() or write(file, SAVE_PATH)
+
+# Stamped with the local date and time, and put in place in one step: a game
+# that is stopped while it saves leaves the previous save whole.
+static func write(file: ConfigFile, path: String) -> bool:
+    file.set_value(SECTION, "saved_at", Time.get_datetime_string_from_system(false, true))
+    var fresh := path + ".new"
+    return file.save(fresh) == OK and DirAccess.rename_absolute(fresh, path) == OK
 
 # These always go together: a save with "reach" is never taken for an old one.
 static func _put_reach(file: ConfigFile, state: Dictionary) -> void:
@@ -310,7 +317,7 @@ static func _open() -> ConfigFile:
     file.load(SAVE_PATH) # A missing or unreadable file is an empty one.
     return file
 
-static func _parse(file: ConfigFile) -> Dictionary:
+static func parse(file: ConfigFile) -> Dictionary:
     var state := {
         "side_view": not (file.get_value(SECTION, "side_view", true) is bool) or file.get_value(SECTION, "side_view", true),
         "sound": not (file.get_value(SECTION, "sound", true) is bool) or file.get_value(SECTION, "sound", true),

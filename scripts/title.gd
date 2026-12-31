@@ -5,6 +5,7 @@ const Journal = preload("res://scripts/journal.gd")
 const Daily = preload("res://scripts/daily.gd")
 const DailyPage = preload("res://scripts/daily_page.gd")
 const Sound = preload("res://scripts/sound.gd")
+const SavePage = preload("res://scripts/save_page.gd")
 const FrameMeter = preload("res://scripts/frame_meter.gd")
 const SelfTest = preload("res://scripts/self_test.gd")
 
@@ -24,6 +25,8 @@ var journal_button: Button
 var journal: Journal # Only while it is open.
 var daily_button: Button
 var daily_page: DailyPage # Only while it is open.
+var save_button: Button
+var save_page: SavePage # Only while it is open.
 var _studio: Label
 var _star_total: PanelContainer
 var _peek := false # The locked difficulty is being shown on its button.
@@ -104,6 +107,10 @@ func _build_menu() -> void:
     sound_button.name = "Sound"
     UiKit.style_button(sound_button, 16, false, 12)
     _show_sound()
+    save_button = _button(_open_saves)
+    save_button.name = "Saves"
+    UiKit.style_button(save_button, 16, false, 12)
+    UiKit.set_content(save_button, preload("res://assets/ui/hud/icon_clock.png"), tr("MENTÉSEK"), 26, 16)
     _build_stages()
 
 func _show_reach() -> void:
@@ -163,9 +170,11 @@ func _arrange() -> void:
     var step := -(CORNER.x+12) if upright else CORNER.x+12
     sound_button.size = CORNER
     sound_button.position = language_button.position+Vector2(step, 0)
-    if _self_test: # Below the star total; upright the title is there, so at the bottom.
+    save_button.size = CORNER
+    save_button.position = Vector2(language_button.position.x, language_button.position.y+CORNER.y+12) if upright else _star_total.position+Vector2(0, _star_total.size.y+12)
+    if _self_test: # Beside it; upright the title is there, so at the bottom.
         _self_test.size = CORNER
-        _self_test.position = Vector2(safe.position.x+24, safe.end.y-CORNER.y-24) if upright else _star_total.position+Vector2(0, _star_total.size.y+12)
+        _self_test.position = Vector2(safe.position.x+24, safe.end.y-CORNER.y-24) if upright else save_button.position+Vector2(step, 0)
     if upright:
         _arrange_upright(safe)
         return
@@ -209,9 +218,9 @@ func _arrange_upright(safe: Rect2) -> void:
     var center := safe.get_center().x
     var column := minf(safe.size.x-96.0, 580.0)
     var title_size := int(clampf(safe.size.x*0.096, 48.0, 76.0))
-    _heading.position = Vector2(center-300, safe.position.y+88+title_size*1.25)
+    _heading.position = Vector2(center-300, safe.position.y+152+title_size*1.25)
     _heading.size = Vector2(600, 30)
-    _title.arrange(Rect2(safe.position.x, safe.position.y+80, safe.size.x, title_size*1.25), title_size)
+    _title.arrange(Rect2(safe.position.x, safe.position.y+144, safe.size.x, title_size*1.25), title_size)
     var bottom := safe.end.y-96.0
     var row := bottom-70-16-70
     _stages.position = Vector2(center-column*0.5, row)
@@ -278,6 +287,9 @@ func _switch_language() -> void:
     TranslationServer.set_locale(code)
     if not Progress.set_language(code):
         push_error("Unable to save language")
+    _rebuild()
+
+func _rebuild() -> void:
     for child in get_children():
         remove_child(child)
         child.queue_free()
@@ -309,6 +321,25 @@ func _open_daily() -> void:
 func _close_daily() -> void:
     daily_page.queue_free()
     daily_page = null
+
+func _open_saves() -> void:
+    save_page = SavePage.new()
+    save_page.name = "SavePage"
+    add_child(save_page)
+    save_page.setup()
+    save_page.back_pressed.connect(_close_saves)
+    save_page.restored.connect(_take_restored)
+
+func _close_saves() -> void:
+    save_page.queue_free()
+    save_page = null
+
+# The menu behind the page shows the game that was brought back.
+func _take_restored() -> void:
+    save_page = null
+    difficulty_index = Progress.difficulty()
+    unlocked_stage = Progress.unlocked_stage()
+    _rebuild()
 
 # Every stage may come up, also one the player has not reached yet.
 func _start_daily() -> void:

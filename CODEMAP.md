@@ -24,6 +24,7 @@ Csak célzott olvasáshoz. Sorok = fájlméret a mainen.
   `_is_stage_unlocked`, `_unlock_stage`), nehézség (`_load_difficulty`, `_apply_difficulty`),
   HUD/státusz, checkpoint/goal/trap események, játékos- és ellenfél-jelzések bekötése.
 - `scripts/progress.gd` — a mentés egyetlen helye (útvonal, betöltés/mentés, csillag-szabályok, `par_time` időcél); `scripts/stage_result.gd` — pálya végi összesítő (a gombokat a `game.gd` `_layout_result` rendezi). Teszt: `tests/progress_smoke.gd`.
+- `scripts/save_slots.gd` — kézi mentőhelyek (1–3, `antiknight_save_<n>.cfg`): `info`, `keep`, `restore`; időbélyeg: `progress.gd` `write` (`saved_at`). Lap: `scripts/save_page.gd`, gomb: `title.gd` `save_button`. Teszt: `tests/saves_smoke.gd`.
 - `scripts/daily.gd` — napi kihívás: dátumból pálya és mag (`start`, `stop`, `active`); mentés `progress.gd` `record_daily`; lap `scripts/daily_page.gd`, érem `scripts/daily_medal.gd`. Teszt: `tests/daily_smoke.gd`.
 - `scripts/score.gd` — pontszám és ütéssor a HUD-on (`hit`, `gain`, `hurt`, `finish`); legjobb: `progress.gd` `record_score`. Teszt: `tests/score_smoke.gd`.
 - `scripts/pause_panel.gd` — szünetlap (folytatás, újra, pályák, főmenü); a két kis HUD-gomb: `game.gd` `_menu_button`. Rejtett szakadék elleni teszt: `tests/gap_sight_smoke.gd`.

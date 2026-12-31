@@ -93,6 +93,7 @@ jobs:
               progress_smoke
               gap_sight_smoke
               daily_smoke
+              saves_smoke
               score_smoke
               self_test_smoke
               language_smoke

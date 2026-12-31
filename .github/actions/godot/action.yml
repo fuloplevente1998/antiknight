@@ -39,17 +39,20 @@ runs:
         NEED_TEMPLATES: ${{ inputs.templates == 'true' && steps.templates.outputs.cache-hit != 'true' }}
       run: bash .github/scripts/install_godot.sh
 
-    # Godot compares checksums, so an older cache only costs the import of what changed.
+    # Godot compares checksums of the pictures, so an older cache only costs the
+    # import of what changed. It misses changed import settings: see import_stamp.sh.
     - name: Restore imported assets
       id: imported
       uses: actions/cache/restore@v4
       with:
         path: .godot/imported
-        key: godot-import-v1-${{ hashFiles('assets/**', 'project.godot') }}
-        restore-keys: godot-import-v1-
+        key: godot-import-v2-${{ hashFiles('assets/**', 'project.godot') }}
+        restore-keys: godot-import-v2-
 
     - name: Import project
       shell: bash
       run: |
+        bash .github/scripts/import_stamp.sh drop
         godot --headless --path . --import > import.log 2>&1 || { tail -n 50 import.log; exit 1; }
         if grep -E 'SCRIPT ERROR|ERROR:' import.log; then exit 1; fi
+        bash .github/scripts/import_stamp.sh write

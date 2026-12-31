@@ -67,6 +67,7 @@ const TUFT_ROWS := [
 const TUFT_SIGHT := 75.0
 const TRIANGLES := 40000.0 # Of the whole scene; tufts fill up what the rest leaves.
 const MOST_TRIANGLES := 58000.0 # A long way may take more, so that it is not bare: only its nearest part is drawn.
+const WEAR := 4.5 # Triangles of loose slabs and grass in the joints of one metre.
 const GROWN := 18.0 # Triangles of tufts that every metre gets then.
 const UPRIGHT := 0.9 # Taller pictures keep their sides upright on the screen.
 const SOIL_SIZE := 6.0
@@ -87,7 +88,7 @@ const NOSE := 0.2 # Rounded edge of a step.
 const FALL := [[0.0,0.0,1.0],[0.3,0.12,1.05],[0.62,0.8,0.9],[0.88,2.1,0.66],[1.0,3.7,0.42],[1.03,DEPTH,0.12]]
 const BANKS := [PATH,3.7,5.2,7.4,10.5,16.0,26.0,90.0] # The columns of its land.
 const BROW := 0.2 # The walkway only rounds off over a gap.
-const BROW_TAIL := 0.12 # So much deeper may a single stone of its edge reach.
+const LEDGE := Vector2(0.16, 0.36) # Thinnest and thickest of the broken stones along that edge.
 const REACH := 2.4
 const DECK := 0.4 # Thickness of the terrace's deck.
 const POST_OFF := 0.55 # Its posts stand this far from a gap.
@@ -165,7 +166,8 @@ func _setup(number: int, course: Dictionary) -> void:
     if course.has("upper"):
         _terrace(course["upper"])
     if SOIL.has(number):
-        _weather(SOIL[number])
+        _rims(SOIL[number])
+        _weather(SOIL[number], MOST_TRIANGLES-_triangles())
         Meadow.build(self, SOIL[number], TUFTS[SOIL[number][0]], MOST_TRIANGLES-_triangles())
         _tufts(SOIL[number], rng)
     _flush()
@@ -259,7 +261,7 @@ static func _mesh(parent: Node3D, tool: SurfaceTool, mat: Material, node_name: S
 # Walls, steps, obstacles and standing pictures throw shadows under a moving
 # sun. Grass, fire and the bare ground do not: many triangles, little to see.
 static func casts(id: String) -> bool:
-    for start: String in ["SceneMasonry", "SceneRampart", "SceneLoose", "SceneTerrace", "SceneBlock", "SceneDeck"]:
+    for start: String in ["SceneMasonry", "SceneRampart", "SceneLoose", "SceneLedge", "SceneTerrace", "SceneBlock", "SceneDeck"]:
         if id.begins_with(start):
             return true
     return id.begins_with("Scene_") and not (id.contains("tufts") or id.contains("shade") or id.contains("landmark") or id.contains("sky") or id.contains("far"))
@@ -281,6 +283,7 @@ func _ground(terrain: Array, land: Material, grown: bool) -> void:
         var wall_tool := _tool()
         var land_tool := _tool()
         var trim := _tool()
+        var slab_tool := _tool()
         var rows := Terrain.rows(_parts, i)
         # The walkway darkens at the foot of a step and is worn bright on its edge.
         var path := []
@@ -317,10 +320,11 @@ func _ground(terrain: Array, land: Material, grown: bool) -> void:
                 _kerb(trim, wall_tool, wall[k], wall[k+1], side)
         if leave[0] == "gap":
             _bank(wall_tool, land_tool, part[1], part[3], 1.0, _parts[i+1][0]-part[1], grown)
+            _ledge(slab_tool, wall_tool, part[1], part[3], 1.0)
             _corner_posts(wall_tool, part[1]-0.12, part[3], 0.75 if grown else 3.4, 0.42)
         if enter[0] == "gap":
             _bank(wall_tool, land_tool, part[0], part[2], -1.0, part[0]-_parts[i-1][1], grown)
-            _brow(trim, part[0], part[2])
+            _ledge(slab_tool, wall_tool, part[0], part[2], -1.0)
             _corner_posts(wall_tool, part[0]+0.12, part[2], 0.75 if grown else 3.4, 0.42)
         elif enter[0] == "step" and enter[1] > 0.0:
             _step(floor_tool, part[0], part[2], enter[1])
@@ -331,6 +335,8 @@ func _ground(terrain: Array, land: Material, grown: bool) -> void:
         add_child(middle)
         _mesh(middle, floor_tool, paving(), "SceneStone")
         _mesh(middle, wall_tool, stone(), "SceneMasonry")
+        if enter[0] == "gap" or leave[0] == "gap":
+            _mesh(middle, slab_tool, paving(), "SceneLedge")
         _mesh(middle, land_tool, land, "LandscapeShelf")
         _mesh(middle, trim, cutout(own("caps")), "SceneKerb")
 
@@ -474,17 +480,53 @@ func _ledge_fall() -> Array:
     return rows
 
 static func _brow_height() -> float:
-    return Paint.world["cap"]+0.03
+    return LEDGE.y
 
-# Cap stones along the landing edge.
-func _brow(trim: SurfaceTool, z: float, top: float) -> void:
-    # Its stones hang into the earth unevenly: the shader cuts them by alpha.
-    var edge := _brow_height()+BROW_TAIL
-    var whole: float = Paint.world["rise"]+Paint.world["cap"]+Paint.CAP_TAIL
-    var lip := []
-    for pick in [[-PATH,0.0],[PATH,0.0],[PATH,-edge],[-PATH,-edge]]:
-        lip.append([Vector3(pick[0], top+pick[1]-0.02, z-BROW-0.03), Vector2(pick[0]/Paint.world["span"], clampf((Paint.world["rise"]-pick[1])/whole, 0.02, 0.985)), 1.0, 1.0 if pick[1] == 0.0 else 0.0])
-    _quad(trim, lip, Vector3.FORWARD)
+# The last flagstones of the walkway over a gap: broken ones, each as thick as it
+# came and reaching out as far as it held, with stones of the bed in the soil below.
+func _ledge(slabs: SurfaceTool, stones: SurfaceTool, z: float, top: float, way: float) -> void:
+    var rng := RandomNumberGenerator.new()
+    rng.seed = int(z*100.0)+int(way)*7
+    var cuts: Array = OWN_PAVING.get(Paint.stage, LOOSE)
+    var x := -PATH
+    while x < PATH-0.01:
+        var cut: Rect2 = cuts[rng.randi() % cuts.size()]
+        var wide: float = cut.size.y*Court.PAVING*rng.randf_range(0.85, 1.15)
+        if PATH-x-wide < 0.35:
+            wide = PATH-x
+        var out := BROW+rng.randf_range(-0.08, 0.14)
+        var thick := rng.randf_range(LEDGE.x, LEDGE.y)
+        var turn := rng.randf_range(-0.05, 0.05) # One corner reaches further.
+        var sag := rng.randf_range(0.0, 0.035)
+        var light := rng.randf_range(0.9, 1.04)
+        # Rows from the walkway over the rounded edge down to the foot.
+        var rows := [[-0.34,0.012,1.0,0.0], [out-0.05,0.02-sag,1.06,0.72], [out,-0.035-sag,1.1,0.8]]
+        if way < 0.0: # From behind only this bank shows its face.
+            rows.append([out-0.07,-thick,0.42,1.0])
+        for r in range(rows.size()-1):
+            var corners := []
+            for pick in [[0,r],[1,r],[1,r+1],[0,r+1]]:
+                var row: Array = rows[pick[1]]
+                # Narrower towards the edge and the foot: worn corners, dark joints.
+                var slim: float = 0.015+0.03*row[3]*row[3]
+                var at := lerpf(x+slim, x+wide-slim, pick[0])
+                var far: float = row[0]+(turn*(pick[0]*2.0-1.0) if pick[1] > 0 else 0.0)
+                corners.append([Vector3(at, top+row[1], z+way*far),
+                    cut.position+cut.size*Vector2(0.06+0.88*(row[3] if way > 0.0 else 1.0-row[3]), 0.06+0.88*pick[0]), row[2]*light])
+            _quad(slabs, corners, Vector3.UP if r < 2 else Vector3.FORWARD)
+        x += wide
+        if way > 0.0:
+            continue
+        # The side of a stone that stands out beside its neighbour.
+        for end: float in [x-wide+0.045, x-0.045]:
+            _quad(slabs, [[Vector3(end,top+0.01-sag,z), cut.get_center(), 0.5], [Vector3(end,top-0.02-sag,z+way*(out-0.03)), cut.get_center()+Vector2(0.03,0), 0.55],
+                [Vector3(end,top-thick*0.9,z+way*(out-0.09)), cut.get_center()+Vector2(0.03,0.03), 0.25], [Vector3(end,top-thick*0.9,z), cut.get_center()+Vector2(0,0.03), 0.2]], Vector3.FORWARD)
+    if way > 0.0:
+        return
+    for i in range(4):
+        var down := LEDGE.y+pow(rng.randf(), 1.6)*1.7
+        var size := rng.randf_range(0.09, 0.24)*lerpf(1.0, 0.7, down/2.0)
+        _pebble(stones, Vector3(rng.randf_range(-PATH+0.2, PATH-0.2), top-down-size*0.5, z-BROW*lerpf(0.5, 0.9, down/2.0)), Vector3(size, size*0.8, size*0.6), rng, true)
 
 # --- Standing pictures ----------------------------------------------------
 
@@ -783,7 +825,9 @@ func _tufts(land: Array, rng: RandomNumberGenerator) -> void:
 
 # Years of wear on the walkway: slabs that have come loose lean on the kerb, and
 # grass comes up between the stones. Its own dice, so that the rest stays put.
-func _weather(land: Array) -> void:
+# `room`: triangles to spare; most of them belong to the grass, so a full scene wears less.
+func _weather(land: Array, room: float) -> void:
+    var worn := clampf(room*0.5/(float(_course["terrain"][-1][1])*WEAR), 0.1, 1.0)
     var rng := RandomNumberGenerator.new()
     rng.seed = _course["seed"]*7+31
     var kinds: Array = TUFTS[land[0]]
@@ -806,8 +850,33 @@ func _weather(land: Array) -> void:
                 if rng.randf() < maxf(kinds[2], 0.6):
                     _stand("common/"+kinds[0], Vector3((side if k else -side)*x, Terrain.path_at(_parts, i, along)-0.02, along), Vector2(wide, wide*rng.randf_range(0.4,0.6)),
                         rng.randf() < 0.5, land[1]*(land[2]*kinds[1]*rng.randf_range(0.75,0.95)), Vector2(kind+0.01,kind+0.99)*0.25, 0.02)
-            z += rng.randf_range(1.1, 2.6)
+            z += rng.randf_range(1.1, 2.6)/worn
     _mesh(self, slabs, paving(), "SceneLoose")
+
+# Growth hangs over the rim of the banks beside the walkway, so that the ground
+# does not end in a cut.
+func _rims(land: Array) -> void:
+    var rng := RandomNumberGenerator.new()
+    rng.seed = _course["seed"]*3+11
+    var kinds: Array = TUFTS[land[0]]
+    for i in range(1, _parts.size()):
+        if Terrain.joint(_parts, i)[0] != "gap":
+            continue
+        var width: float = _parts[i][0]-_parts[i-1][1]
+        for bank: Array in [[_parts[i-1][1], _parts[i-1][3], 1.0], [_parts[i][0], _parts[i][2], -1.0]]:
+            for side: float in [-1.0, 1.0]:
+                var x := PATH+0.3
+                while x < 4.9:
+                    var wide := rng.randf_range(0.7, 1.15)*(1.0+(x-PATH)*0.06)
+                    if rng.randf() < maxf(kinds[2], 0.6):
+                        var kind := rng.randi_range(0, 1)*2+(1 if rng.randf() < 0.15 else 0)
+                        var share := rng.randf_range(0.05, FALL[1][0]) # Not on the steep part below.
+                        var column := 0 if x < BANKS[1] else 1
+                        var reach := lerpf(_reach(bank[0], bank[2], side*BANKS[column], width), _reach(bank[0], bank[2], side*BANKS[column+1], width),
+                            inverse_lerp(BANKS[column], BANKS[column+1], x))
+                        _stand("common/"+kinds[0], Vector3(side*x, bank[1]+_lip+_rise(x)-share*0.4-0.03, bank[0]+bank[2]*share*reach),
+                            Vector2(wide, wide*rng.randf_range(0.5,0.8)), rng.randf() < 0.5, land[1]*(land[2]*kinds[1]*rng.randf_range(0.78,1.0)), Vector2(kind+0.01,kind+0.99)*0.25, 0.03)
+                    x += wide*rng.randf_range(0.8, 1.15)
 
 # One flagstone out of its bed; `cut` is its place in the picture of the paving.
 func _loose(tool: SurfaceTool, at: Vector3, slope: float, side: float, turn: float, cut: Rect2) -> void:
@@ -1117,8 +1186,9 @@ func _rubble(tool: SurfaceTool, from: Vector3, to: Vector3, size: float, rng: Ra
         at += wide*rng.randf_range(1.6,2.4)+(rng.randf_range(0.2,0.8) if rng.randf() < 0.4 else 0.0)
 
 # One round stone of 18 triangles; its shape turns with the dice.
-func _pebble(tool: SurfaceTool, at: Vector3, half: Vector3, rng: RandomNumberGenerator) -> void:
-    var turn := rng.randf()*TAU
+# `set_in`: it sits in a wall that faces the start, so that nobody sees its back.
+func _pebble(tool: SurfaceTool, at: Vector3, half: Vector3, rng: RandomNumberGenerator, set_in := false) -> void:
+    var turn := PI if set_in else rng.randf()*TAU
     var shift := Vector2(rng.randf(), rng.randf())
     var rings := [[], []]
     for k in range(6):
@@ -1133,7 +1203,7 @@ func _pebble(tool: SurfaceTool, at: Vector3, half: Vector3, rng: RandomNumberGen
         tool.set_color(Color(light, light, light, 1.0))
         tool.set_uv(shift+Vector2((from.x+from.z*0.4)/_along, (from.z*0.5-from.y)/_down))
         tool.add_vertex(p)
-    for k in range(6):
+    for k in range(3 if set_in else 6):
         var a: Vector3 = rings[0][k]
         var b: Vector3 = rings[0][(k+1) % 6]
         var c: Vector3 = rings[1][(k+1) % 6]

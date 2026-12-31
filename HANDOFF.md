@@ -11,7 +11,9 @@
 - Munkaág: **0.2.2 (kód 44)**, ezt teszi Levi a Console-ba. 0.2.1 óta 60 FPS
   (Levi mérte). Új: betöltési takaró (`stage_door.gd`), előre fordított
   shaderek (`tools/collect_looks.gd` → `looks.tscn`; új anyag után újra futtatni),
-  veszteséges képek 0.8-on. Main csak Levi szavára.
+  veszteséges képek 0.8-on (a CI régi importját `import_stamp.sh` dobja el),
+  3D szakadékperem (`_ledge`, `_rims`), 2D kamera: a fő út mindig látszik
+  (`KEEP`). Main csak Levi szavára.
 - Weboldal ÉLES: https://fuloplevente1998.github.io/antiknight/ (`web/`,
   `pages.yml`). Play-megjelenéskor a gomb linkre cserélendő (`web/index.html`).
 - Play-csomag: `store/play/`. Aláíró titkok a GitHubon, a `.jks` Levinél.
@@ -27,17 +29,17 @@
 - **19 új ellenfél** Muse képeiből (`painted_foe.gd` `KINDS`, kártya:
   `foe_card.gd`, lövedék: `foe_shot.gd`, belépő: `foes.gd`); kiosztás:
   `side_worlds.gd` `foes`/`extra`. Képimport: `tools/import_muse_foes.py`.
-- **3D látvány-kör**: hajladozó rét (`side_world_meadow.gd`; gyenge képfokozaton
-  kikapcsol), moha, domborulat és távoli levegő a festett shaderekben, akadályok
+- **3D látvány-kör**: hajladozó rét (`side_world_meadow.gd`), moha, domborulat és távoli levegő a festett shaderekben, akadályok
   lekerekített talpa árnyékkal, kövekkel, fűvel (`side_world_scene3d.gd` `block()`).
 - **Vándorló nap** a 8 napos pályán: 3D `side_world_light.gd`, 2D
   `side_daylight.gd`; teszt `daylight_smoke`.
 - Képhiba-tesztek a build előtt; hibánál nem készül APK (`android-build.yml`).
 
 ## Következő
-1. Levi próbája: kapitányok, küldetések nehézsége, ÖNTESZT (5. pálya 2D 26 m:
-   203 ms akadás volt).
-2. Levi további képhiba-jelzései.
+1. Levi próbája a 0.2.2-vel: ÖNTESZT, akadások; a 3. pálya közepén jelzett
+   lagg oka nincs igazolva (szkriptidő és rajzhívás ott nem ugrik ki).
+2. KÉSŐBB, nagy munka (Levi kérte): a 3D-ben az új ellenfelek, kapitányok és
+   felvehetők csak kivágott képek → valódi 3D forma kell.
 
 ## Tudni kell
 - `tools/ground_side_props.py` egyszer futott le a képeken, újra NE.
@@ -46,7 +48,7 @@
 - Mentés: `user://reverse_platformer_progress.cfg`, kompatibilis marad.
 
 ## Hiányzik
-- Mért telefonos FPS a végtelen módban és az új 3D látvánnyal.
+- Mért telefonos FPS a végtelen módban.
 
 ## Szabály
 Push/merge/Play csak Levi szavára. Jelentés: kész/folyamatban/hibás külön.

@@ -34,10 +34,11 @@ const TURN := 0.34
 var _turned := 0.0
 var _pace := Vector3.ZERO
 var _lift := 0.0
-# Side view: the level the hero is on sits where the main way usually does, the
-# one he left slides out of the picture. A small rest tells he is off the way.
+# Side view: the picture slides to the level the hero is on, but never so far
+# that the main way leaves it. A small rest tells he is off the way.
 const OFF_SHARE := 0.2
 const OFF_MOST := 0.7
+const KEEP := 0.7 # Metres of the main way, or over it, that stay in the picture.
 var _shift := 0.0 # Side view: how far the picture has moved to another level.
 @onready var camera: Camera3D = $Camera3D
 
@@ -160,7 +161,8 @@ func _shift_need() -> float:
         return 0.0
     var ground: float = target.get_parent().side_ground_height(target.global_position.z)
     var level: float = way.standing_top - ground
-    return level - clampf(level * OFF_SHARE, -OFF_MOST, OFF_MOST)
+    var half := side_size() * 0.5
+    return clampf(level - clampf(level * OFF_SHARE, -OFF_MOST, OFF_MOST), -(half + _floor_center() - KEEP), half - _floor_center() - KEEP)
 
 func _place_camera() -> void:
     camera.projection = Camera3D.PROJECTION_ORTHOGONAL if side_view else Camera3D.PROJECTION_PERSPECTIVE

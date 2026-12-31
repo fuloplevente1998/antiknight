@@ -285,7 +285,10 @@ func _details() -> bool:
     var sole: float = camera.camera.unproject_position(Vector3(0, walk[2], middle)).y
     var meter: float = 720.0/camera.camera.size
     if not _check(head.y > 0.0, "Jump out of the picture: head %s" % head.y): return false
-    if not _check(sole < usual-0.1*meter and sole > usual-0.8*meter, "The upper way does not take the place of the ground: %s of %s" % [sole, usual]): return false
+    # The main way stays in the picture, and lifts his level no more than that takes.
+    var below: float = 720.0-camera.camera.unproject_position(Vector3(0, ground, middle)).y
+    if not _check(below > 0.6*meter, "The main way left the picture: %s px over its edge" % below): return false
+    if not _check(sole < usual-0.1*meter and (sole > usual-0.8*meter or below < 0.8*meter), "The upper way does not take the place of the ground: %s of %s, main way %s px" % [sole, usual, below]): return false
     if not _check(camera.global_position.y > low_frame+1.0, "Camera stayed below"): return false
 
     # Changing the view keeps him up, on the terrace and back.

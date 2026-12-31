@@ -40,7 +40,7 @@ const MIXES := [
 const MORE := {"hole":1,"high":1,"small":1}
 # Encounters between the opening and the finishing guard: the easy six, or one
 # for every piece and some second spots, going round the same list.
-const FOES := ["guard","scout","archer","brute","scout","guard"]
+const FOES := ["guard","scout","archer","brute","scout","halberdier"]
 const SECONDS := [0, 2, 4]
 
 static func length(id: String) -> float:

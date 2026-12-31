@@ -115,11 +115,11 @@ func _verify() -> void:
                 return
             stage.queue_free()
             await process_frame
-    if not _check(layouts.size() == 15 and kinds.size() == 5, "Expected fifteen layouts and five enemy types"):
+    if not _check(layouts.size() == 15 and kinds.size() == 24, "Expected fifteen layouts and all 24 enemy types, got %s" % str(kinds.keys())):
         return
     if not await _verify_combat():
         return
-    print("PASS: 45 stage/difficulty combinations, five enemies, outer physics, joystick aspect ratios, pause, captain gate, projectile damage and timed traps")
+    print("PASS: 45 stage/difficulty combinations, 24 enemies, outer physics, joystick aspect ratios, pause, captain gate, projectile damage and timed traps")
     quit(0)
 
 

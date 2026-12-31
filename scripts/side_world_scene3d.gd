@@ -12,6 +12,7 @@ const Yard = preload("res://scripts/side_sample_art.gd")
 const Daylight = preload("res://scripts/side_world_light.gd")
 const Upper = preload("res://scripts/upper_way.gd")
 const Court = preload("res://scripts/side_world_court.gd")
+const Meadow = preload("res://scripts/side_world_meadow.gd")
 const Scene3D = preload("res://scripts/side_world_scene3d.gd")
 const LAYER := 2 # Only the 3D camera draws it.
 const PATH := 2.75 # Half width of the walkway; the unseen walls stand here.
@@ -76,6 +77,7 @@ const GROWTH := [
     [Vector2(4.2,6.0), Vector2(1.2,2.3), 2.0, 4.4, 0.3],
     [Vector2(7.0,12.0), Vector2(1.8,3.4), 2.6, 5.4, 0.5],
 ]
+const SPARSE := {15: 1.6} # The fortress has many battlements to draw: less grows between them.
 const BEHIND := 40.0
 const RAMP := 4.0 # The land beside a step climbs along this length.
 const CHEEK := 1.3 # The kerb climbs along this length before a step.
@@ -149,7 +151,7 @@ func _setup(number: int, course: Dictionary) -> void:
     _ground(course["terrain"], soil(number), SOIL.has(number))
     for side: float in [-1.0, 1.0]:
         _dressing(number, side, rng)
-        _growth(side, rng)
+        _growth(side, SPARSE.get(number, 1.0), rng)
         _wings("near", side, Court.WALL_X+1.2, 14.0, Vector2(8.0,12.0), Color(0.82,0.87,0.93), rng)
         _wings("mid", side, 17.0, 30.0, Vector2(20.0,30.0), Color(0.92,0.95,1.0), rng)
     Court.build(self, _course, _court)
@@ -160,6 +162,7 @@ func _setup(number: int, course: Dictionary) -> void:
         _terrace(course["upper"])
     if SOIL.has(number):
         _weather(SOIL[number])
+        Meadow.build(self, SOIL[number], TUFTS[SOIL[number][0]], MOST_TRIANGLES-_triangles())
         _tufts(SOIL[number], rng)
     _flush()
     _backdrop()
@@ -208,7 +211,13 @@ static func flagstones() -> ShaderMaterial:
     return mat
 
 func stone() -> ShaderMaterial:
-    return _paint(own("wall"), preload("res://assets/materials/painted_ground.gdshader"))
+    var mat := _paint(own("wall"), preload("res://assets/materials/painted_ground.gdshader"))
+    if not _land.is_empty() and _land[0] != "earth":
+        mat.set_shader_parameter("moss", load("res://assets/backgrounds/side_common/ground_%s.webp" % _land[0]))
+        mat.set_shader_parameter("cover", load("res://assets/backgrounds/side_common/ground_cover.webp"))
+        mat.set_shader_parameter("moss_wash", _land[1])
+        mat.set_shader_parameter("moss_gain", _land[2])
+    return mat
 
 func soil(number: int) -> ShaderMaterial:
     if not SOIL.has(number):
@@ -225,6 +234,7 @@ func soil(number: int) -> ShaderMaterial:
     mat.set_shader_parameter("bare", item[5])
     mat.set_shader_parameter("dry", item[6])
     mat.set_shader_parameter("edge", PATH)
+    mat.set_shader_parameter("wall", Court.WALL_X-PATH)
     Daylight.apply(mat, number, _air)
     return mat
 
@@ -301,6 +311,7 @@ func _ground(terrain: Array, land: Material, grown: bool) -> void:
             _corner_posts(wall_tool, part[0]+0.12, part[2], 0.75 if grown else 3.4, 0.42)
         elif enter[0] == "step" and enter[1] > 0.0:
             _step(floor_tool, part[0], part[2], enter[1])
+            _fold(_shades(part[0]), PATH, Vector3(0, part[2]-enter[1], part[0]-0.26), enter[1]*0.6, 0.15, 1.6)
             _corner_posts(wall_tool, part[0]-0.02, part[2], enter[1]+0.1, 0.12)
         var middle := Node3D.new()
         middle.name = "SceneGround%d" % i
@@ -496,15 +507,27 @@ func _foot(at: Vector3, wide: float, rng: RandomNumberGenerator) -> void:
         _stand("common/"+kinds[0], at+along*x+Vector3(0.02, -0.03, -0.07), Vector2(minf(wide, 1.1)*1.15, rng.randf_range(0.2,0.3)), rng.randf() < 0.5,
             _land[1]*(_land[2]*kinds[1]*rng.randf_range(0.7,0.9)), Vector2(kind+0.01,kind+0.99)*0.25, 0.015)
 
-# Queues the soft shade under a picture; all of them share one material.
-func _shade(at: Vector3, wide: float, deep: float) -> void:
-    var key := ["shade", int(floor(at.z/CHUNK))]
+func _shades(z: float) -> SurfaceTool:
+    var key := ["shade", int(floor(z/CHUNK))]
     if not _bins.has(key):
         _bins[key] = _tool()
+    return _bins[key]
+
+# The soft shade in the corner between the ground and a wall across the way:
+# darkest in the fold, fading out over the ground and up the wall.
+func _fold(tool: SurfaceTool, half: float, at: Vector3, up: float, lean: float, deep: float) -> void:
+    for far: Vector3 in [Vector3(0, 0, -deep), Vector3(0, up, lean)]:
+        for pick in [[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]]:
+            tool.set_uv(Vector2(0.5, 0.5+0.5*pick[1]))
+            tool.add_vertex(at+Vector3(half*pick[0], 0.07, 0)+far*pick[1])
+
+# Queues the soft shade under a picture; all of them share one material.
+func _shade(at: Vector3, wide: float, deep: float) -> void:
+    var tool := _shades(at.z)
     for pick in [[-1,1],[1,1],[1,-1],[-1,1],[1,-1],[-1,-1]]:
-        _bins[key].set_uv(Vector2(pick[0]+1, pick[1]+1)*0.5)
+        tool.set_uv(Vector2(pick[0]+1, pick[1]+1)*0.5)
         var along := _turned(wide)
-        _bins[key].add_vertex(at+along*wide*0.5*pick[0]+Vector3(-along.z, 0, along.x)*deep*0.5*pick[1]+Vector3(0, 0.07, 0))
+        tool.add_vertex(at+along*wide*0.5*pick[0]+Vector3(-along.z, 0, along.x)*deep*0.5*pick[1]+Vector3(0, 0.07, 0))
 
 func _flush() -> void:
     var soft := ShaderMaterial.new()
@@ -687,7 +710,7 @@ func _motes(number: int, rng: RandomNumberGenerator) -> void:
 
 # Clumps of the world's own bushes, flowers or rubble cover the land between
 # the kerb and the scenery, dense beside the route and looser further out.
-func _growth(side: float, rng: RandomNumberGenerator) -> void:
+func _growth(side: float, apart: float, rng: RandomNumberGenerator) -> void:
     var end: float = _course["terrain"][-1][1]
     for row: Array in GROWTH:
         var z := -10.0+rng.randf_range(0.0, row[2])
@@ -703,7 +726,7 @@ func _growth(side: float, rng: RandomNumberGenerator) -> void:
                     _foot(at+Vector3(0,0.04*wide,0), wide*0.9, rng)
                 if wide > 1.0:
                     _shade(at+Vector3(0,0.04*wide,-0.1), wide*1.2, 1.2)
-            z += rng.randf_range(row[2], row[3])
+            z += rng.randf_range(row[2], row[3])*apart
 
 # Tufts of grass, dry stalks or frosted blades stand out of the painted land.
 # The rows beside the route come first; the outer ones share what is left of
@@ -1047,16 +1070,88 @@ func block(parent: Node3D, width: float, height: float, depth: float) -> void:
     var world_z := parent.position.z
     _quad(tool, [[Vector3(-half,height,z),Vector2((world_z+z)/span,-half/_down),1.18],[Vector3(-half,height,-z),Vector2((world_z-z)/span,-half/_down),1.18],
         [Vector3(half,height,-z),Vector2((world_z-z)/span,half/_down),1.18],[Vector3(half,height,z),Vector2((world_z+z)/span,half/_down),1.18]], Vector3.UP)
-    # Its front darkens towards the ground it stands on.
-    var rows := [[height,0.84], [minf(0.3,height*0.5),0.76], [0.0,0.42]]
+    # Its front darkens towards the ground and curves out into it.
+    var rows := [[height,0.0,0.84], [minf(0.34,height*0.5),0.0,0.76], [0.15,0.04,0.64], [0.05,0.12,0.52], [-0.02,0.26,0.4]]
+    var down := 0.0
     for k in range(rows.size()-1):
         var corners := []
+        var next: float = down+Vector2(rows[k][0]-rows[k+1][0], rows[k][1]-rows[k+1][1]).length()
         for pick in [[-half,k],[half,k],[half,k+1],[-half,k+1]]:
-            corners.append([Vector3(pick[0],rows[pick[1]][0],z), Vector2(pick[0]/span,(height-rows[pick[1]][0])/_down), rows[pick[1]][1]])
-        _quad(tool, corners, Vector3.FORWARD)
+            var row: Array = rows[pick[1]]
+            corners.append([Vector3(pick[0],row[0],z-row[1]), Vector2(pick[0]/span,(down if pick[1] == k else next)/_down), row[2]])
+        _quad(tool, corners, Vector3(0, float(k)*0.25, -1).normalized())
+        down = next
+    var rng := RandomNumberGenerator.new()
+    rng.seed = int(world_z*10.0)+17
+    _rubble(tool, Vector3(-half,0,z-0.16), Vector3(half,0,z-0.16), 1.0, rng)
+    _contact(parent, half, z, height*0.5)
+    _verge(parent, half, z-0.3, rng)
     _mesh(parent, tool, stone(), "SceneBlock")
     var slab: float = Paint.world["slab"]
     _strip(parent, own("slab"), Vector3(0, height+0.03-slab, z-0.03), width+0.1, slab, 3)
+
+# Worn stones with round backs, fallen along the foot of masonry between two
+# points: the straight line in which it would meet the ground breaks up.
+func _rubble(tool: SurfaceTool, from: Vector3, to: Vector3, size: float, rng: RandomNumberGenerator) -> void:
+    var long := from.distance_to(to)
+    var at := rng.randf_range(0.1, 0.5)
+    while at < long-0.1:
+        # Mostly small ones, close together near the ends, a big one now and then.
+        var wide: float = size*(rng.randf_range(0.2,0.32) if rng.randf() < 0.25 else rng.randf_range(0.08,0.17))
+        _pebble(tool, from.lerp(to, at/long)+Vector3(0,0.02,rng.randf_range(-0.1,0.1)), Vector3(wide, wide*rng.randf_range(0.6,0.95), wide*0.8), rng)
+        at += wide*rng.randf_range(1.6,2.4)+(rng.randf_range(0.2,0.8) if rng.randf() < 0.4 else 0.0)
+
+# One round stone of 18 triangles; its shape turns with the dice.
+func _pebble(tool: SurfaceTool, at: Vector3, half: Vector3, rng: RandomNumberGenerator) -> void:
+    var turn := rng.randf()*TAU
+    var shift := Vector2(rng.randf(), rng.randf())
+    var rings := [[], []]
+    for k in range(6):
+        var way := turn+TAU*k/6.0
+        var out := Vector3(cos(way)*half.x, 0, sin(way)*half.z)*rng.randf_range(0.85,1.15)
+        rings[0].append(at+out)
+        rings[1].append(at+out*0.72+Vector3(0,half.y*rng.randf_range(0.62,0.8),0))
+    var top := at+Vector3(0,half.y,0)
+    var put := func(p: Vector3, light: float) -> void:
+        var from := p-at
+        tool.set_normal(Vector3(from.x/half.x, from.y/half.y+0.15, from.z/half.z).normalized())
+        tool.set_color(Color(light, light, light, 1.0))
+        tool.set_uv(shift+Vector2((from.x+from.z*0.4)/_along, (from.z*0.5-from.y)/_down))
+        tool.add_vertex(p)
+    for k in range(6):
+        var a: Vector3 = rings[0][k]
+        var b: Vector3 = rings[0][(k+1) % 6]
+        var c: Vector3 = rings[1][(k+1) % 6]
+        var d: Vector3 = rings[1][k]
+        for corner: Array in [[a,0.3],[b,0.3],[c,0.7],[a,0.3],[c,0.7],[d,0.7],[d,0.7],[c,0.7],[top,0.88]]:
+            put.call(corner[0], corner[1])
+
+func _contact(parent: Node3D, half: float, z: float, up: float) -> void:
+    var tool := _tool()
+    _fold(tool, half, Vector3(0, 0, z-0.12), up, 0.1, 1.9)
+    var soft := ShaderMaterial.new()
+    soft.shader = preload("res://assets/materials/painted_shade.gdshader")
+    _mesh(parent, tool, soft, "SceneContact")
+
+# Growth in that corner, denser towards the sides of the way where nobody walks.
+func _verge(parent: Node3D, half: float, z: float, rng: RandomNumberGenerator) -> void:
+    if _land.is_empty():
+        return
+    var kinds: Array = TUFTS[_land[0]]
+    var tool := _tool()
+    var light: float = _land[2]*kinds[1]
+    for i in range(int(9*lerpf(0.5, 1.0, kinds[2]))):
+        var x := half*(1.0-pow(rng.randf(), 1.7)*0.9)*(1.0 if i % 2 else -1.0)
+        var wide := rng.randf_range(0.4, 0.8)
+        var tall := wide*rng.randf_range(0.45, 0.7)
+        var kind := rng.randi_range(0, 1)*2
+        var tint: Color = _land[1]*light*rng.randf_range(0.75, 0.95)
+        for pick in [[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]]:
+            tool.set_normal(Vector3.FORWARD)
+            tool.set_color(tint)
+            tool.set_uv(Vector2((kind+(0.01 if pick[0] < 0 else 0.99))*0.25, 0.995-0.99*pick[1]))
+            tool.add_vertex(Vector3(x+pick[0]*wide*0.5, pick[1]*tall-0.02, z-rng.randf()*0.02))
+    _mesh(parent, tool, cutout("common/"+kinds[0]), "SceneVerge")
 
 # A ferry: the painted bridge on its front edge, planks of the same wood on top.
 func ferry(parent: Node3D, size: Vector3) -> void:

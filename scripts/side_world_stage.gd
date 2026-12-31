@@ -2,7 +2,7 @@ extends RefCounted
 # Builds stages 2-10 as side-view courses: collision, painted walkway, liquid,
 # traps, ferries, banners and encounters. Everything the player can touch is
 # plain geometry here; the pictures come from side_world_paint.gd.
-const Enemy = preload("res://scripts/enemy.gd")
+const Foes = preload("res://scripts/foes.gd")
 const Hazard = preload("res://scripts/stage_hazard.gd")
 const Daily = preload("res://scripts/daily.gd")
 const Endless = preload("res://scripts/endless.gd")
@@ -197,17 +197,7 @@ static func _liquid(game: Node3D, ditch: Vector3, scene: Scene3D) -> void:
     )
 
 static func _enemy(game: Node3D, kind: String, z: float) -> void:
-    var enemy := Enemy.new()
-    enemy.archetype = kind
-    enemy.name = "%s_%d" % [kind.capitalize(), int(z)]
-    enemy.position = Vector3(0, height_at(course["stage"], z)+1.1, z)
-    var shape := CapsuleShape3D.new()
-    shape.height = 1.8
-    shape.radius = 0.55
-    var collision := CollisionShape3D.new()
-    collision.shape = shape
-    enemy.add_child(collision)
-    game.add_child(enemy)
+    Foes.add(game, kind, Vector3(0, height_at(course["stage"], z)+1.1, z))
 
 static func _checkpoint(game: Node3D, z: float, first: bool) -> void:
     var area := Area3D.new()

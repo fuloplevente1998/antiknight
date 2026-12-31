@@ -4,6 +4,8 @@ extends Node3D
 # for a few frames at the start, as specks before the camera. The phone builds
 # its drawing programs then, and not at the first blow, where it would stall.
 
+const FoeCard = preload("res://scripts/foe_card.gd")
+const PaintedFoe = preload("res://scripts/painted_foe.gd")
 const Art = preload("res://scripts/art.gd")
 const Slash = preload("res://scripts/slash_arc.gd")
 const Shot = preload("res://scripts/projectile.gd")
@@ -64,9 +66,13 @@ func _fill(game: Node3D) -> void:
         panel.material_override = Secrets.panel_skin(painted)
         add_child(panel)
     _rest_of(game)
+    # The painted foes, their shots and bursts share one shader and one mesh.
+    var card := FoeCard.make("shots")
+    card.top_level = false
+    add_child(card)
     var kinds := []
     for foe in game.get_tree().get_nodes_in_group("enemies"):
-        if foe.archetype not in kinds and foe.visual_root:
+        if foe.archetype not in kinds and foe.visual_root and not PaintedFoe.knows(foe.archetype):
             kinds.append(foe.archetype)
             add_child(foe.visual_root.duplicate(0))
 

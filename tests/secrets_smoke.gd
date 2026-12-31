@@ -126,7 +126,11 @@ func _enter(spot: Dictionary) -> bool:
     await _wait(60)
     if not _check(not room.inside,"No way in with a foe this close"): return false
     for foe in foes:
-        if foe==foes[0] or foe.global_position.distance_to(door)<4.5: foe.take_damage(10000)
+        if foe==foes[0] or foe.global_position.distance_to(door)<4.5:
+            foe.take_damage(10000)
+            if not foe.dead: # The bones: the first blow leaves a heap that would rise again.
+                foe._clock = 0.0
+                foe.take_damage(10000)
     _put(Vector3(0,spot["y"]+1.02,spot["z"]))
     await _wait(60)
     if not _check(room.inside and player.position.y>spot["y"]+20.0 and stage.side_ground_height(0.0)==room.position.y,"Standing in the doorway must lead inside: %s" % player.position): return false

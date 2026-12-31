@@ -39,12 +39,14 @@ const AURA := preload("res://assets/pickups/glow.webp")
 const BOONS := {"heal": 40, "shield": 3, "power": 12.0, "haste": 10.0}
 const POWER_FACTOR := 2.0
 const HASTE_FACTOR := 1.25
+const SLOW_FACTOR := 0.6 # Frost and venom, on the ground only: every gap can still be jumped.
 var surface_acceleration := 1.0
 var wind := 0.0 # Metres a second along the course, felt only in the air.
 var grace := 0.0
 var shield_hits := 0
 var power_time := 0.0
 var haste_time := 0.0
+var slow_time := 0.0
 var aura: Sprite3D
 var stride: SkeletonModifier3D
 var sword: Node3D
@@ -109,6 +111,7 @@ func _physics_process(delta: float) -> void:
     grace = maxf(0.0, grace-delta)
     power_time = maxf(0.0, power_time-delta)
     haste_time = maxf(0.0, haste_time-delta)
+    slow_time = maxf(0.0, slow_time-delta)
     _show_aura()
     var on_center_line: bool = bool(camera_pivot.get("side_view"))
     var on_course: bool = on_center_line or _on_course()
@@ -163,6 +166,8 @@ func _physics_process(delta: float) -> void:
             speed *= LEAP_CARRY # Winged boots do not add to it: the landing spots are short.
         elif haste_time > 0.0:
             speed *= HASTE_FACTOR
+        if slow_time > 0.0 and is_on_floor():
+            speed *= SLOW_FACTOR
         if blocking:
             speed *= 0.48
         velocity.x = move_toward(velocity.x, direction.x * speed, acceleration * surface_acceleration * delta)
@@ -265,7 +270,12 @@ func take_damage(amount: int) -> void:
         velocity = Vector3.ZERO
         died.emit()
 
-# The same, from a trap of the course.
+# Frost or venom from a painted foe: heavy legs for a while.
+func slow(time: float) -> void:
+    if not dead and shield_hits == 0:
+        slow_time = maxf(slow_time, time)
+
+# The damage of a trap of the course.
 func take_trap_damage(amount: int) -> void:
     var before := hp
     take_damage(amount)
@@ -301,10 +311,10 @@ func _show_aura() -> void:
         aura.position.y = 0.1
         aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         add_child(aura)
-    var left := 1.0 if shield_hits > 0 else maxf(power_time, haste_time)
+    var left := 1.0 if shield_hits > 0 else maxf(slow_time, maxf(power_time, haste_time))
     aura.visible = left > 0.0
     if aura.visible:
-        aura.modulate = Color("#7fc4ff") if shield_hits > 0 else (Color("#ffb347") if power_time > 0.0 else Color("#8dffb0"))
+        aura.modulate = Color("#7fc4ff") if shield_hits > 0 else Color("#9a8cff") if slow_time > 0.0 else (Color("#ffb347") if power_time > 0.0 else Color("#8dffb0"))
         # Blinks through its last two seconds.
         aura.modulate.a = 0.5 if left > 2.0 or shield_hits > 0 else 0.5*absf(sin(left*7.0))
 

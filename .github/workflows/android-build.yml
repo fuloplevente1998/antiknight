@@ -78,11 +78,15 @@ jobs:
           - name: game
             tests: |
               stage_smoke
+              foes_smoke side=1
+              foes_smoke side=0
               first_course_smoke
               segment_runtime_smoke
               pickup_smoke
               upper_way_smoke
-              upper_worlds_smoke
+              upper_worlds_smoke 2 3 4 5 6
+              upper_worlds_smoke 7 8 9 10 11
+              upper_worlds_smoke 12 13 14 15
               keepsakes_smoke
               stage_layouts_smoke
               segment_builder_smoke

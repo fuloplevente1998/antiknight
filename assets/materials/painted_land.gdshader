@@ -13,6 +13,8 @@ uniform vec3 dry : source_color = vec3(1.0); // Colour of the dry spots.
 uniform float gain = 1.0;
 uniform float bare = 0.3; // Share of the land without growth.
 uniform float edge = 2.75; // Where the walkway ends.
+uniform float wall = 5.65; // From there to the foot of the outer wall.
+uniform float relief = 0.0;
 varying float away;
 varying vec3 place;
 
@@ -33,9 +35,14 @@ void fragment() {
     vec3 colour = mix(fine * ink(wash), fine * ink(dry), smoothstep(0.5, 0.95, broad.b));
     colour = mix(colour, ink(texture(under, UV * 1.3).rgb * under_wash), smoothstep(-0.03, 0.05, worn));
     colour *= COLOR.rgb * gain * mix(0.76, 1.2, broad.g);
+    // The land lies in the shade at the foot of the wall and of the kerb.
+    colour *= 1.0 - 0.42 * exp(-abs(away - wall) * 1.5) - 0.2 * exp(-max(away, 0.0) * 4.0);
+    // Its light and dark are taken for a relief: what darkens towards the sun faces it.
+    float ahead = ink(texture(paint, UV - sunward.xz * 0.008).rgb).g;
+    float bump = clamp((fine.g - ahead) * relief * 1.3, -0.4, 0.6);
     vec4 fog = mist(place, CAMERA_POSITION_WORLD);
     vec3 shade = mix(colour * gloom, fog.rgb, fog.a);
-    vec3 lift = max(colour * (spare(sunlit, colour, 1.24) - gloom), 0.0) * sunshine(place) * (1.0 - fog.a);
+    vec3 lift = max(colour * (spare(sunlit, colour, 1.24) * (1.0 + bump) - gloom), 0.0) * sunshine(place) * (1.0 - fog.a);
     EMISSION = dye(shade);
     ALBEDO = dye(shade + lift) - EMISSION;
 }

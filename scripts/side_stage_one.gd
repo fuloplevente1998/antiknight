@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Enemy = preload("res://scripts/enemy.gd")
+const Foes = preload("res://scripts/foes.gd")
 const Hazard = preload("res://scripts/stage_hazard.gd")
 const Daily = preload("res://scripts/daily.gd")
 const Endless = preload("res://scripts/endless.gd")
@@ -111,17 +111,7 @@ static func _block(game: Node3D, node_name: String, height: float, z: float, sce
     scene.block(body,5.2,height,2.0)
 
 static func _enemy(game: Node3D, kind: String, z: float) -> void:
-    var enemy := Enemy.new()
-    enemy.archetype = kind
-    enemy.name = "%s_%d" % [kind.capitalize(),int(z)]
-    enemy.position = Vector3(0,height_at(z)+1.1,z)
-    var shape := CapsuleShape3D.new()
-    shape.height = 1.8
-    shape.radius = 0.55
-    var collision := CollisionShape3D.new()
-    collision.shape = shape
-    enemy.add_child(collision)
-    game.add_child(enemy)
+    Foes.add(game, kind, Vector3(0,height_at(z)+1.1,z))
 
 static func _checkpoint(game: Node3D, z: float, first: bool) -> void:
     var area := Area3D.new()

@@ -157,5 +157,5 @@ static func _box(scene: Node3D, tool: SurfaceTool, side: float, x0: float, x1: f
             var uv := Vector2(p[2]/scene._along, -p[1]/scene._down)
             if absf(face[0].x) < 0.5:
                 uv = Vector2(p[0]/scene._along, -p[1]/scene._down) if absf(face[0].y) < 0.5 else Vector2(p[2]/scene._along, p[0]/scene._down)
-            corners.append([Vector3(p[0], p[1], p[2]), uv, face[1]*(0.8 if p[1] == bottom and top-bottom > 2.0 else 1.0)])
+            corners.append([Vector3(p[0], p[1], p[2]), uv, face[1]*(0.8 if p[1] == bottom and top-bottom > 2.0 else 1.0), clampf((top-p[1])/8.0, 0.0, 1.0)])
         scene._quad(tool, corners, face[0])

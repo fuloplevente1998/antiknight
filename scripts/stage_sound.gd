@@ -17,6 +17,9 @@ const EAR := 13.0 # Metres at which a trap or a guard falls silent.
 const STEP := 1.25 # Metres between two footfalls.
 const JUMP_SPEED := 4.0
 
+const BIG := ["brute", "captain", "thrower", "smith", "tower", "froster"]
+const SHOOTERS := ["archer", "trapper", "thrower", "blowgun", "wisp"]
+
 var game: Node3D
 var player: CharacterBody3D
 var ground := "stone"
@@ -94,15 +97,15 @@ func _follow_guards() -> void:
         var winding: bool = guard.attack_marker != null and guard.attack_marker.visible
         if not _known.has(id):
             _known[id] = [guard.hp, winding]
-            var big: bool = guard.archetype in ["brute", "captain"]
+            var big: bool = guard.archetype in BIG
             guard.defeated.connect(func(): Sound.play("foe_down", 0.0, 0.8 if big else 1.0))
             guard.defeated.connect(func(): Sound.play("hit", -2.0))
             continue
         var before: Array = _known[id]
         if guard.hp < before[0]:
             Sound.play("hit", -1.0)
-        # The archer is heard by the arrow, the others by the blade.
-        if before[1] and not winding and guard.archetype != "archer":
+        # Who shoots or throws is heard by the shot, the others by the blade.
+        if before[1] and not winding and guard.archetype not in SHOOTERS:
             Sound.play("swing", _volume(guard, -5.0), 0.78)
         before[0] = guard.hp
         before[1] = winding

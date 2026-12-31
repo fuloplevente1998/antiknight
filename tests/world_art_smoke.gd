@@ -1,4 +1,5 @@
 extends SceneTree
+const PaintedFoe = preload("res://scripts/painted_foe.gd")
 
 func _initialize() -> void:
     call_deferred("_verify")
@@ -20,6 +21,9 @@ func _verify() -> void:
     for enemy in get_nodes_in_group("enemies"):
         if enemy.is_in_group("captains"):
             continue # A painted card (captains_smoke.gd), not a rig.
+        if PaintedFoe.knows(enemy.archetype):
+            assert(enemy is PaintedFoe and enemy._card != null and enemy._card.mesh != null, "A painted defender without its card")
+            continue
         assert(enemy.visual_root.find_child("EnemyRig", true, false) != null, "Prior defender model lost")
     stage.queue_free()
     await process_frame

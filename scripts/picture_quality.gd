@@ -56,6 +56,10 @@ func apply() -> void:
     var world: WorldEnvironment = stage.get_node("WorldEnvironment")
     if world.environment:
         world.environment.glow_enabled = step[2]
+    # The waving grass is the first of the scenery that a slow phone can miss.
+    var meadow: Node3D = stage.find_child("SceneMeadow", true, false)
+    if meadow:
+        meadow.visible = step[2]
     var sun: DirectionalLight3D = stage.get_node("Sun")
     sun.directional_shadow_blend_splits = false
     # Near and far share the 40 m of shadow; the flat side view needs one part.

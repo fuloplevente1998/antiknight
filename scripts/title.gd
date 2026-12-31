@@ -2,6 +2,8 @@ extends Control
 
 const Progress = preload("res://scripts/progress.gd")
 const Journal = preload("res://scripts/journal.gd")
+const Upgrades = preload("res://scripts/upgrades.gd")
+const Endless = preload("res://scripts/endless.gd")
 const Daily = preload("res://scripts/daily.gd")
 const DailyPage = preload("res://scripts/daily_page.gd")
 const Sound = preload("res://scripts/sound.gd")
@@ -23,6 +25,9 @@ var _play: Button
 var _stages: Button
 var journal_button: Button
 var journal: Journal # Only while it is open.
+var endless_button: Button
+var smithy_button: Button
+var smithy: Upgrades # Only while it is open.
 var daily_button: Button
 var daily_page: DailyPage # Only while it is open.
 var save_button: Button
@@ -38,6 +43,7 @@ const CORNER := Vector2(176, 52)
 
 func _ready() -> void:
     Daily.stop()
+    Endless.stop()
     var saved := Progress.language()
     if saved != "":
         TranslationServer.set_locale(saved)
@@ -82,6 +88,14 @@ func _build_menu() -> void:
     journal_button.name = "Journal"
     UiKit.style_button(journal_button)
     UiKit.set_content(journal_button, preload("res://assets/ui/hud/icon_page.png"), tr("NAPLÓ"), 34, 20)
+    smithy_button = _button(_open_smithy)
+    smithy_button.name = "Smithy"
+    UiKit.style_button(smithy_button)
+    UiKit.set_content(smithy_button, preload("res://assets/ui/hud/icon_sword.svg"), tr("KOVÁCSMŰHELY"), 30, 20)
+    endless_button = _button(_start_endless)
+    endless_button.name = "Endless"
+    UiKit.style_button(endless_button)
+    UiKit.set_content(endless_button, preload("res://assets/ui/hud/icon_dash.svg"), tr("VÉGTELEN"), 30, 20)
     daily_button = _button(_open_daily)
     daily_button.name = "Daily"
     UiKit.style_button(daily_button)
@@ -190,15 +204,19 @@ func _arrange() -> void:
     _heading.size = Vector2(600, 30)
     _title.arrange(Rect2(title_center - title_width * 0.5, safe.position.y + 32, title_width, title_size * 1.25), title_size)
     var bottom := safe.end.y - 44.0
-    var row := bottom - 62 - 14 - 62
+    var row := bottom - 62 * 3 - 14 * 2
     _stages.position = Vector2(right - column, row)
     _stages.size = Vector2(column * 0.5 - 10, 62)
     journal_button.position = Vector2(right - column * 0.5 + 10, row)
     journal_button.size = _stages.size
-    daily_button.position = Vector2(right - column, bottom - 62)
+    daily_button.position = Vector2(right - column, row + 62 + 14)
     daily_button.size = _stages.size
-    difficulty_button.position = Vector2(right - column * 0.5 + 10, bottom - 62)
+    smithy_button.position = Vector2(right - column * 0.5 + 10, row + 62 + 14)
+    smithy_button.size = _stages.size
+    difficulty_button.position = Vector2(right - column, bottom - 62)
     difficulty_button.size = _stages.size
+    endless_button.position = Vector2(right - column * 0.5 + 10, bottom - 62)
+    endless_button.size = _stages.size
     _play.position = Vector2(right - column, row - 16 - 80)
     _play.size = Vector2(column, 80)
     _studio.position = Vector2(safe.position.x + 36, safe.end.y - 44)
@@ -222,15 +240,19 @@ func _arrange_upright(safe: Rect2) -> void:
     _heading.size = Vector2(600, 30)
     _title.arrange(Rect2(safe.position.x, safe.position.y+144, safe.size.x, title_size*1.25), title_size)
     var bottom := safe.end.y-96.0
-    var row := bottom-70-16-70
+    var row := bottom-70*3-16*2
     _stages.position = Vector2(center-column*0.5, row)
     _stages.size = Vector2(column*0.5-10, 70)
     journal_button.position = Vector2(center+10, row)
     journal_button.size = _stages.size
-    daily_button.position = Vector2(center-column*0.5, bottom-70)
+    daily_button.position = Vector2(center-column*0.5, row+70+16)
     daily_button.size = _stages.size
-    difficulty_button.position = Vector2(center+10, bottom-70)
+    smithy_button.position = Vector2(center+10, row+70+16)
+    smithy_button.size = _stages.size
+    difficulty_button.position = Vector2(center-column*0.5, bottom-70)
     difficulty_button.size = _stages.size
+    endless_button.position = Vector2(center+10, bottom-70)
+    endless_button.size = _stages.size
     _play.position = Vector2(center-column*0.5, row-20-92)
     _play.size = Vector2(column, 92)
     _studio.position = Vector2(center-_studio.get_minimum_size().x*0.5, safe.end.y-56)
@@ -310,6 +332,17 @@ func _close_journal() -> void:
     journal.queue_free()
     journal = null
 
+func _open_smithy() -> void:
+    smithy = Upgrades.new()
+    smithy.name = "SmithyPage"
+    add_child(smithy)
+    smithy.setup()
+    smithy.back_pressed.connect(_close_smithy)
+
+func _close_smithy() -> void:
+    smithy.queue_free()
+    smithy = null
+
 func _open_daily() -> void:
     daily_page = DailyPage.new()
     daily_page.name = "DailyPage"
@@ -343,7 +376,13 @@ func _take_restored() -> void:
 
 # Every stage may come up, also one the player has not reached yet.
 func _start_daily() -> void:
+    Endless.stop()
     _enter(Daily.start())
+
+func _start_endless() -> void:
+    Daily.stop()
+    Endless.start()
+    _enter(Endless.stage())
 
 func _start() -> void:
     _open_stage(unlocked_stage)

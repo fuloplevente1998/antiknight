@@ -275,7 +275,7 @@ func _physics_process(delta: float) -> void:
     if active and hit_delay <= 0.0:
         for body in get_overlapping_bodies():
             if body.is_in_group("player") and not bool(body.get("dead")):
-                body.call("take_damage", damage)
+                body.call("take_trap_damage", damage)
                 hit_delay = 0.9
                 break
 

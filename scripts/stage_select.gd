@@ -11,6 +11,7 @@ signal home_pressed
 
 const StageGenerator = preload("res://scripts/stage_generator.gd")
 const Progress = preload("res://scripts/progress.gd")
+const Missions = preload("res://scripts/missions.gd")
 const STAR := preload("res://assets/ui/hud/icon_star.png")
 const STAR_EMPTY := preload("res://assets/ui/hud/icon_star_empty.png")
 const STAR_SIZE := 30.0
@@ -104,6 +105,7 @@ func _build_card(number: int) -> Button:
         card.add_child(flag)
     if not locked:
         card.add_child(_star_strip(Progress.stars(number)))
+        card.add_child(_mission_mark(Progress.missions(number)))
     var badge := Panel.new()
     badge.name = "Badge"
     badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -162,6 +164,24 @@ func _star_strip(mask: int) -> Panel:
     strip.size = Vector2(16 + 3 * STAR_SIZE + 4, STAR_SIZE + 2)
     return strip
 
+# How many of the three missions are done: a ticked box and "2/3".
+func _mission_mark(mask: int) -> Control:
+    var mark := Control.new()
+    mark.name = "Missions"
+    mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    mark.size = Vector2(50, 22)
+    var done := Progress.star_count(mask)
+    mark.add_child(Missions.Tick.new(done == 3, 20.0))
+    mark.get_child(0).position = Vector2(0, 1)
+    var count := Label.new()
+    count.name = "Count"
+    count.text = "%d/3" % done
+    UiKit.style_label(count, 15, Color("#a9e08a") if done == 3 else UiKit.CREAM, UiKit.TEXT)
+    count.position = Vector2(23, 0)
+    count.size = Vector2(27, 22)
+    mark.add_child(count)
+    return mark
+
 func _arrange() -> void:
     if _cards.is_empty():
         return
@@ -211,3 +231,6 @@ func _arrange() -> void:
         card.get_node("Caption").size = Vector2(width, 28)
         card.get_node("State").position = Vector2(0, picture_height + 36)
         card.get_node("State").size = Vector2(width, 22)
+        if card.has_node("Missions"):
+            var mark: Control = card.get_node("Missions")
+            mark.position = Vector2(width - mark.size.x - 8, picture_height + 36)

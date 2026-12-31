@@ -17,6 +17,10 @@ const FrameMeter = preload("res://scripts/frame_meter.gd")
 const StageResult = preload("res://scripts/stage_result.gd")
 const Daily = preload("res://scripts/daily.gd")
 const Score = preload("res://scripts/score.gd")
+const Missions = preload("res://scripts/missions.gd")
+const Upgrades = preload("res://scripts/upgrades.gd")
+const Endless = preload("res://scripts/endless.gd")
+const EndlessResult = preload("res://scripts/endless_result.gd")
 const END_BUTTON := Vector2(330, 76)
 
 # #9 long-stage switch: when true, stages 2-10 are built by the segment
@@ -45,6 +49,7 @@ var objective_label: Label
 var kill_label: Label
 var boon_bar: Control
 var score: Control
+var missions: Node # Watches this run's tasks; none on the daily course.
 var title_plate: PanelContainer
 var vignette: ColorRect
 var end_panel: ColorRect
@@ -185,19 +190,25 @@ func _install_goal_marker() -> void:
 func _physics_process(delta: float) -> void:
     if not ended and room_floor == -INF:
         run_time += delta
+    if Endless.active and not ended:
+        var before := Endless.metres()
+        Endless.reach(player.global_position.z)
+        if Endless.metres() != before:
+            _update_kills()
     if segment_streamer != null:
         segment_streamer.update(player.global_position.z)
     if not ended and player.global_position.y < -6.0:
         player.global_position = checkpoint_position
         player.reset_physics_interpolation()
         player.velocity = Vector3.ZERO
+        _note_fall()
         player.take_damage(_hazard_damage(25))
         if not ended:
             _pulse_status(tr("VISSZA AZ ELLENŐRZŐPONTRA -25"))
 
 func _on_trap_entered(body: Node3D) -> void:
     if body == player and not ended:
-        player.take_damage(_hazard_damage(20))
+        player.take_trap_damage(_hazard_damage(20))
 
 func _recover_water() -> void:
     if ended:
@@ -205,10 +216,15 @@ func _recover_water() -> void:
     player.global_position = checkpoint_position
     player.reset_physics_interpolation()
     player.velocity = Vector3.ZERO
+    _note_fall()
     player.take_damage(_hazard_damage(25))
     if not ended:
         var lava := on_side_course() and StageGenerator.SideWorldStage.is_lava(stage_number)
         _pulse_status(tr("LÁVA — VISSZA A ZÁSZLÓHOZ") if lava else tr("VÍZ — VISSZA A ZÁSZLÓHOZ"))
+
+func _note_fall() -> void:
+    if missions:
+        missions.fell = true
 
 func _on_checkpoint_entered(body: Node3D, spawn: Vector3 = Vector3(0, 1.1, 16.0)) -> void:
     if body == player and not ended and spawn.z > checkpoint_position.z:
@@ -241,6 +257,11 @@ func _connect_gameplay() -> void:
             enemy.defeated.connect(_on_enemy_defeated)
     captain_bar = CaptainBar.add(self)
     score = Score.add(self)
+    if Endless.active:
+        Endless.enter(self)
+    elif not Daily.active:
+        missions = Missions.add(self)
+        pause_panel.show_missions(stage_number)
     _layout_mobile_interface()
     _update_kills()
 
@@ -297,6 +318,8 @@ func _style_interface() -> void:
     title_plate.add_child(lines)
     objective_label = Label.new()
     objective_label.text = tr("NAPI KIHÍVÁS   •   %s") % Daily.text(Daily.day) if Daily.active else StageGenerator.heading(stage_number)
+    if Endless.active:
+        objective_label.text = tr("VÉGTELEN   •   %d. SZAKASZ") % (Endless.segment + 1)
     UiKit.style_label(objective_label, 20)
     lines.add_child(objective_label)
 
@@ -488,10 +511,14 @@ func _layout_result(safe: Rect2, buttons: Array) -> void:
     result_screen.arrange(Rect2(safe.position+Vector2(24,16), Vector2(safe.size.x-48.0, top-safe.position.y-32.0)))
 
 func _show_result(heading: String, run: Dictionary) -> void:
-    result_screen = StageResult.new()
+    var screen := StageResult.new()
+    screen.setup(heading, StageGenerator.title(stage_number), run)
+    _present(screen)
+
+func _present(screen: Control) -> void:
+    result_screen = screen
     if has_node("FrameMeter"): # Its lines would lie on the buttons.
         get_node("FrameMeter").visible = false
-    result_screen.setup(heading, StageGenerator.title(stage_number), run)
     result_screen.z_index = 100
     # The panel carries the message; the run's HUD makes way for it.
     for item: Control in [status_label, $UI/HealthPanel, title_plate, boon_bar, captain_bar, score]:
@@ -512,7 +539,9 @@ func _on_enemy_defeated() -> void:
     _pulse_status(tr("ELLENFÉL LEGYŐZVE"))
 
 func _update_kills() -> void:
-    if kill_label:
+    if kill_label and Endless.active:
+        kill_label.text = tr("TÁV: %d m   •   ŐRÖK: %d / %d") % [Endless.metres(), enemies_defeated, enemies_total]
+    elif kill_label:
         var aim := StageGenerator.aim(stage_number)
         kill_label.text = tr("ŐRÖK: %d / %d") % [enemies_defeated, enemies_total] if aim.is_empty() else tr("CÉL: %s   •   ŐRÖK: %d / %d") % [aim, enemies_defeated, enemies_total]
 
@@ -521,13 +550,15 @@ func _on_player_attack() -> void:
 
 func _on_boon_gained(kind: String) -> void:
     _pulse_status({
-        "heal": tr("GYÓGYITAL +%d") % player.BOONS["heal"],
+        "heal": tr("GYÓGYITAL +%d") % player.heal_amount,
         "shield": tr("VÉDŐPAJZS: %d ÜTÉS") % player.BOONS["shield"],
         "power": tr("LÁNGPENGE: DUPLA SEBZÉS"),
         "haste": tr("SZÁRNYAS CSIZMA: GYORSABB JÁRÁS"),
     }[kind], 1.1)
 
 func _on_keepsake_found(kind: String, slot: int) -> void:
+    if Endless.active:
+        return
     var cape := Progress.cape()
     if not Progress.keep(stage_number, kind, slot):
         push_error("Unable to save a keepsake")
@@ -582,6 +613,10 @@ func _pulse_status(text_value: String, hold := 0.45) -> void:
     )
 
 func _on_player_died() -> void:
+    if Endless.active:
+        if not ended:
+            _end_endless()
+        return
     _finish_game(tr("A HŐSÖK MEGÁLLÍTOTTAK"))
 
 func _on_goal_body_entered(body: Node) -> void:
@@ -590,11 +625,15 @@ func _on_goal_body_entered(body: Node) -> void:
     if get_tree().get_nodes_in_group("captains").any(func(captain: Node) -> bool: return not captain.dead):
         _pulse_status(tr("ELŐBB GYŐZD LE A KAPITÁNYT!"))
         return
+    if Endless.active:
+        _next_section()
+        return
     if Daily.active:
         _finish_daily()
         return
     var run := Progress.record_run(stage_number, difficulty_index, run_time, enemies_defeated, enemies_total, float(player.hp) / player.max_hp)
     var message := tr("%d. PÁLYA TELJESÍTVE") % stage_number
+    var fresh := Progress.record_missions(stage_number, missions.met())
     if stage_number < 10:
         _unlock_stage(stage_number + 1)
         _finish_game(message)
@@ -605,8 +644,30 @@ func _on_goal_body_entered(body: Node) -> void:
         _finish_game(message)
     run.merge(Progress.keepsakes(stage_number, difficulty_index))
     run["new_cape"] = new_cape
+    run["missions"] = range(3).filter(func(index: int) -> bool: return fresh & (1 << index) != 0).map(func(index: int) -> String: return Missions.text(stage_number, index))
     run.merge(Progress.record_score(stage_number, difficulty_index, _final_score(run["lilies"])))
     _show_result(message, run)
+
+# The endless run goes on: a new section replaces this one.
+func _next_section() -> void:
+    ended = true
+    player.set_physics_process(false)
+    Endless.cross(self)
+    get_tree().call_deferred("change_scene_to_file", _stage_path(Endless.stage()))
+
+func _end_endless() -> void:
+    var run := Endless.finish(self)
+    _finish_game(tr("A HŐSÖK MEGÁLLÍTOTTAK"))
+    restart_button.text = tr("ÚJRA")
+    var screen := EndlessResult.new()
+    screen.setup(run)
+    _present(screen)
+
+# A new endless run from the first section.
+func _new_endless() -> void:
+    get_tree().paused = false
+    Endless.start()
+    get_tree().call_deferred("change_scene_to_file", _stage_path(Endless.stage()))
 
 # The daily course opens nothing: a badge, a time and the day after.
 func _finish_daily() -> void:
@@ -646,6 +707,14 @@ func _apply_difficulty() -> void:
         enemy.hp = enemy.max_hp
         enemy.damage = maxi(1, roundi(enemy.damage * enemy_damage[difficulty_index]))
         enemy.move_speed *= [0.85, 1.0, 1.12][difficulty_index]
+    if Endless.active:
+        for enemy in get_tree().get_nodes_in_group("enemies"):
+            enemy.max_hp = roundi(enemy.max_hp * Endless.health_factor(Endless.segment))
+            enemy.hp = enemy.max_hp
+            enemy.damage = roundi(enemy.damage * Endless.damage_factor(Endless.segment))
+            enemy.move_speed *= Endless.speed_factor(Endless.segment)
+    elif not Daily.active: # The daily course is the same for everyone.
+        Upgrades.apply(player)
 
 func _hazard_damage(amount: int) -> int:
     return maxi(1, roundi(amount * [0.75, 1.0, 1.3][difficulty_index]))
@@ -696,6 +765,9 @@ func _close_stage_panel() -> void:
 
 # From the pause: the same course from its start.
 func _begin_again() -> void:
+    if Endless.active: # The whole run, or a section could be tried again and again.
+        _new_endless()
+        return
     get_tree().paused = false
     StageGenerator.keep_course(true)
     get_tree().call_deferred("reload_current_scene")
@@ -720,6 +792,9 @@ func _cycle_difficulty() -> void:
     if Daily.active:
         get_tree().call_deferred("reload_current_scene")
         return
+    if Endless.active:
+        _new_endless()
+        return
     # A stage this difficulty has not reached yet falls back to its last open one.
     var far := Progress.unlocked_stage()
     if stage_number > far:
@@ -735,6 +810,7 @@ func _select_stage(number: int) -> void:
     get_tree().paused = false
     if _is_stage_unlocked(number):
         Daily.stop()
+        Endless.stop()
         get_tree().call_deferred("change_scene_to_file", _stage_path(number))
 
 func _open_next_stage() -> void:
@@ -787,6 +863,9 @@ func _restart() -> void:
     if not ended:
         return
     restart_button.disabled = true
+    if Endless.active:
+        _new_endless()
+        return
     ended = false
     get_tree().paused = false
     StageGenerator.keep_course(player.hp <= 0)

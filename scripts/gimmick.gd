@@ -97,7 +97,7 @@ func _near(reach: float) -> bool:
 func _hurt(amount: int) -> void:
     if _rest <= 0.0 and not game.player.dead:
         _rest = REHIT
-        game.player.take_damage(game._hazard_damage(amount))
+        game.player.take_trap_damage(game._hazard_damage(amount))
 
 func _show(cards: Array, param: String, value: float) -> void:
     for card: MeshInstance3D in cards:

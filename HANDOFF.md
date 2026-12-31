@@ -7,7 +7,7 @@
   felületekre. A 3D-t Claude készíti, a képeket Muse.
 
 ## Kiadás
-- main: 0.1.13 (kód 40) + weboldal. A munkaág ugyanez.
+- main: 0.1.13 (kód 40) + weboldal. Munkaág: 0.1.14 (kód 41), mainre Levi szavára.
 - Weboldal ÉLES: https://fuloplevente1998.github.io/antiknight/ (`web/`,
   `pages.yml`). Play-megjelenéskor a gomb linkre cserélendő (`web/index.html`).
 - Play-csomag: `store/play/`. Aláíró titkok a GitHubon, a `.jks` Levinél.
@@ -33,13 +33,18 @@
 - **0.1.13**: Muse saját járdái a 3., 5., 7., 8., 9. pályán; omló híd repedései,
   boltívek, terasz alja, 8. pálya címeres zászlaja, elhagyott tárgy eltűnik a
   kamera elől, a mérősáv nem lóg az eredményképernyőre.
+- **0.1.14** (munkaág): pályánként 3 küldetés (`missions.gd`), KOVÁCSMŰHELY
+  (`upgrades.gd`: kard, páncél, pajzs, ital 3-3 fokozat), VÉGTELEN mód
+  (`endless.gd`, külön rekord nehézségenként); szakadékperem földdel, fűvel,
+  minden bónusz elérhető, alacsonyabb előtér-fű álló nézetben.
 - Hang, angol nyelv, képminőség, önteszt, nehézségzár.
 - Teszt: `android-build.yml`.
 
 ## Következő
-1. Levi próbája (0.1.13 Teszt): kapitányok nehézsége, képességek, napi kihívás,
+1. Muse bővítés beépítése: 11–15. pálya, új ellenfelek, 5 kapitány
+   (leírás: `docs/muse-uj-palyak/`, `docs/muse-ellenfelek/`).
+2. Levi próbája: küldetések nehézsége, kapitányok nehézsége, képességek, napi kihívás,
    ÖNTESZT (5. pálya 2D 26 m: 203 ms akadás volt). A kész 3D-javítás mehet mainre.
-2. Bolti/web képek kész (hu+en).
 3. Levi további képhiba-jelzései.
 
 ## Tudni kell
@@ -49,7 +54,7 @@
 - Mentés: `user://reverse_platformer_progress.cfg`, kompatibilis marad.
 
 ## Hiányzik
-- Mért telefonos FPS; pályánkénti ellenféltípusok.
+- Mért telefonos FPS a végtelen módban.
 
 ## Szabály
 Push/merge/Play csak Levi szavára. Jelentés: kész/folyamatban/hibás külön.

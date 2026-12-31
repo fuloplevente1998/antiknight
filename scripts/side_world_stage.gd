@@ -5,6 +5,7 @@ extends RefCounted
 const Enemy = preload("res://scripts/enemy.gd")
 const Hazard = preload("res://scripts/stage_hazard.gd")
 const Daily = preload("res://scripts/daily.gd")
+const Endless = preload("res://scripts/endless.gd")
 const Ferry = preload("res://scripts/moving_platform.gd")
 const Pit = preload("res://scripts/side_paint.gd")
 const Paint = preload("res://scripts/side_world_paint.gd")
@@ -42,6 +43,8 @@ static func build(game: Node3D, number: int) -> void:
         course_seed = randi() & 0xffffff
     keep_course = false
     course = Course.compose(number, course_seed, game.difficulty_index)
+    if Endless.active:
+        Endless.harden(course, Endless.segment)
     Paint.use(number)
     var scene := Scene3D.build(game, number, course)
     game.player.floor_snap_length = 0.35
@@ -82,6 +85,8 @@ static func build(game: Node3D, number: int) -> void:
     var land := func(z: float) -> float: return Course.height_at(course, z)
     Pickup.scatter(game, course, land, end)
     UpperWay.build(game, course)
+    if Endless.active: # Nothing to collect for good on the endless run.
+        return
     Keepsakes.scatter(game, course, land, end)
     if not bare:
         Secrets.build(game, course, land, end)

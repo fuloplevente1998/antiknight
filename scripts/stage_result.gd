@@ -10,6 +10,8 @@ const CLOCK := preload("res://assets/ui/hud/icon_clock.png")
 const UNHURT := preload("res://assets/ui/hud/icon_unhurt.png")
 const Medal := preload("res://scripts/daily_medal.gd")
 const Score := preload("res://scripts/score.gd")
+const Missions := preload("res://scripts/missions.gd")
+const TASK := 58.0 # A newly done mission.
 const WIDE := 880.0
 const NARROW := 640.0
 const STAR_SIZE := 112.0
@@ -26,6 +28,7 @@ var _stars: Array[TextureRect] = []
 var _captions: Array[Label] = []
 var _rows: Array = [] # [caption, value] labels; later summary lines join here.
 var _chips: Array[Panel] = []
+var _tasks: Panel # The missions this run has newly done.
 
 static func clock(seconds: float) -> String:
     var tenths := int(floorf(seconds * 10.0 + 0.001))
@@ -79,8 +82,42 @@ func setup(heading: String, stage_name: String, run: Dictionary) -> void:
         _row("Secrets", tr("TITKOK"), "%d / %d" % [result["secrets"], result["secret_total"]])
     if result.has("score"):
         _score_row(result["score_record"])
+    if not result.get("missions", []).is_empty():
+        _new_tasks(result["missions"])
     _chip("TimeGoal", CLOCK, tr("IDŐCÉL"), result["time_done"])
     _chip("FlawlessGoal", UNHURT, tr("LEGALÁBB %d%% ÉLET") % Progress.HEALTH_SHARE[result["level"]], result["flawless_done"])
+
+func _new_tasks(done: Array) -> void:
+    _tasks = Panel.new()
+    _tasks.name = "Missions"
+    _tasks.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _tasks.add_theme_stylebox_override("panel", UiFrame.make(Color("#22301f"), Color("#141a12"), MET, 12))
+    panel.add_child(_tasks)
+    var head := _label("Head", tr("ÚJ KÜLDETÉS  +%d PONT") % (done.size() * Progress.MISSION_POINTS), 20, MET, UiKit.STRONG, _tasks)
+    head.position = Vector2(0, 8)
+    for index in range(done.size()):
+        var tick := Missions.Tick.new(true)
+        tick.name = "Tick%d" % index
+        _tasks.add_child(tick)
+        var task := _label("Task%d" % index, done[index], 18, UiKit.CREAM, UiKit.TEXT, _tasks)
+        task.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+        task.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        task.clip_text = true # Else its height follows the width it had before.
+
+# Fills `box` of the panel with the new missions.
+func _place_tasks(box: Rect2) -> void:
+    _tasks.position = box.position
+    _tasks.size = box.size
+    var head: Label = _tasks.get_node("Head")
+    head.size = Vector2(box.size.x, 30)
+    var count: int = result["missions"].size()
+    var top := 42.0 + maxf(0.0, (box.size.y - 48.0 - TASK * count) * 0.5)
+    for index in range(count):
+        var tick: Control = _tasks.get_node("Tick%d" % index)
+        tick.position = Vector2(16, top + index * TASK + (TASK - tick.size.y) * 0.5)
+        var task: Label = _tasks.get_node("Task%d" % index)
+        task.position = Vector2(50, top + index * TASK)
+        task.size = Vector2(box.size.x - 62, TASK)
 
 func _set_up_day() -> void:
     _medal = Medal.new()
@@ -138,12 +175,25 @@ func arrange(area: Rect2) -> void:
         _captions[index].size = Vector2(spread, 24)
     var y := 292.0
     var half := 260.0
+    var left := width * 0.5 - half
+    # Lying down the new missions stand beside the rows: the panel has no
+    # height to spare there.
+    var beside := _tasks != null and not upright
+    if beside:
+        half = 215.0
+        left = 40.0
     for row: Array in _rows:
-        row[0].position = Vector2(width * 0.5 - half, y)
+        row[0].position = Vector2(left, y)
         row[0].size = Vector2(half * 2, ROW)
         row[1].position = row[0].position
         row[1].size = row[0].size
         y += ROW
+    if beside:
+        _place_tasks(Rect2(left + half * 2 + 22.0, 290.0, width - left * 2 - half * 2 - 22.0, y - 290.0))
+    elif _tasks:
+        var tall: float = 48.0 + TASK * result["missions"].size()
+        _place_tasks(Rect2(60, y + 8.0, width - 120, tall))
+        y += tall + 8.0
     if not _chips.is_empty():
         y += 14.0
     var chip := Vector2(width - 120, 48) if upright else Vector2(392, 48)

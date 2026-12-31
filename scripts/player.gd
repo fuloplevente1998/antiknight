@@ -50,6 +50,9 @@ var stride: SkeletonModifier3D
 var sword: Node3D
 var dust: CPUParticles3D
 var hp: int = 100
+var block_share := 0.28 # Of a blow that gets through the raised shield.
+var heal_amount: int = BOONS["heal"]
+var trap_hits := 0 # Times a trap has taken health.
 var blocking: bool = false
 var attack_ready: bool = true
 var dead: bool = false
@@ -251,7 +254,7 @@ func take_damage(amount: int) -> void:
     var actual := amount
     var was_blocked := blocking
     if blocking:
-        actual = maxi(1, int(ceil(float(amount) * 0.28)))
+        actual = maxi(1, int(ceil(float(amount) * block_share)))
     hp = maxi(0, hp - actual)
     grace = GRACE
     hp_changed.emit(hp)
@@ -262,6 +265,13 @@ func take_damage(amount: int) -> void:
         velocity = Vector3.ZERO
         died.emit()
 
+# The same, from a trap of the course.
+func take_trap_damage(amount: int) -> void:
+    var before := hp
+    take_damage(amount)
+    if hp < before:
+        trap_hits += 1
+
 # A pickup touched on the course.
 func grant(kind: String, slot := 0) -> void:
     if dead:
@@ -271,7 +281,7 @@ func grant(kind: String, slot := 0) -> void:
         return
     match kind:
         "heal":
-            hp = mini(max_hp, hp+int(BOONS["heal"]))
+            hp = mini(max_hp, hp+heal_amount)
             hp_changed.emit(hp)
         "shield":
             shield_hits = int(BOONS["shield"])

@@ -118,6 +118,21 @@ static func keepsakes(number: int, level: int) -> Dictionary:
         "secrets": _ones(state["secrets"][number - 1] & ((1 << hidden) - 1)), "secret_total": hidden,
     }
 
+# The longest endless run of a difficulty, in metres (endless.gd).
+static func endless_best(level: int) -> int:
+    return read()["endless"][level]
+
+static func record_endless(level: int, metres: int) -> bool:
+    var file := _open()
+    var best: Array = parse(file)["endless"]
+    if metres <= best[level]:
+        return false
+    best[level] = metres
+    file.set_value(SECTION, "endless", best)
+    if not _store(file):
+        push_error("Unable to save the endless record")
+    return true
+
 # The tasks done on a stage, as a bit mask (missions.gd).
 static func missions(number: int) -> int:
     return read()["missions"][number - 1]
@@ -420,6 +435,11 @@ static func parse(file: ConfigFile) -> Dictionary:
             state["abilities"].append(ability)
     _learn(state)
     _parse_smithy(file, state)
+    var runs = file.get_value(SECTION, "endless", [])
+    state["endless"] = []
+    for level in range(LEVELS):
+        var metres = _item(runs, level)
+        state["endless"].append(metres if metres is int and metres > 0 else 0)
     return state
 
 # Missions and upgrades; steps that cost more than was ever earned count as none.

@@ -99,6 +99,7 @@ jobs:
               score_smoke
               missions_smoke
               upgrades_smoke
+              endless_smoke
               self_test_smoke
               language_smoke
               sound_smoke

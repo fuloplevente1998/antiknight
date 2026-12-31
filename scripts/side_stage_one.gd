@@ -3,6 +3,7 @@ extends RefCounted
 const Enemy = preload("res://scripts/enemy.gd")
 const Hazard = preload("res://scripts/stage_hazard.gd")
 const Daily = preload("res://scripts/daily.gd")
+const Endless = preload("res://scripts/endless.gd")
 const Terrace = preload("res://scripts/side_terrace.gd")
 const World = preload("res://scripts/side_world_paint.gd")
 const Scene3D = preload("res://scripts/side_world_scene3d.gd")
@@ -69,9 +70,10 @@ static func build(game: Node3D) -> void:
     SampleArt.build(game,course)
     Pickup.scatter(game,course,height_at,end)
     UpperWay.build(game,course)
-    Keepsakes.scatter(game,course,height_at,end)
-    Secrets.build(game,course,height_at,end)
-    AbilityWay.lay(game,course,height_at,end)
+    if not Endless.active: # Nothing to collect for good on the endless run.
+        Keepsakes.scatter(game,course,height_at,end)
+        Secrets.build(game,course,height_at,end)
+        AbilityWay.lay(game,course,height_at,end)
 
 static func _terrain(game: Node3D, segment: Array, index: int) -> void:
     var z0: float = segment[0]

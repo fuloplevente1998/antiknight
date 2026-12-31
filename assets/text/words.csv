@@ -239,3 +239,12 @@ Upgrades do not count in the daily challenge."
 KOVÁCSPONT: %d,KOVÁCSPONT: %d,SMITHY POINTS: %d
 KÉSZ,KÉSZ,DONE
 MEGVESZEM: %d PONT,MEGVESZEM: %d PONT,BUY: %d POINTS
+VÉGTELEN,VÉGTELEN,ENDLESS
+VÉGTELEN   •   %d. SZAKASZ,VÉGTELEN   •   %d. SZAKASZ,ENDLESS   •   SECTION %d
+TÁV: %d m   •   ŐRÖK: %d / %d,TÁV: %d m   •   ŐRÖK: %d / %d,DISTANCE: %d m   •   GUARDS: %d / %d
+VÉGE A FUTÁSNAK,VÉGE A FUTÁSNAK,THE RUN IS OVER
+ÚJ REKORD!,ÚJ REKORD!,NEW RECORD!
+TÁV,TÁV,DISTANCE
+%d m,%d m,%d m
+SZAKASZ,SZAKASZ,SECTION
+REKORD,REKORD,RECORD

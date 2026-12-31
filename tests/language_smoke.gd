@@ -5,6 +5,7 @@ const Progress = preload("res://scripts/progress.gd")
 const Generator = preload("res://scripts/stage_generator.gd")
 const CaptainFall = preload("res://tests/captain_fall.gd")
 const CSV := "res://assets/text/words.csv"
+const Endless = preload("res://scripts/endless.gd")
 const PATH := "user://reverse_platformer_progress.cfg"
 const ACCENTS := "áéíóöőúüűÁÉÍÓÖŐÚÜŰ"
 
@@ -163,6 +164,14 @@ func _screens(tag: String) -> void:
         await create_timer(1.0).timeout
         _read(stage.get_node("UI"), ("defeat" if number == 9 else "summary %d" % number) + tag)
         await _close(stage)
+    Endless.start()
+    var run = await _open("stage3")
+    _read(run.get_node("UI"), "endless HUD" + tag)
+    run._on_player_died()
+    await create_timer(1.0).timeout
+    _read(run.get_node("UI"), "endless end" + tag)
+    await _close(run)
+    Endless.stop()
 
 func _box(control: Control) -> Rect2:
     return control.get_global_transform() * Rect2(Vector2.ZERO, control.size)

@@ -75,6 +75,7 @@ const NOSE := 0.2 # Rounded edge of a step.
 const FALL := [[0.0,0.0,1.0],[0.3,0.12,1.05],[0.62,0.8,0.9],[0.88,2.1,0.66],[1.0,3.7,0.42],[1.03,DEPTH,0.12]]
 const BANKS := [PATH,3.7,5.2,7.4,10.5,16.0,26.0,90.0] # The columns of its land.
 const BROW := 0.2 # The walkway only rounds off over a gap.
+const BROW_TAIL := 0.12 # So much deeper may a single stone of its edge reach.
 const REACH := 2.4
 const DECK := 0.4 # Thickness of the terrace's deck.
 const POST_OFF := 0.55 # Its posts stand this far from a gap.
@@ -281,11 +282,11 @@ func _ground(terrain: Array, land: Material, grown: bool) -> void:
                 _kerb(trim, wall_tool, wall[k], wall[k+1], side)
         if leave[0] == "gap":
             _bank(wall_tool, land_tool, part[1], part[3], 1.0, _parts[i+1][0]-part[1], grown)
-            _corner_posts(wall_tool, part[1]-0.12, part[3], 3.4, 0.42)
+            _corner_posts(wall_tool, part[1]-0.12, part[3], 0.75 if grown else 3.4, 0.42)
         if enter[0] == "gap":
             _bank(wall_tool, land_tool, part[0], part[2], -1.0, part[0]-_parts[i-1][1], grown)
             _brow(trim, part[0], part[2])
-            _corner_posts(wall_tool, part[0]+0.12, part[2], 3.4, 0.42)
+            _corner_posts(wall_tool, part[0]+0.12, part[2], 0.75 if grown else 3.4, 0.42)
         elif enter[0] == "step" and enter[1] > 0.0:
             _step(floor_tool, part[0], part[2], enter[1])
             _corner_posts(wall_tool, part[0]-0.02, part[2], enter[1]+0.1, 0.12)
@@ -389,8 +390,8 @@ static func _reach(edge: float, way: float, x: float, width: float) -> float:
     var wild := 0.72+0.5*fposmod(sin(edge*12.9898+way*4.1+x*78.233)*43758.5453, 1.0)
     return lerpf(BROW, minf(REACH, width*0.3)*wild, smoothstep(PATH, 6.0, absf(x)))
 
-# One bank of a gap across the whole land: the walkway rounds off into a stone
-# face, the land beside it falls away as a slope.
+# One bank of a gap across the whole land: the walkway rounds off into a face of
+# the soil under it, the land beside it falls away as a slope.
 func _bank(stones: SurfaceTool, land: SurfaceTool, edge: float, top: float, way: float, width: float, grown: bool) -> void:
     var spans := ACROSS.duplicate()
     for side: float in [-1.0, 1.0]:
@@ -399,6 +400,7 @@ func _bank(stones: SurfaceTool, land: SurfaceTool, edge: float, top: float, way:
     for s in range(spans.size()):
         var span: Array = spans[s]
         var beside := s >= ACROSS.size()
+        var earthen := beside or grown
         # Of the bank in front of the gap only the rounded edge shows from behind.
         var fall := FALL.slice(0, 4) if way > 0.0 else (FALL if beside else _ledge_fall())
         for r in range(fall.size()-1):
@@ -406,13 +408,15 @@ func _bank(stones: SurfaceTool, land: SurfaceTool, edge: float, top: float, way:
             for pick in [[0,r],[1,r],[1,r+1],[0,r+1]]:
                 var row: Array = fall[pick[1]]
                 var x: float = span[pick[0]]
+                if earthen and not beside and absf(x) == PATH:
+                    x *= 1.02 # Under the land beside it: no crack between them.
                 var out: float = row[0]*_reach(edge, way, x, width)
                 var height: float = _lip+_rise(absf(x)) if beside else 0.0
                 # Down to the bend the slope is as wide as it looks in the picture.
                 var along: float = edge+way*(out+row[1]*0.8)
                 corners.append([Vector3(x, top+height-row[1], edge+way*out),
-                    Vector2(-x,-along)/SOIL_SIZE if beside and grown else Vector2(along/_along, x/_down), row[2]*span[2+pick[0]]])
-            _quad(land if beside else stones, corners, Vector3.UP if beside else Vector3(0,0,way))
+                    Vector2(-x,-along)/SOIL_SIZE if grown else Vector2(along/_along, x/_down), row[2]*(0.95 if earthen else span[2+pick[0]]), 1.0-clampf(row[1]/4.0, 0.0, 1.0) if grown else 1.0])
+            _quad(land if earthen else stones, corners, Vector3.UP if beside else Vector3(0,0,way))
     # Never see through the ground: the depth of the gap is dark.
     if way > 0.0:
         var deep := []
@@ -425,7 +429,7 @@ func _bank(stones: SurfaceTool, land: SurfaceTool, edge: float, top: float, way:
 func _ledge_fall() -> Array:
     var edge := _brow_height()
     var rows := FALL.filter(func(row: Array) -> bool: return row[1] < edge-0.05 or row[1] > edge+0.5)
-    for add in [[edge-0.03,0.9], [edge,0.34], [edge+0.12,0.5], [edge+0.45,0.88]]:
+    for add in [[edge-0.06,0.7], [edge+0.04,0.46], [edge+0.2,0.62], [edge+0.45,0.88]]:
         var at := 0
         while FALL[at+1][1] < add[0]:
             at += 1
@@ -434,15 +438,16 @@ func _ledge_fall() -> Array:
     return rows
 
 static func _brow_height() -> float:
-    return Paint.world["cap"]+Paint.CAP_TAIL*0.4
+    return Paint.world["cap"]+0.03
 
 # Cap stones along the landing edge.
 func _brow(trim: SurfaceTool, z: float, top: float) -> void:
-    var edge := _brow_height()
+    # Its stones hang into the earth unevenly: the shader cuts them by alpha.
+    var edge := _brow_height()+BROW_TAIL
     var whole: float = Paint.world["rise"]+Paint.world["cap"]+Paint.CAP_TAIL
     var lip := []
     for pick in [[-PATH,0.0],[PATH,0.0],[PATH,-edge],[-PATH,-edge]]:
-        lip.append([Vector3(pick[0], top+pick[1]-0.02, z-BROW-0.03), Vector2(pick[0]/Paint.world["span"], clampf((Paint.world["rise"]-pick[1])/whole, 0.02, 0.985)), 1.0])
+        lip.append([Vector3(pick[0], top+pick[1]-0.02, z-BROW-0.03), Vector2(pick[0]/Paint.world["span"], clampf((Paint.world["rise"]-pick[1])/whole, 0.02, 0.985)), 1.0, 1.0 if pick[1] == 0.0 else 0.0])
     _quad(trim, lip, Vector3.FORWARD)
 
 # --- Standing pictures ----------------------------------------------------

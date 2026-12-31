@@ -15,7 +15,7 @@ const NEAR := 5.0 # The hint comes from this near, in the wrong view.
 const APART := 6.0
 const WALL := Vector2(2.6, 2.7)
 const EDGE := 2.15 # The lever stands on the rim of the walkway.
-const CELL := 4.3 # Its grate stands off the road.
+const CELL := 2.75 # Its grate stands on the kerb, never out on the land.
 const LANDING := 5.0 # Ground needed below the end of the stones.
 const STONE := 1.7
 const LEAP := 2.0
@@ -115,16 +115,19 @@ func _panel(root: Node3D, at: Vector3, size: Vector2, shade: Color, painted := t
     root.add_child(card)
     return card
 
+# The kerb a cell stands on: the left one, unless the upper way runs there.
+func _free_side(z: float) -> float:
+    return -1.0 if game.upper_way.parts.any(func(part): return z > part[0]-4.0 and z < part[1]+4.0) else 1.0
+
 func _cell(root: Node3D, spot: Dictionary, z: float) -> void:
-    var out := 1.0 if spot["slot"] == 1 else -1.0
+    var out := _free_side(z) if spot["slot"] == 1 else -1.0
     spot["x"] = out*EDGE
-    var land: float = game.get_node("SideScene3D").land_at(z+1.2)-spot["y"]
     spot["shut"] = [Art.scene(root, "lever", Vector3(out*EDGE,-0.03,0), 1.25, 0.0, out < 0.0)]
     var down := Art.scene(root, "lever_down", Vector3(out*EDGE,-0.03,0), 1.05, 0.0, out < 0.0)
     down.visible = false
     spot["rubble"] = down
-    spot["grate"] = Art.scene(root, "grate", Vector3(out*CELL,land-0.05,1.2), 2.2)
-    spot["prize"] = _prize(spot, Vector3(out*CELL,land+Pickup.FLOAT,1.5)+root.position)
+    spot["grate"] = Art.scene(root, "grate", Vector3(out*CELL,-0.05,1.2), 2.2)
+    spot["prize"] = _prize(spot, Vector3(out*CELL,Pickup.FLOAT,1.5)+root.position)
     spot["prize"].set_deferred("monitoring", false)
     for card: Sprite3D in [spot["prize"]._icon, spot["prize"]._halo]:
         card.layers = Art.SCENE

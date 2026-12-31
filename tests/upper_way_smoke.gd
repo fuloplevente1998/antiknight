@@ -120,9 +120,11 @@ func _rules(level: int, number := 1, seeds := 1000) -> float:
     if not _check(farthest <= FLAG_TO_STEPS, "A way up is too far from its flag"): return -1.0
     return farthest
 
-func _open(seed_value: int, level: int) -> void:
+func _open(seed_value: int, level: int, abilities := []) -> void:
     var progress := ConfigFile.new()
     progress.set_value("progress", "difficulty", level)
+    if not abilities.is_empty():
+        progress.set_value("progress", "abilities", abilities)
     progress.save("user://reverse_platformer_progress.cfg")
     SideStageOne.course_seed = seed_value
     SideStageOne.keep_course = true
@@ -216,8 +218,15 @@ func _put(z: float, soles: float) -> void:
 func _wait(frames: int) -> void:
     for i in range(frames): await physics_frame
 
+func _terraces() -> int:
+    return stage.get_node("SideScene3D").find_children("SceneTerrace*", "MeshInstance3D", true, false).size()
+
 func _details() -> bool:
     await _open(72, 2)
+    if not _check(_terraces() == 2, "Only the upper way has a terrace before he can jump twice"): return false
+    _close()
+    await _wait(3)
+    await _open(72, 2, ["double"])
     var course: Dictionary = stage.get_meta("side_course")
     var upper: Array = course["upper"]
     for enemy in get_nodes_in_group("enemies"):
@@ -230,7 +239,7 @@ func _details() -> bool:
             if not _check(mesh.layers == 4, "Side picture of the upper way leaks into 3D"): return false
     for mesh: MeshInstance3D in stage.get_node("SideScene3D").find_children("SceneTerrace*", "MeshInstance3D", true, false):
         if not _check(mesh.layers == 2, "Terrace leaks into the side view"): return false
-    if not _check(stage.get_node("SideScene3D").find_children("SceneTerrace*", "MeshInstance3D", true, false).size() == 4, "No terrace in 3D, for the upper way and for the skilled one"): return false
+    if not _check(_terraces() == 4, "No terrace in 3D, for the upper way and for the skilled one"): return false
     # What lies on the upper way lies on the terrace in 3D too, not beside it.
     var helpers := get_nodes_in_group("upper_pickups")
     if not _check(not helpers.is_empty() and helpers.all(func(item): return absf(item.position.x) < 0.01), "Upper helpers leave the side path"): return false

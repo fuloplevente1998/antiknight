@@ -65,6 +65,13 @@ func _learn(double: bool, dash: bool, power: bool) -> void:
     hero.can_dash = dash
     hero.can_break = power
 
+func _enter(number: int) -> void:
+    game = load("res://scenes/main.tscn" if number == 1 else "res://scenes/stage%d.tscn" % number).instantiate()
+    root.add_child(game)
+    current_scene = game
+    await _frames(4)
+    hero = game.player
+
 func _verify() -> void:
     var number := 1
     var level := 1
@@ -76,13 +83,23 @@ func _verify() -> void:
     var visit := {"difficulty": level, "side_view": true, "unlocked_stage": 10, "open_level": 2, "reach": [10, 10, 10]}
     Progress.visit = visit
     _check(not Progress.has("double") and not Progress.has("dash") and not Progress.has("break"), "A save without abilities has none")
-    game = load("res://scenes/main.tscn" if number == 1 else "res://scenes/stage%d.tscn" % number).instantiate()
-    root.add_child(game)
-    current_scene = game
-    await _frames(4)
-    hero = game.player
+    await _enter(number)
     _check(not hero.can_double and not hero.can_dash and not hero.can_break, "The hero starts without abilities")
     _check(not game.get_node("UI/Controls/Actions/Dash").visible, "No dash button before the dash")
+    # Before that nothing he cannot reach stands in sight.
+    var bare: Node3D = game.get_node("AbilityWay")
+    _check(bare.shelves.is_empty() and bare.spots.is_empty(), "A stage keeps nothing for abilities he has not learned")
+    game.free()
+    await _frames(2)
+    visit["abilities"] = ["double"]
+    Progress.visit = visit
+    await _enter(number)
+    _check(game.get_node("AbilityWay").shelves.size() == 1 and game.get_node("AbilityWay").spots.is_empty(), "The double jump alone brings its own shelf only")
+    game.free()
+    await _frames(2)
+    visit["abilities"] = ["double", "dash", "break"]
+    Progress.visit = visit
+    await _enter(number)
     hero.max_hp = 100000
     hero.hp = 100000
     for foe in get_nodes_in_group("enemies"):
@@ -93,6 +110,9 @@ func _verify() -> void:
     var kinds: Array = ways.shelves.map(func(shelf): return shelf[3])
     _check("double" in kinds, "Every stage has a shelf for the double jump")
     _check(ways.spots.size() == 1, "Every stage has a barred hollow")
+    for keep in [ways, game.get_node("Secrets")]:
+        for spot: Dictionary in keep.spots:
+            _check(not is_instance_valid(spot.get("prize")) or absf(spot["prize"].position.x) <= 2.76, "A prize stands out on the land beside the road")
     for side: bool in [true, false]:
         hero.get_node("CameraPivot").set_view(side)
         await _frames(4)

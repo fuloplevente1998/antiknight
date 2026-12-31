@@ -22,6 +22,10 @@ void vertex() {
     sunny = sunshine_corner(place);
 }
 
+float hash_edge(float seed) {
+    return fract(sin(seed * 12.9898) * 43758.5453);
+}
+
 void fragment() {
     if (stands) {
         // Whatever stands between the camera and the hero thins out.
@@ -43,6 +47,18 @@ void fragment() {
     vec4 fog = mist(place, CAMERA_POSITION_WORLD);
     ALBEDO = dye(mix(lit * spare(light, lit, 1.08) + burn(colour.rgb), fog.rgb, fog.a));
     ALPHA = colour.a;
+    // COLOR.a runs from one to zero down a stone edge over bare earth: each
+    // stone reaches down to a depth of its own and ends in a rough line.
+    if (COLOR.a < 0.98) {
+        float along = place.x * 1.7 + 0.45 * sin(place.x * 2.3 + place.z);
+        float stone = fract(along);
+        float deep = mix(hash_edge(floor(along) + floor(place.z)), hash_edge(floor(along) + 1.0 + floor(place.z)), smoothstep(0.8, 1.0, stone));
+        float rough = 0.03 * sin(place.x * 9.0 + place.z) + 0.015 * sin(place.x * 21.0 + place.z * 3.0) + 0.008 * sin(place.x * 47.0);
+        // Rounded like the foot of a stone, with a notch at each joint.
+        float end = 0.05 + 0.25 * deep + 0.08 * pow(abs(stone * 2.0 - 1.0), 5.0) + rough;
+        ALPHA *= step(end, COLOR.a);
+        ALBEDO *= mix(0.5, 1.0, smoothstep(0.0, 0.12, COLOR.a - end));
+    }
     if (rooted) {
         float across = fract(UV.x * 4.0) * 2.0 - 1.0;
         float foot = 0.24 * across * across + 0.05 * abs(sin(UV.x * 97.0)) + 0.03 * abs(sin(UV.x * 251.0));

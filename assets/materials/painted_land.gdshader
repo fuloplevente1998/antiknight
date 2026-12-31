@@ -26,6 +26,10 @@ void fragment() {
     vec3 fine = ink(texture(paint, UV).rgb);
     // The growth ends ragged: tall, light blades reach furthest into the soil.
     float worn = broad.r + 0.5 * exp(-max(away, 0.0) * 2.6) - 1.0 + bare + 0.16 - fine.g * 0.4;
+    worn += step(away, -0.01) * 4.0; // The face of a gap below the walkway is bare soil.
+    // COLOR.a falls to zero four metres down a gap: the growth hangs over its
+    // rim in blades and the soil spreads to both sides without a straight line.
+    worn += smoothstep(0.05, 0.9, (1.0 - COLOR.a) * 4.0) * max(1.5 - max(away, 0.0) * 0.5, 0.0);
     vec3 colour = mix(fine * ink(wash), fine * ink(dry), smoothstep(0.5, 0.95, broad.b));
     colour = mix(colour, ink(texture(under, UV * 1.3).rgb * under_wash), smoothstep(-0.03, 0.05, worn));
     colour *= COLOR.rgb * gain * mix(0.76, 1.2, broad.g);

@@ -183,12 +183,16 @@ def water():
     save(resize(image, (6 * PX, round(6 * PX * 782 / 1536))), "water", 88)
 
 
-OUT.mkdir(parents=True, exist_ok=True)
-for old in OUT.glob("*.webp"):
-    old.unlink()
-walkway()
-props()
-long_ivy()
-pairs()
-flame()
-water()
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    walkway()
+    props()
+    long_ivy()
+    pairs()
+    flame()
+    water()
+
+
+# Other tools borrow the helpers above: importing must not rebuild stage one.
+if __name__ == "__main__":
+    main()

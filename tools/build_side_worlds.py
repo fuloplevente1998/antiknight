@@ -1,4 +1,4 @@
-"""Builds the painted 2D course art of stages 2-10 from Chucky's pictures.
+"""Builds the painted 2D course art of stages 2-15 from Chucky's pictures.
 
 Source: art/references/chucky-2d/<n>-palya/ and kozos-csapdak/ (not shipped).
 Output: assets/backgrounds/side_stage<nn>/, side_common/ and the measured
@@ -74,6 +74,33 @@ PROPS = {
          ("urna", 1.25, "low"), ("fuggo_viragok", 1.5, "hang"), ("zaszlo_hosszu", 2.2, "hang")]}
 
 
+# Stages 11-15 came later, as clean pictures: their joints stand in pixels of
+# the source (walking line, foot of the cap stones, foot of every brick row).
+JOINTS = {
+    11: (143, 309, 493, 679, 863),
+    12: (256, 425, 589, 734, 880, 1023),
+    13: (183, 359, 526, 692, 858, 1023),
+    14: (148, 354, 524, 687, 860, 1023),
+    15: (215, 325, 521, 695, 872),
+}
+PROPS.update({
+    11: [("daru", 4.4, "tall"), ("vitorla", 3.8, "tall"), ("halo", 2.2, "low"), ("haltarto", 1.5, "low"), ("hordok", 1.4, "low"),
+         ("horgony", 1.8, "low"), ("kikotobak", 1.1, "low"), ("ladak", 1.5, "low"), ("lampaoszlop", 2.6, "low"), ("hajoorr", 1.5, "low"),
+         ("kotelhalo", 2.2, "hang")],
+    12: [("palma", 4.2, "tall"), ("satorbolt", 2.6, "low"), ("kaktusz", 2.2, "low"), ("korsok", 1.2, "low"), ("kut", 2.6, "low"),
+         ("lampasor", 2.6, "low"), ("oszloprom", 2.4, "low"), ("szeker", 2.2, "low"), ("szobor", 1.9, "low"), ("szonyegek", 2.0, "low")],
+    13: [("kobalvany", 3.6, "tall"), ("cseppko", 2.8, "tall"), ("allvany", 2.8, "low"), ("csille", 1.7, "low"), ("csorlo", 1.9, "low"),
+         ("gomba", 1.9, "low"), ("kristaly_nagy", 2.4, "low"), ("kristaly_kicsi", 1.2, "low"), ("lampas", 2.6, "low"), ("szerszam", 1.3, "low")],
+    14: [("fuzfa", 4.4, "tall"), ("kunyho", 4.0, "tall"), ("totem", 2.8, "low"), ("csonak", 1.0, "low"), ("gombak", 1.9, "low"),
+         ("gyokerek", 1.3, "low"), ("husevo", 2.3, "low"), ("nadas", 1.8, "low"), ("tuskos", 1.5, "low"), ("ust", 1.2, "low"),
+         ("lidercfeny", 1.8, "hang")],
+    15: [("ciprus", 3.6, "tall"), ("oszlop", 3.4, "tall"), ("rozsafal", 3.4, "tall"), ("fenysugar", 2.6, "low"), ("gomb", 2.2, "low"),
+         ("harang", 2.4, "low"), ("lampa", 3.0, "low"), ("pad", 1.1, "low"), ("szarnyas", 2.8, "low"), ("szokokut", 2.4, "low"),
+         ("vazak", 1.7, "low")],
+})
+LIQUIDS = ("viz", "lava", "homok", "to", "mocsar", "felhotenger")
+
+
 def load(stage, name):
     folder = "kozos-csapdak" if stage == 0 else f"{stage}-palya"
     return Image.open(ART / folder / f"{name}.webp").convert("RGBA")
@@ -83,8 +110,10 @@ def cut(image):
     return image.crop(paint.solid(image))
 
 
-def unspill(image, purple=False):
+def unspill(image, stage, purple=False):
     """Takes the left-over magenta key colour out of glows, mist and edges."""
+    if stage in JOINTS:
+        return image
     pixels = np.asarray(image.convert("RGBA")).astype(np.float32)
     spill = np.minimum(pixels[..., 0], pixels[..., 2]) - pixels[..., 1]
     limit = 34.0 if purple else 14.0
@@ -177,7 +206,7 @@ def blur(line, size):
     return np.convolve(pad, np.ones(size) / size, "same")[size:-size]
 
 
-def bricks(row, scale):
+def bricks(row, scale, widest=2.4):
     """Whole bricks of one row, joint to joint: [left, right] in pixels."""
     height = row.shape[0]
     line = blur(np.percentile(luma(row[int(height * .2):int(height * .8)]), 60, axis=0), 3)
@@ -189,13 +218,12 @@ def bricks(row, scale):
         if all(abs(int(x) - j) > scale * .45 for j in joints):
             joints.append(int(x))
     joints.sort()
-    return [(a, b) for a, b in zip(joints, joints[1:]) if scale * .55 < b - a < scale * 2.4]
+    return [(a, b) for a, b in zip(joints, joints[1:]) if scale * .55 < b - a < scale * widest]
 
 
 def walkway(stage, out):
-    lines = WALKS[stage]
     source = np.asarray(load(stage, "jarda")).copy()
-    marks = [(y * 1.0185 - CELLS[stage]) / 0.47 for y in lines]
+    marks = JOINTS.get(stage) or [(y * 1.0185 - CELLS[stage]) / 0.47 for y in WALKS[stage]]
     bright = luma(source).mean(1)
     joints = [round(marks[0])]
     for mark in marks[1:]:  # The darkest line close to the measured joint.
@@ -213,7 +241,8 @@ def walkway(stage, out):
     pink = np.minimum(strip[..., 0], strip[..., 2]).astype(int) - strip[..., 1]
     limit = np.full(strip.shape[:2], 255.0)  # Left-over key colour above the rim.
     edge = joints[0] - top + round(.05 * scale)
-    limit[:edge] = np.clip(255 - (pink[:edge] - 6) * 14, 0, 255)
+    if stage not in JOINTS:
+        limit[:edge] = np.clip(255 - (pink[:edge] - 6) * 14, 0, 255)
     if stage in (3, 6, 9):  # Green and yellow growth only: never blue enough to be smear.
         tall = edge - round(.17 * scale if stage == 9 else 0)
         part = strip[:tall].astype(int)
@@ -244,7 +273,10 @@ def walkway(stage, out):
     save(Image.fromarray(np.concatenate(plain)), out, "wall")
 
     # Whole end stones for an open side: a cap stone over long and short bricks.
-    stones = [bricks(source[joints[0]:joints[1]], scale)] + [bricks(r, scale) for r in rows]
+    widest = 2.8 if stage in JOINTS else 2.4
+    stones = [bricks(r, scale, widest) for r in [source[joints[0]:joints[1]]] + rows]
+    if not stones[0]:  # One long cornice without a joint: any piece of it will do.
+        stones[0] = [(0, round(1.5 * scale))]
     span = round(2.0 * PX)
     corner = Image.new("RGBA", (span, upper.height + high * 5))
     def lay(pixels, box, wanted, y, height):
@@ -272,7 +304,7 @@ def save(image, out, name, lossy=False):
 def picture(stage, out, source, name, height, lossy=False):
     image = load(stage, source)
     if lossy:
-        image = unspill(image, stage in (7, 8, 10))
+        image = unspill(image, stage, stage in (7, 8, 10))
     image = cut(image)
     size = (round(height * PX * image.width / image.height), round(height * PX))
     save(paint.resize(image, size), out, name, lossy)
@@ -303,7 +335,7 @@ def build(stage):
     data["props"] = {}
     for name, height, kind in PROPS[stage]:
         data["props"][name] = [height, picture(stage, out, name, name, height, True), kind]
-    for liquid in ("viz", "lava"):
+    for liquid in LIQUIDS:
         if (ART / f"{stage}-palya/{liquid}.webp").exists():
             image = load(stage, liquid)
             image = image.crop((0, paint.solid(image)[1], image.width, image.height))
@@ -321,9 +353,9 @@ def ratio(stage, name):
 def layers(stage, out, data):
     sky = load(stage, "01_eg").convert("RGB").resize((1536, 1024), Image.LANCZOS)
     save(sky, out, "sky", True)
-    far = unspill(load(stage, "02_tavol"), stage in (7, 8))
+    far = unspill(load(stage, "02_tavol"), stage, stage in (7, 8))
     far = crown(far.crop((0, paint.solid(far)[1], far.width, far.height)))
-    if stage in (3, 5, 7, 9):
+    if stage in (3, 5, 7, 9, 13, 14, 15):
         far = mist(far, stage)
     if stage == 10:
         far = flat(far)
@@ -333,7 +365,7 @@ def layers(stage, out, data):
     for layer, name in (("03_kozep", "mid"), ("04_kozel", "near")):
         for letter in "abcd":
             if (ART / f"{stage}-palya/{layer}_{letter}.webp").exists():
-                piece = unspill(load(stage, f"{layer}_{letter}"), stage in (7, 8))
+                piece = unspill(load(stage, f"{layer}_{letter}"), stage, stage in (7, 8))
                 save(crown(shoulders(cut(piece))), out, f"{name}_{letter}", True)
                 data["places"] = "abcd".index(letter) + 1
 

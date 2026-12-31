@@ -200,7 +200,7 @@ static func water(parent: Node3D, z0: float, z1: float, surface: float) -> void:
     var tool := SurfaceTool.new()
     tool.begin(Mesh.PRIMITIVE_TRIANGLES)
     var corners := []
-    for pick in [[z0,0.0],[z1,0.0],[z1,DEPTH],[z0,DEPTH]]:
+    for pick in [[z0-Paint.WORN,0.0],[z1+Paint.WORN,0.0],[z1+Paint.WORN,DEPTH],[z0-Paint.WORN,DEPTH]]:
         corners.append([Vector3(FACE_X+0.1, surface-pick[1], pick[0]), Vector2(pick[0]/6.0, pick[1]/Paint.WATER_DEPTH), 1.0])
     Paint._quad(tool, corners)
     Paint._add(parent, tool.commit(), materials["moat"], "PaintedWater")

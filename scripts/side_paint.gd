@@ -17,6 +17,7 @@ const JOINTS := [0, 2, 4, 6, 8, 9, 10, 12, 13, 14]
 const CORNER := Vector2(0.8, 4.57) # Rounded end stones at a jump gap.
 const SLAB_HEIGHT := 0.64
 const WATER_DEPTH := 3.05
+const WORN := 0.4 # Reach of the see-through outer end of the end stones.
 const SPIKES := Vector2(0.843, 0.342) # Heights of the blades' and the pad's picture.
 static var materials := {}
 
@@ -107,7 +108,7 @@ static func water(parent: Node3D, z0: float, z1: float, surface: float) -> void:
     var tool := SurfaceTool.new()
     tool.begin(Mesh.PRIMITIVE_TRIANGLES)
     var corners := []
-    for pick in [[z0,0.0],[z1,0.0],[z1,DEPTH],[z0,DEPTH]]:
+    for pick in [[z0-WORN,0.0],[z1+WORN,0.0],[z1+WORN,DEPTH],[z0-WORN,DEPTH]]:
         corners.append([Vector3(FACE_X+0.1, surface-pick[1], pick[0]), Vector2(pick[0]/6.0, pick[1]/WATER_DEPTH), 1.0])
     _quad(tool, corners)
     _add(parent, tool.commit(), materials["moat"], "PaintedWater")
@@ -133,11 +134,15 @@ static func pit(parent: Node3D, z0: float, z1: float, top: float) -> void:
     var tool := SurfaceTool.new()
     tool.begin(Mesh.PRIMITIVE_TRIANGLES)
     var rows := [[-0.3,0.0],[0.35,0.34],[1.0,0.68],[2.0,0.92],[DEPTH,0.96]]
+    # It goes on behind the worn end stones, but not above the ground there.
+    var columns := [z0-WORN, z0, z1, z1+WORN]
     for r in range(rows.size()-1):
-        for pick in [[z0,r],[z1,r],[z1,r+1],[z0,r],[z1,r+1],[z0,r+1]]:
-            var row: Array = rows[pick[1]]
-            tool.set_color(Color(0.05, 0.07, 0.13, row[1]))
-            tool.add_vertex(Vector3(4.5, top-row[0], pick[0]))
+        for c: int in [1, 0, 2]:
+            for pick in [[c,r],[c+1,r],[c+1,r+1],[c,r],[c+1,r+1],[c,r+1]]:
+                var row: Array = rows[pick[1]]
+                var down: float = maxf(row[0], 0.0) if pick[0] in [0, 3] else row[0]
+                tool.set_color(Color(0.05, 0.07, 0.13, row[1]))
+                tool.add_vertex(Vector3(4.5, top-down, columns[pick[0]]))
     _add(parent, tool.commit(), dusk(), "PaintedPit")
 
 # Plain shade; its colour and strength come from the corners.

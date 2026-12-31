@@ -6,6 +6,7 @@ render_mode unshaded, shadows_disabled, cull_disabled, fog_disabled;
 uniform sampler2D paint : source_color, filter_linear_mipmap;
 uniform vec2 size = vec2(2.0, 5.0); // Metres of the picture.
 uniform float crown = 0.2; // Growth or snow over the first stone, metres.
+uniform vec3 daylight = vec3(1.0); // side_daylight.gd
 uniform float joint = 0.2; // Lower edge of the first stone, share of the height.
 
 float chance(float n) {
@@ -35,6 +36,6 @@ void fragment() {
     if (!OUTPUT_IS_SRGB) {
         light = mix(pow((light + vec3(0.055)) * (1.0 / 1.055), vec3(2.4)), light * (1.0 / 12.92), lessThan(light, vec3(0.04045)));
     }
-    ALBEDO = colour.rgb * light * mix(0.42, 1.0, sqrt(turn));
+    ALBEDO = colour.rgb * light * mix(0.42, 1.0, sqrt(turn)) * daylight;
     ALPHA = colour.a * COLOR.a * smoothstep(-soft, soft, in_wall - inset);
 }

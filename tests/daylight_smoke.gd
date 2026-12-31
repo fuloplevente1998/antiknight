@@ -6,6 +6,8 @@ const Daylight = preload("res://scripts/side_world_light.gd")
 const Progress = preload("res://scripts/progress.gd")
 const SideStageOne = preload("res://scripts/side_stage_one.gd")
 const SideWorldStage = preload("res://scripts/side_world_stage.gd")
+const Pit = preload("res://scripts/side_paint.gd")
+const World = preload("res://scripts/side_world_paint.gd")
 const LEAST_HEIGHT := 0.44 # Lower, and the painted ground takes no shadow.
 
 var _failed := 0
@@ -68,9 +70,57 @@ func _stage(number: int) -> void:
             await physics_frame
         var turned: Vector3 = stage.get_node("Sun").rotation_degrees
         _check(turned.distance_to(Daylight.side_turn(number)) < 0.1, "stage %d: the side view forgets the hour" % number)
+        await _side(stage, number, whole)
     else:
         _check(is_equal_approx(across[0], across[4]) and is_equal_approx(height[0], height[4]), "stage %d: its light moves" % number)
         _check(casters == 0, "stage %d: scenery throws shadows without a sun" % number)
+        _check(stage.get_node_or_null("SideDaylight") == null, "stage %d: a sun hangs in its side view" % number)
     stage.queue_free()
     await process_frame
     await process_frame
+    _check(_painted_plain(), "stage %d: its light stays in the pictures the next stage shares" % number)
+
+# The painted view: its own sun, shadows on the walkway, colours of the hour.
+func _side(stage: Node, number: int, whole: float) -> void:
+    var light: Node3D = stage.get_node_or_null("SideDaylight")
+    _check(light != null, "stage %d: no sun in the side view" % number)
+    if light == null:
+        return
+    var eye: Node3D = stage.player.get_node("CameraPivot/Camera3D")
+    var along: Array[float] = []
+    var high: Array[float] = []
+    var lean: Array[float] = []
+    for part: float in [0.0, 0.5, 1.0]:
+        stage.run_time = whole*part
+        for tick in 3:
+            await physics_frame
+            await process_frame
+        along.append(light._sun.global_position.z-eye.global_position.z)
+        high.append(light._sun.global_position.y-eye.global_position.y)
+        lean.append(light._still.get_shader_parameter("lean"))
+        _check(_painted_plain() == (part == 0.5), "stage %d: wrong light in the pictures at %.1f" % [number, part])
+    # This view looks along +X, so +Z is the right of the screen.
+    _check(along[0] < -1.0 and absf(along[1]) < 0.2 and along[2] > 1.0, "stage %d: the painted sun does not cross" % number)
+    _check(high[1] > high[0]+0.3 and high[1] > high[2]+0.3, "stage %d: the painted noon is not the highest" % number)
+    _check(lean[0] > 0.5 and lean[2] < -0.5, "stage %d: the painted shadows do not turn" % number)
+    var still := light.get_children().filter(func(part: Node) -> bool: return String(part.name).begins_with("SideShadows"))
+    _check(not still.is_empty(), "stage %d: nothing throws a shadow in the side view" % number)
+    for strip: MeshInstance3D in still:
+        _check(strip.layers == 4, "stage %d: painted shadows hang in the 3D view" % number)
+    stage.player.get_node("CameraPivot").set_view(false)
+    for tick in 3:
+        await process_frame
+    _check(not light.visible and _painted_plain(), "stage %d: the painted light stays in the 3D view" % number)
+    stage.player.get_node("CameraPivot").set_view(true)
+    for tick in 3:
+        await process_frame
+    _check(not _painted_plain(), "stage %d: the painted light does not come back" % number)
+
+# Whether the shared pictures show the colours they were painted in.
+func _painted_plain() -> bool:
+    for mat: Material in Pit.materials.values()+World.materials.values():
+        if mat is StandardMaterial3D and mat.has_meta("base"):
+            var base: Color = mat.get_meta("base")
+            if not mat.albedo_color.is_equal_approx(base):
+                return false
+    return true

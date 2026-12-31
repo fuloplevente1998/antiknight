@@ -47,7 +47,7 @@ Csak célzott olvasáshoz. Sorok = fájlméret a mainen.
   (eltérő HP/sebesség/sebzés/páncél-logika); `take_damage`, `defeated` jelzés;
   archer a `projectile.gd`-t (38) használja.
 - `tools/blender/knight_kit.py` + `build_{hero,enemies,traps}.py` — a hős, az ellenfelek és a csapdák modelljei scriptből (bpy), sütött textúrával.
-- `scripts/side_world_light.gd` — a 3D nézet pályánkénti fénye (nap, pára, szikrák). `scripts/side_upright.gd` — az álló 2D kép alja (föld a pálya alatt).
+- `scripts/side_world_light.gd` — a 3D nézet pályánkénti fénye (nap, pára, szikrák). `scripts/side_daylight.gd` — a 2D nézet vándorló napja, árnyékai, napszakszíne. `scripts/side_upright.gd` — az álló 2D kép alja (föld a pálya alatt).
 - `scripts/stage_hazard.gd` — Area3D csapdák fázisidőzítéssel (spikes, saw, fire). A keretet és a talpat (`SOCKET`) `painted_frame/rim.gdshader` a járda kövével vonja be.
 - `scripts/moving_platform.gd` (14) — AnimatableBody3D, travel/period exportok.
 

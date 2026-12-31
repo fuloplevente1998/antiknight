@@ -26,6 +26,8 @@
 - **3D látvány-kör**: hajladozó rét (`side_world_meadow.gd`; gyenge képfokozaton
   kikapcsol), moha, domborulat és távoli levegő a festett shaderekben, akadályok
   lekerekített talpa árnyékkal, kövekkel, fűvel (`side_world_scene3d.gd` `block()`).
+- **Vándorló nap** a 8 napos pályán: 3D `side_world_light.gd`, 2D
+  `side_daylight.gd`; teszt `daylight_smoke`. Még nincs a mainen.
 - Képhiba-tesztek a build előtt; hibánál nem készül APK (`android-build.yml`).
 
 ## Következő

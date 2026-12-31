@@ -94,7 +94,11 @@ func _verify() -> void:
         seen[target.state] = true
         var off := target.global_position.z-hero.global_position.z
         hero.set_touch_axis(Vector2(signf(off) if absf(off) > 2.2 else 0.0, 0))
-        if absf(off) < 3.2 and hero.attack_ready:
+        # A common foe may have wandered between the two: he is struck down first.
+        var barred: bool = get_nodes_in_group("enemies").any(func(foe: Node3D) -> bool:
+            var ahead := (foe.global_position.z-hero.global_position.z)*signf(off)
+            return not foe.dead and not foe in captains and ahead > 0.0 and ahead < 2.0)
+        if (absf(off) < 3.2 or barred) and hero.attack_ready:
             hero.rotation.y = 0.0 if off > 0.0 else PI
             hero.attack()
             blows += 1

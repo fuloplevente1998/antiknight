@@ -6,6 +6,7 @@ render_mode unshaded, shadows_disabled, cull_disabled, blend_mix, depth_draw_nev
 uniform sampler2D ground : source_color, repeat_enable, filter_linear_mipmap;
 uniform float veil = 0.05;
 uniform float travel = 0.0;
+uniform vec3 daylight = vec3(1.0); // side_daylight.gd
 // The soil of the land: colour, and how far it hides the brown of the picture.
 uniform vec4 land = vec4(1.0, 1.0, 1.0, 0.0);
 varying vec2 place;
@@ -27,6 +28,6 @@ void fragment() {
 	float light = 0.85 * exp(-0.42 * max(0.0, down)) + 0.05;
 	// A lit upper lip and a shadow under the bed above.
 	light *= mix(0.45, 1.2, smoothstep(0.0, 0.2, within)) * mix(1.0, 0.86, within);
-	ALBEDO = soil * light * mix(vec3(1.08, 0.97, 0.84), vec3(0.8, 0.84, 1.0), clamp(down / 6.0, 0.0, 1.0));
+	ALBEDO = soil * light * mix(vec3(1.08, 0.97, 0.84), vec3(0.8, 0.84, 1.0), clamp(down / 6.0, 0.0, 1.0)) * daylight;
 	ALPHA = smoothstep(0.0, veil, UV.y);
 }

@@ -12,6 +12,7 @@ const Paint = preload("res://scripts/side_world_paint.gd")
 const Worlds = preload("res://scripts/side_worlds.gd")
 const CaptainGate = preload("res://scripts/captain_gate.gd")
 const UpperWay = preload("res://scripts/upper_way.gd")
+const SideDaylight = preload("res://scripts/side_daylight.gd")
 const Keepsakes = preload("res://scripts/keepsakes.gd")
 const Course = preload("res://scripts/side_world_course.gd")
 const Dressing = preload("res://scripts/side_world_dressing.gd")
@@ -85,6 +86,7 @@ static func build(game: Node3D, number: int) -> void:
     var land := func(z: float) -> float: return Course.height_at(course, z)
     Pickup.scatter(game, course, land, end)
     UpperWay.build(game, course)
+    SideDaylight.build(game, course)
     if Endless.active: # Nothing to collect for good on the endless run.
         return
     Keepsakes.scatter(game, course, land, end)

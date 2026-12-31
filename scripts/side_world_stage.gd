@@ -4,6 +4,7 @@ extends RefCounted
 # plain geometry here; the pictures come from side_world_paint.gd.
 const Enemy = preload("res://scripts/enemy.gd")
 const Hazard = preload("res://scripts/stage_hazard.gd")
+const Daily = preload("res://scripts/daily.gd")
 const Ferry = preload("res://scripts/moving_platform.gd")
 const Pit = preload("res://scripts/side_paint.gd")
 const Paint = preload("res://scripts/side_world_paint.gd")
@@ -35,7 +36,9 @@ static func is_lava(number: int) -> bool:
     return Paint.Data.WORLDS.get(str(number), {}).get("water", "") == "lava"
 
 static func build(game: Node3D, number: int) -> void:
-    if not keep_course or course.get("stage", 0) != number:
+    if Daily.active:
+        course_seed = Daily.seed_of(Daily.day)
+    elif not keep_course or course.get("stage", 0) != number:
         course_seed = randi() & 0xffffff
     keep_course = false
     course = Course.compose(number, course_seed, game.difficulty_index)

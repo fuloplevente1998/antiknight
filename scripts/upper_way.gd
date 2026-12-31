@@ -29,6 +29,16 @@ const LOOKS := {
     8: {"lift": [1.8, 0.55]},
     10: {"under": 0.3, "lift": [1.8, 0.84]},
 }
+# Where a long run of the walk picture repeats: from one cut to the other it is
+# laid back and forth, mirrored, so the seams meet in solid paint and only the
+# two outer ends show the picture's own ends.
+const CUTS := {
+    1: [0.263, 0.70], 2: [0.085, 0.91], 3: [0.2, 0.8], 4: [0.1, 0.9], 5: [0.06, 0.94],
+    6: [0.145, 0.855], 7: [0.15, 0.855], 8: [0.08, 0.93], 9: [0.1, 0.9], 10: [0.08, 0.92],
+}
+# Pictures too dark for their background, brightened.
+const GLOW := {7: Color(1.6, 1.5, 1.4), 8: Color(1.35, 1.35, 1.35), 9: Color(1.5, 1.6, 1.5)}
+const OVERLAP := 0.35 # The walk runs on behind the picture that closes it.
 const BACK := 0.75 # Side view: the platforms stand right behind the route.
 
 var game: Node3D
@@ -206,14 +216,61 @@ func draw_part(root: Node3D, z0: float, z1: float, top: float, kind: String) -> 
         close = minf(TILE, z1-z0)
         if look.has("hang"):
             var wide: float = look["hang"][0]
-            _picture_row(root, "up_tower", z1-close, z1, top, look["hang"][1], maxi(1, roundi(close/wide)), BACK)
+            _picture_row(root, "up_tower", z1-close, z1, top, look["hang"][1], maxi(1, roundi(close/wide)), BACK-0.02)
         elif look.has("under"):
             _picture_row(root, "up_tower", z1-close, z1, top-look["under"], 0.0, 1, BACK+0.06)
             close = 0.0
         else:
-            _picture_row(root, "up_tower", z1-close, z1, top, 0.0, 1, BACK)
+            _picture_row(root, "up_tower", z1-close, z1, top, 0.0, 1, BACK-0.02)
     if z1-close-z0 > 0.4:
-        _picture_row(root, "up_walk", z0, z1-close, top, line, maxi(1, roundi((z1-close-z0)/TILE)), BACK)
+        var end := z1-close
+        if close > 0.0 and not look.has("hang"):
+            end += OVERLAP
+        _walk(root, z0, end, top, line)
+        if close > 0.0:
+            _growth(root, z1-close, top)
+
+# The walk picture over any length, without open seams.
+func _walk(root: Node3D, z0: float, z1: float, top: float, line: float) -> void:
+    var cuts: Array = CUTS[Paint.stage]
+    # Pieces as [from, to] in the picture; the last one runs to the open end.
+    var pieces := [[0.0, 1.0]]
+    var share := 1.0
+    var middles := roundi(((z1-z0)/TILE-cuts[1]-(1.0-cuts[0]+cuts[1])*0.5)/(cuts[1]-cuts[0]))
+    if (z1-z0)/TILE > 1.35:
+        pieces = [[0.0, cuts[1]]]
+        var at: float = cuts[1]
+        for i in range(maxi(0, middles)):
+            var next: float = cuts[0] if at == cuts[1] else cuts[1]
+            pieces.append([at, next])
+            at = next
+        pieces.append([at, 0.0 if at == cuts[1] else 1.0])
+        share = 0.0
+        for piece: Array in pieces:
+            share += absf(piece[1]-piece[0])
+    var size := Paint.texture("up_walk").get_size()
+    var wide := (z1-z0)/share
+    var height := minf(wide, TILE*1.15)*size.y/size.x
+    var tool := _tool()
+    var z := z0
+    for piece: Array in pieces:
+        var next := z+absf(piece[1]-piece[0])*wide
+        _cut(tool, z, next, top+height*line, top-height*(1.0-line), BACK, 1.0, piece[0], piece[1])
+        z = next
+    _show(root, tool, "up_walk")
+
+# A clump where two pictures meet.
+func _growth(root: Node3D, z: float, top: float) -> void:
+    var tool := _tool()
+    var kind := 0.0 if Paint.stage == 3 else 0.25 # The brightest of the four.
+    Paint.Paint._quad(tool, [[Vector3(BACK-0.05,top+0.34,z-0.42),Vector2(kind+0.003,0.01),0.9], [Vector3(BACK-0.05,top+0.34,z+0.42),Vector2(kind+0.247,0.01),0.9],
+        [Vector3(BACK-0.05,top-0.12,z+0.42),Vector2(kind+0.247,0.99),0.75], [Vector3(BACK-0.05,top-0.12,z-0.42),Vector2(kind+0.003,0.99),0.75]])
+    Paint.Paint._add(root, tool.commit(), Paint.material("undergrowth"), "UpperGrowth")
+
+func _show(root: Node3D, tool: SurfaceTool, id: String) -> void:
+    var mat := Paint.material(id)
+    mat.albedo_color = GLOW.get(Paint.stage, Color.WHITE)
+    Paint.Paint._add(root, tool.commit(), mat, "Upper_"+id)
 
 # `copies` of a picture from z0 to z1 whose walking line lies at `top`.
 func _picture_row(root: Node3D, id: String, z0: float, z1: float, top: float, line: float, copies: int, x: float) -> void:
@@ -223,8 +280,8 @@ func _picture_row(root: Node3D, id: String, z0: float, z1: float, top: float, li
     var tool := _tool()
     for i in range(copies):
         # Every other one is mirrored: neighbours always share the same edge.
-        _cut(tool, z0+width*i, z0+width*(i+1), top+height*line, top-height*(1.0-line), x, 1.0, i % 2 == 1)
-    Paint.Paint._add(root, tool.commit(), Paint.material(id), "Upper_"+id)
+        _cut(tool, z0+width*i, z0+width*(i+1), top+height*line, top-height*(1.0-line), x, 1.0, float(i % 2), 1.0-i % 2)
+    _show(root, tool, id)
 
 func _ladder(root: Node3D, z0: float, z1: float, top: float, bottom: float) -> void:
     var size := Paint.texture("up_step").get_size()
@@ -233,7 +290,7 @@ func _ladder(root: Node3D, z0: float, z1: float, top: float, bottom: float) -> v
     var y := top
     while y > bottom+0.02:
         var piece := minf(height, y-bottom)
-        _cut(tool, z0, z1, y, y-piece, BACK+0.04, piece/height, false)
+        _cut(tool, z0, z1, y, y-piece, BACK+0.04, piece/height, 0.0, 1.0)
         y -= piece
     Paint.Paint._add(root, tool.commit(), Paint.material("up_step"), "UpperLadder")
 
@@ -242,8 +299,7 @@ static func _tool() -> SurfaceTool:
     tool.begin(Mesh.PRIMITIVE_TRIANGLES)
     return tool
 
-# One upright picture, or its upper `share`.
-static func _cut(tool: SurfaceTool, z0: float, z1: float, top: float, bottom: float, x: float, share: float, flip: bool) -> void:
-    var left := 1.0 if flip else 0.0
-    Paint.Paint._quad(tool, [[Vector3(x,top,z0),Vector2(left,0),1.0], [Vector3(x,top,z1),Vector2(1.0-left,0),1.0],
-        [Vector3(x,bottom,z1),Vector2(1.0-left,share),1.0], [Vector3(x,bottom,z0),Vector2(left,share),1.0]])
+# One upright picture between two of its sides, or its upper `share`.
+static func _cut(tool: SurfaceTool, z0: float, z1: float, top: float, bottom: float, x: float, share: float, left: float, right: float) -> void:
+    Paint.Paint._quad(tool, [[Vector3(x,top,z0),Vector2(left,0),1.0], [Vector3(x,top,z1),Vector2(right,0),1.0],
+        [Vector3(x,bottom,z1),Vector2(right,share),1.0], [Vector3(x,bottom,z0),Vector2(left,share),1.0]])

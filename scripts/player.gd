@@ -4,6 +4,7 @@ signal hp_changed(value: int)
 signal died
 signal dashed
 signal attack_performed
+signal hit_landed # A blow that took health.
 signal damage_taken(amount: int, blocked: bool)
 signal boon_gained(kind: String)
 signal keepsake_found(kind: String, slot: int) # A lily or a journal page.
@@ -230,7 +231,10 @@ func attack() -> void:
                 velocity += target_dir.normalized()*3.5
     for enemy in struck:
         if enemy.has_method("take_damage"):
+            var before: int = enemy.hp
             enemy.call("take_damage", roundi(attack_damage*(POWER_FACTOR if power_time > 0.0 else 1.0)), global_position)
+            if enemy.hp < before:
+                hit_landed.emit()
 
     await get_tree().create_timer(attack_cooldown).timeout
     attack_ready = true

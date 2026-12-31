@@ -1,6 +1,7 @@
 extends Node3D
 
 @export_range(1, 10) var stage_number := 1
+const MENU_SIZE := 72.0 # Across the round buttons of the corner.
 const StageTwo = preload("res://scripts/stage_two.gd")
 const StageGenerator = preload("res://scripts/stage_generator.gd")
 const Daylight = preload("res://scripts/side_world_light.gd")
@@ -13,6 +14,8 @@ const PictureQuality = preload("res://scripts/picture_quality.gd")
 const WarmUp = preload("res://scripts/warm_up.gd")
 const FrameMeter = preload("res://scripts/frame_meter.gd")
 const StageResult = preload("res://scripts/stage_result.gd")
+const Daily = preload("res://scripts/daily.gd")
+const Score = preload("res://scripts/score.gd")
 const END_BUTTON := Vector2(330, 76)
 
 # #9 long-stage switch: when true, stages 2-10 are built by the segment
@@ -40,6 +43,7 @@ var hp_bar: ProgressBar
 var objective_label: Label
 var kill_label: Label
 var boon_bar: Control
+var score: Control
 var title_plate: PanelContainer
 var vignette: ColorRect
 var end_panel: ColorRect
@@ -53,7 +57,7 @@ var result_screen: Control
 var status_tween: Tween
 var next_button: Button
 var home_button: Button
-var stage_button: Button
+var pause_panel: PausePanel
 var stage_panel: StageSelect
 var difficulty_index := 1
 var captain_bar: Control
@@ -235,6 +239,7 @@ func _connect_gameplay() -> void:
         if enemy.has_signal("defeated"):
             enemy.defeated.connect(_on_enemy_defeated)
     captain_bar = CaptainBar.add(self)
+    score = Score.add(self)
     _layout_mobile_interface()
     _update_kills()
 
@@ -290,7 +295,7 @@ func _style_interface() -> void:
     lines.add_theme_constant_override("separation", 3)
     title_plate.add_child(lines)
     objective_label = Label.new()
-    objective_label.text = StageGenerator.heading(stage_number)
+    objective_label.text = tr("NAPI KIHÍVÁS   •   %s") % Daily.text(Daily.day) if Daily.active else StageGenerator.heading(stage_number)
     UiKit.style_label(objective_label, 20)
     lines.add_child(objective_label)
 
@@ -338,24 +343,34 @@ func _style_interface() -> void:
     $UI.add_child(vignette)
     $UI.move_child(vignette, 0)
 
-    var view_button := _menu_button("ViewMenu", tr("NÉZETVÁLTÁS"), preload("res://assets/ui/hud/icon_eye.svg"))
-    view_button.pressed.connect($Player/CameraPivot.toggle_view)
-    stage_button = _menu_button("StageMenu", tr("PÁLYÁK"), preload("res://assets/ui/hud/hud_terkep.png"))
-    stage_button.pressed.connect(_open_stage_panel)
-    var home_menu := _menu_button("HomeMenu", tr("FŐMENÜ"), preload("res://assets/ui/hud/hud_fogaskerek.png"))
-    home_menu.pressed.connect(_go_home)
+    _menu_button("ViewMenu", preload("res://assets/ui/hud/icon_eye.svg")).pressed.connect($Player/CameraPivot.toggle_view)
+    _menu_button("PauseMenu", preload("res://assets/ui/hud/icon_pause.svg")).pressed.connect(_open_pause)
     $UI/Controls/Joystick.changed.connect(player.set_touch_axis)
     _build_stage_panel()
     _style_control_buttons()
     _layout_mobile_interface()
     get_viewport().size_changed.connect(_layout_mobile_interface)
 
-func _menu_button(node_name: String, caption: String, icon: Texture2D) -> Button:
+# A small round button of the upper right corner.
+func _menu_button(node_name: String, icon: Texture2D) -> Button:
     var button := Button.new()
     button.name = node_name
-    button.size = Vector2(212, 48)
-    UiKit.style_button(button, 19, false, 12)
-    UiKit.set_content(button, icon, caption, 27, 19, 18.0)
+    button.focus_mode = Control.FOCUS_NONE
+    button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+    var disc := StyleBoxTexture.new()
+    disc.texture = preload("res://assets/ui/hud/hud_gombkeret.png")
+    disc.modulate_color = Color(1, 1, 1, 0.9)
+    var pressed := disc.duplicate() as StyleBoxTexture
+    pressed.modulate_color = Color(1.9, 1.25, 1.1, 1.0)
+    for state in ["normal", "hover"]:
+        button.add_theme_stylebox_override(state, disc)
+    for state in ["pressed", "hover_pressed"]:
+        button.add_theme_stylebox_override(state, pressed)
+    button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+    var picture := UiKit.image_rect(icon)
+    picture.position = Vector2.ONE * MENU_SIZE * 0.27
+    picture.size = Vector2.ONE * MENU_SIZE * 0.46
+    button.add_child(picture)
     controls.add_child(button)
     return button
 
@@ -407,13 +422,13 @@ func _layout_mobile_interface(safe_override: Rect2 = Rect2()) -> void:
     hp_bar.position = Vector2(0,32)
     hp_bar.size = Vector2(bar_width,32)
     # Upright, the longest names would run under the menu buttons.
-    var plate_top := 206.0 if UiKit.is_upright(safe.size) else 86.0
+    var plate_top := 104.0 if UiKit.is_upright(safe.size) else 86.0
     title_plate.position = safe.position + Vector2(38,plate_top)
     boon_bar.position = safe.position + Vector2(44,plate_top+76.0)
-    var menu_buttons := [controls.get_node("ViewMenu"),stage_button,controls.get_node("HomeMenu")]
-    for index in range(menu_buttons.size()):
-        menu_buttons[index].position = Vector2(safe.end.x-30-212,safe.position.y+24+57*index)
-        menu_buttons[index].size = Vector2(212,48)
+    for item in [["PauseMenu",1],["ViewMenu",2]]:
+        var button: Button = controls.get_node(item[0])
+        button.position = Vector2(safe.end.x-18.0-(MENU_SIZE+12.0)*item[1]+12.0,safe.position.y+16)
+        button.size = Vector2.ONE*MENU_SIZE
     var actions: Control = $UI/Controls/Actions
     actions.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
     actions.position = Vector2(safe.end.x-326,safe.end.y-292)
@@ -431,8 +446,10 @@ func _layout_mobile_interface(safe_override: Rect2 = Rect2()) -> void:
     status_label.position.x = safe.get_center().x-status_label.size.x*0.5
     if captain_bar:
         captain_bar.lay_out(safe)
+    if score:
+        score.position = Vector2(safe.end.x-18.0-score.size.x,safe.position.y+16.0+MENU_SIZE+6.0)
     if UiKit.is_upright(safe.size):
-        # Below the menu buttons and the helpers, not across them.
+        # Below the plate and the helpers, not across them.
         status_label.position.y = safe.position.y+plate_top+150.0
     _layout_end_buttons(safe)
 
@@ -474,7 +491,7 @@ func _show_result(heading: String, run: Dictionary) -> void:
     result_screen.setup(heading, StageGenerator.title(stage_number), run)
     result_screen.z_index = 100
     # The panel carries the message; the run's HUD makes way for it.
-    for item: Control in [status_label, $UI/HealthPanel, title_plate, boon_bar, captain_bar]:
+    for item: Control in [status_label, $UI/HealthPanel, title_plate, boon_bar, captain_bar, score]:
         if item:
             item.visible = false
     $UI.add_child(result_screen)
@@ -553,6 +570,9 @@ func _on_goal_body_entered(body: Node) -> void:
     if get_tree().get_nodes_in_group("captains").any(func(captain: Node) -> bool: return not captain.dead):
         _pulse_status(tr("ELŐBB GYŐZD LE A KAPITÁNYT!"))
         return
+    if Daily.active:
+        _finish_daily()
+        return
     var run := Progress.record_run(stage_number, difficulty_index, run_time, enemies_defeated, enemies_total, float(player.hp) / player.max_hp)
     var message := tr("%d. PÁLYA TELJESÍTVE") % stage_number
     if stage_number < 10:
@@ -565,7 +585,19 @@ func _on_goal_body_entered(body: Node) -> void:
         _finish_game(message)
     run.merge(Progress.keepsakes(stage_number, difficulty_index))
     run["new_cape"] = new_cape
+    run.merge(Progress.record_score(stage_number, difficulty_index, _final_score(run["lilies"])))
     _show_result(message, run)
+
+# The daily course opens nothing: a badge, a time and the day after.
+func _finish_daily() -> void:
+    var run := Progress.record_daily(Daily.day, difficulty_index, run_time)
+    var message := tr("NAPI KIHÍVÁS TELJESÍTVE")
+    _finish_game(message)
+    run["score"] = _final_score(0)
+    _show_result(message, run)
+
+func _final_score(lilies: int) -> int:
+    return score.finish(run_time, Progress.par_time(stage_number, difficulty_index), float(player.hp) / player.max_hp, lilies)
 
 func _stage_path(number: int) -> String:
     return "res://scenes/main.tscn" if number == 1 else "res://scenes/stage%d.tscn" % number
@@ -608,12 +640,29 @@ func _build_stage_panel() -> void:
     stage_panel.back_pressed.connect(_close_stage_panel)
     stage_panel.difficulty_pressed.connect(_cycle_difficulty)
     stage_panel.home_pressed.connect(_go_home)
+    pause_panel = PausePanel.new()
+    pause_panel.z_index = 140
+    pause_panel.visible = false
+    $UI.add_child(pause_panel)
+    pause_panel.setup()
+    pause_panel.resume_pressed.connect(_close_stage_panel)
+    pause_panel.restart_pressed.connect(_begin_again)
+    pause_panel.stages_pressed.connect(_open_stage_panel)
+    pause_panel.home_pressed.connect(_go_home)
 
 func _difficulty_text() -> String:
     return UiKit.difficulty_text(difficulty_index)
 
+func _open_pause() -> void:
+    pause_panel.visible = true
+    _halt()
+
 func _open_stage_panel() -> void:
+    pause_panel.visible = false
     stage_panel.visible = true
+    _halt()
+
+func _halt() -> void:
     controls.visible = false
     $UI/Controls/Joystick._reset_pointer()
     player.set_touch_action("block", false)
@@ -621,8 +670,15 @@ func _open_stage_panel() -> void:
 
 func _close_stage_panel() -> void:
     stage_panel.visible = false
+    pause_panel.visible = false
     get_tree().paused = false
     controls.visible = true
+
+# From the pause: the same course from its start.
+func _begin_again() -> void:
+    get_tree().paused = false
+    StageGenerator.keep_course(true)
+    get_tree().call_deferred("reload_current_scene")
 
 func _cycle_difficulty() -> void:
     var open := Progress.open_level()
@@ -641,6 +697,9 @@ func _cycle_difficulty() -> void:
     stage_panel.set_difficulty_text(_difficulty_text())
     get_tree().paused = false
     # Restart so player and guard statistics use the same chosen difficulty.
+    if Daily.active:
+        get_tree().call_deferred("reload_current_scene")
+        return
     # A stage this difficulty has not reached yet falls back to its last open one.
     var far := Progress.unlocked_stage()
     if stage_number > far:
@@ -655,10 +714,12 @@ func _end_peek() -> void:
 func _select_stage(number: int) -> void:
     get_tree().paused = false
     if _is_stage_unlocked(number):
+        Daily.stop()
         get_tree().call_deferred("change_scene_to_file", _stage_path(number))
 
 func _open_next_stage() -> void:
     if stage_number < 10:
+        Daily.stop()
         get_tree().call_deferred("change_scene_to_file", _stage_path(stage_number + 1))
 
 func _go_home() -> void:

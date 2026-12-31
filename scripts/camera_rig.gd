@@ -18,6 +18,9 @@ const COURSE_TILT := 0.0
 const TRAIL := Vector3(-1.72, 1.3, -4.35)
 const LEAD := Vector3(-0.7, 0.72, -0.1)
 const VIEW := 48.0
+const PEEK := 1.1 # How much higher it looks from in front of a gap,
+const PEEK_FROM := 13.0 # rising from this far away
+const PEEK_FULL := 7.0 # to here.
 const BESIDE := 2.7 # Never further out than this: there the scenery begins.
 const CLEAR := 1.3 # Height over the ground it stands on, behind a way down.
 # A phone held upright sees far less of the way: stand closer behind him, look
@@ -25,8 +28,8 @@ const CLEAR := 1.3 # Height over the ground it stands on, behind a way down.
 const TALL_TRAIL := Vector3(-1.35, 2.15, -5.1)
 const TALL_LEAD := Vector3(0.1, -0.35, 1.6)
 const TALL_VIEW := 70.0
-const TALL_WIDTH := 10.4 # Metres of the side view between the screen edges.
-const TALL_FLOOR := 0.10 # Its floor under the middle, as a share of the height.
+const TALL_WIDTH := 9.4 # Metres of the side view between the screen edges.
+const TALL_FLOOR := 0.18 # Its floor under the middle, as a share of the height.
 const TURN := 0.34
 var _turned := 0.0
 var _pace := Vector3.ZERO
@@ -72,7 +75,7 @@ func set_view(enabled: bool) -> void:
     global_position = _focus()
     _turned = 0.0
     _pace = Vector3.ZERO
-    _lift = _need()
+    _lift = _need() + _peek()
     _place_camera()
 
 func _process(delta: float) -> void:
@@ -99,7 +102,7 @@ func _follow(hero: Vector3, delta: float) -> void:
     global_position = Vector3(lerpf(global_position.x, hero.x, flat), lerpf(global_position.y, hero.y, level), lerpf(global_position.z, hero.z, flat))
     # Sideways runs swing the view into the direction of travel.
     _turned = lerpf(_turned, clampf(_pace.x * 0.12, -TURN, TURN), 1.0 - exp(-4.0 * delta))
-    _lift = lerpf(_lift, _need(), 1.0 - exp(-6.0 * delta))
+    _lift = lerpf(_lift, _need() + _peek(), 1.0 - exp(-(6.0 if _need() > _lift else 2.5) * delta))
     _aim()
 
 # How far the ground behind the hero would swallow the camera.
@@ -109,6 +112,17 @@ func _need() -> float:
     for step: float in [0.55, 1.0, 1.2]:
         ground = maxf(ground, target.get_parent().side_ground_height(global_position.z + back * step))
     return clampf(ground + CLEAR - global_position.y - lerpf(TRAIL.y, TALL_TRAIL.y, upright()), 0.0, 6.0)
+
+# In front of a gap the camera rises, so that the hole shows and not only its rim.
+func _peek() -> float:
+    if target.get_parent().room_floor > -INF: # Under a ceiling there are no gaps.
+        return 0.0
+    var most := 0.0
+    var z := global_position.z
+    for gap: Vector2 in target.get_parent().get_meta("side_course_gaps", []):
+        if gap.y > z and gap.x - z < PEEK_FROM:
+            most = maxf(most, smoothstep(PEEK_FROM, PEEK_FULL, gap.x - z))
+    return most * PEEK
 
 func _aim() -> void:
     var rush := clampf(_pace.length() / 4.5, 0.0, 1.3)

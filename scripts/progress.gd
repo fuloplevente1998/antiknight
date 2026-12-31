@@ -4,6 +4,7 @@ extends RefCounted
 
 const SideCourse = preload("res://scripts/side_course.gd")
 const SideWorlds = preload("res://scripts/side_worlds.gd")
+const Daily = preload("res://scripts/daily.gd")
 
 const SAVE_PATH := "user://reverse_platformer_progress.cfg"
 const SECTION := "progress"
@@ -231,6 +232,69 @@ static func record_run(number: int, level: int, seconds: float, defeated: int, t
         push_error("Unable to save the stage result")
     return result
 
+# A finished daily challenge. It earns no stars and opens nothing: it counts for
+# the day's badge, the streak of days and the best times.
+static func apply_daily(state: Dictionary, day: int, level: int, seconds: float) -> Dictionary:
+    var number := Daily.stage_of(day)
+    var time := floorf(seconds * 10.0 + 0.001) / 10.0
+    var last: int = state["daily_last_date"]
+    var since := Daily.index_of(day) - Daily.index_of(last)
+    # A day that lies far ahead in the save came from a wrong clock.
+    var badge := last == 0 or since > 0 or since < -1
+    if badge:
+        state["daily_streak"] = state["daily_streak"] + 1 if last > 0 and since == 1 else 1
+        state["daily_badges"] += 1
+        state["daily_last_date"] = day
+        state["daily_times"] = [0.0, 0.0, 0.0]
+    var today: float = state["daily_times"][level]
+    var record: bool = state["daily_last_date"] == day and time > 0.0 and (today <= 0.0 or time < today)
+    if record:
+        today = time
+        state["daily_times"][level] = time
+    var row: Array = state["daily_best"][number - 1]
+    if time > 0.0 and (row[level] <= 0.0 or time < row[level]):
+        row[level] = time
+    return {
+        "daily": day, "stage": number, "level": level, "time": time, "best": today, "record": record,
+        "stage_best": row[level], "badge": badge, "streak": state["daily_streak"], "badges": state["daily_badges"],
+    }
+
+static func record_daily(day: int, level: int, seconds: float) -> Dictionary:
+    var file := _open()
+    var state := _parse(file)
+    var result := apply_daily(state, day, level, seconds)
+    for key in ["daily_last_date", "daily_streak", "daily_badges", "daily_times", "daily_best"]:
+        file.set_value(SECTION, key, state[key])
+    if not _store(file):
+        push_error("Unable to save the daily result")
+    return result
+
+# What the menu and the daily page show for a day.
+static func daily(day: int, level: int) -> Dictionary:
+    var state := read()
+    var last: int = state["daily_last_date"]
+    var since := Daily.index_of(day) - Daily.index_of(last)
+    var alive := last > 0 and absi(since) <= 1
+    return {
+        "done": alive and since <= 0, "badges": state["daily_badges"],
+        "streak": state["daily_streak"] if alive else 0, # A missed day ends it.
+        "best": state["daily_times"][level] if last == day else 0.0,
+        "stage_best": state["daily_best"][Daily.stage_of(day) - 1][level],
+    }
+
+# The best score of a stage on a difficulty; tells whether this one is it.
+static func record_score(number: int, level: int, points: int) -> Dictionary:
+    var file := _open()
+    var state := _parse(file)
+    var row: Array = state["best_scores"][number - 1]
+    var record: bool = points > row[level]
+    if record:
+        row[level] = points
+        file.set_value(SECTION, "best_scores", state["best_scores"])
+        if not _store(file):
+            push_error("Unable to save the score")
+    return {"score": points, "score_best": row[level], "score_record": record}
+
 static func _store(file: ConfigFile) -> bool:
     return not visit.is_empty() or file.save(SAVE_PATH) == OK
 
@@ -281,6 +345,7 @@ static func _parse(file: ConfigFile) -> Dictionary:
         for level in range(LEVELS):
             best.append(maxf(0.0, _number(_item(row, level), 0.0)))
         state["best_times"].append(best)
+    _parse_daily(file, state)
     _parse_levels(file, state, furthest)
     var learnt = file.get_value(SECTION, "abilities", [])
     for ability: String in TEACHES.values():
@@ -288,6 +353,31 @@ static func _parse(file: ConfigFile) -> Dictionary:
             state["abilities"].append(ability)
     _learn(state)
     return state
+
+static func _parse_daily(file: ConfigFile, state: Dictionary) -> void:
+    state["daily_last_date"] = Daily.valid(_count(file.get_value(SECTION, "daily_last_date", 0)))
+    var played: bool = state["daily_last_date"] > 0
+    state["daily_streak"] = maxi(1, _count(file.get_value(SECTION, "daily_streak", 0))) if played else 0
+    state["daily_badges"] = maxi(state["daily_streak"], _count(file.get_value(SECTION, "daily_badges", 0)))
+    state["daily_times"] = []
+    state["daily_best"] = []
+    state["best_scores"] = []
+    var times = file.get_value(SECTION, "daily_times", [])
+    var bests = file.get_value(SECTION, "daily_best", [])
+    var scores = file.get_value(SECTION, "best_scores", [])
+    for level in range(LEVELS):
+        state["daily_times"].append(maxf(0.0, _number(_item(times, level), 0.0)))
+    for index in range(STAGES):
+        var quickest := []
+        var highest := []
+        for level in range(LEVELS):
+            quickest.append(maxf(0.0, _number(_item(_item(bests, index), level), 0.0)))
+            highest.append(_count(_item(_item(scores, index), level)))
+        state["daily_best"].append(quickest)
+        state["best_scores"].append(highest)
+
+static func _count(value: Variant) -> int:
+    return int(clampf(_number(value, 0.0), 0.0, 999999999.0))
 
 # Difficulty, how far each one is open, and the hardest open one. Saves from
 # before the lock keep every difficulty they were already playing.

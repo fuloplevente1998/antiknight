@@ -7,7 +7,7 @@
   felületekre. A 3D-t Claude készíti, a képeket Muse.
 
 ## Kiadás
-- main: 0.1.6 (kód 33) + weboldal, CI zöld. Munkaág: 0.1.8 (kód 35).
+- main: 0.1.6 (kód 33) + weboldal, CI zöld. Munkaág: 0.1.9 (kód 36).
 - Weboldal ÉLES: https://fuloplevente1998.github.io/antiknight/ (`web/`,
   `pages.yml`). Play-megjelenéskor a gomb linkre cserélendő (`web/index.html`).
 - Play-csomag: `store/play/`. Aláíró titkok a GitHubon, a `.jks` Levinél.
@@ -23,14 +23,18 @@
 - **5. fázis**: kapitány minden pálya végén (1/2/3 szakasz), zárt kapu;
   dupla ugrás (3. után), vágta (5.), pajzstörés (7.), hozzájuk titkos utak.
   A ★3 időcél +12/16/20 mp a kapitány miatt. Az önteszt a kapitányt is méri.
+- **6. fázis**: napi kihívás (`daily.gd`: a dátumból pálya + mag, jelvény,
+  sorozat), pontszám (`score.gd`: ütéssor ×1–×5). Napi mód nem ad csillagot.
+- Levi 135–137.: emelkedő mögött nincs rejtett szakadék; két kis HUD-gomb,
+  szünetlap (`pause_panel.gd`); új álló nézet; 2D felső szint és 3D
+  illesztések (boltíves terasz, szakadékperem) szebbek.
 - Hang, angol nyelv, képminőség-fokozatok, önteszt, nehézségzár.
-- Teszt helyben: 18 smoke, `side_worlds`, `secrets`, `gimmicks`,
-  `captains`, `abilities` — ld. CI-lista.
+- Teszt: CI-lista (`android-build.yml`).
 
 ## Következő
-1. Levi próbája (0.1.8 Teszt): kapitányok nehézsége, képességek, ÖNTESZT (5.
-   pálya 2D 26 m: 203 ms akadás volt, itt nem reprodukálható). Main csak szóra.
-2. 6. fázis: kombó/pontszám, napi kihívás – a próba után.
+1. Levi próbája (0.1.9 Teszt): kapitányok nehézsége, képességek, napi kihívás,
+   ÖNTESZT (5. pálya 2D 26 m: 203 ms akadás volt). Main csak szóra.
+2. Bolti képek újra (a HUD megváltozott).
 3. Később: mentés a telefonra dátummal és idővel (Levi kérése).
 4. 1. pálya első 100 m a mockup szintjén; táj a pályán kívül.
 5. Képhibák: 3. pálya köd a gödörben, 9. fényfolt, 10. ovális folt.

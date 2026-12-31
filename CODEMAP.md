@@ -24,6 +24,9 @@ Csak célzott olvasáshoz. Sorok = fájlméret a mainen.
   `_is_stage_unlocked`, `_unlock_stage`), nehézség (`_load_difficulty`, `_apply_difficulty`),
   HUD/státusz, checkpoint/goal/trap események, játékos- és ellenfél-jelzések bekötése.
 - `scripts/progress.gd` — a mentés egyetlen helye (útvonal, betöltés/mentés, csillag-szabályok, `par_time` időcél); `scripts/stage_result.gd` — pálya végi összesítő (a gombokat a `game.gd` `_layout_result` rendezi). Teszt: `tests/progress_smoke.gd`.
+- `scripts/daily.gd` — napi kihívás: dátumból pálya és mag (`start`, `stop`, `active`); mentés `progress.gd` `record_daily`; lap `scripts/daily_page.gd`, érem `scripts/daily_medal.gd`. Teszt: `tests/daily_smoke.gd`.
+- `scripts/score.gd` — pontszám és ütéssor a HUD-on (`hit`, `gain`, `hurt`, `finish`); legjobb: `progress.gd` `record_score`. Teszt: `tests/score_smoke.gd`.
+- `scripts/pause_panel.gd` — szünetlap (folytatás, újra, pályák, főmenü); a két kis HUD-gomb: `game.gd` `_menu_button`. Rejtett szakadék elleni teszt: `tests/gap_sight_smoke.gd`.
 - Nyelv (hu/en): `assets/text/words.csv` (`keys,hu,en`; a kulcs a magyar szöveg), kódban `tr()` / statikusban `TranslationServer.translate`; választás: `title.gd` gomb, mentés `progress.gd` `language`. CSV-módosítás után import, a `.translation` fájlok is commitolandók. Teszt: `tests/language_smoke.gd`.
 - `scripts/stage_generator.gd` (245) — a pályaépítő. `STAGES` konstans: 10 authored recept
   (név, szélesség, gap-ek, színek, ellenfél-elhelyezés [típus, x, z]).

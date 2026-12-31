@@ -91,6 +91,9 @@ jobs:
               side_sample_smoke
               knight_model_smoke
               progress_smoke
+              gap_sight_smoke
+              daily_smoke
+              score_smoke
               self_test_smoke
               language_smoke
               sound_smoke

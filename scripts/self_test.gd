@@ -5,6 +5,7 @@ extends CanvasLayer
 # player's own save stays untouched (Progress.visit).
 
 const FrameMeter = preload("res://scripts/frame_meter.gd")
+const Daily = preload("res://scripts/daily.gd")
 const Quality = preload("res://scripts/picture_quality.gd")
 const Progress = preload("res://scripts/progress.gd")
 const StageGenerator = preload("res://scripts/stage_generator.gd")
@@ -75,6 +76,7 @@ func _next() -> void:
     var number: int = legs[_at][0]
     var side: bool = legs[_at][1]
     _button.text = "ÖNTESZT %d/%d · %d. pálya %s · LEÁLLÍTÁS" % [_at + 1, legs.size(), number, "2D" if side else "3D"]
+    Daily.stop()
     Progress.visit = {"difficulty": 1, "side_view": side, "unlocked_stage": Progress.STAGES, "open_level": 2, "reach": [10, 10, 10]}
     SideStageOne.course_seed = SEED
     SideWorldStage.course_seed = SEED

@@ -2,6 +2,7 @@ extends RefCounted
 
 const Enemy = preload("res://scripts/enemy.gd")
 const Hazard = preload("res://scripts/stage_hazard.gd")
+const Daily = preload("res://scripts/daily.gd")
 const Terrace = preload("res://scripts/side_terrace.gd")
 const World = preload("res://scripts/side_world_paint.gd")
 const Scene3D = preload("res://scripts/side_world_scene3d.gd")
@@ -33,7 +34,9 @@ static func height_at(z: float) -> float:
     return 0.0
 
 static func build(game: Node3D) -> void:
-    if not keep_course:
+    if Daily.active:
+        course_seed = Daily.seed_of(Daily.day)
+    elif not keep_course:
         course_seed = randi()
     keep_course = false
     course = Course.compose(course_seed,game.difficulty_index)

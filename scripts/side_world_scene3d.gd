@@ -61,6 +61,8 @@ const FALL := [[0.0,0.0,1.0],[0.3,0.12,1.05],[0.62,0.8,0.9],[0.88,2.1,0.66],[1.0
 const BANKS := [PATH,3.7,5.2,7.4,10.5,16.0,26.0,90.0] # The columns of its land.
 const BROW := 0.2 # The walkway only rounds off over a gap.
 const REACH := 2.4
+const DECK := 0.4 # Thickness of the terrace's deck.
+const POST_OFF := 0.55 # Its posts stand this far from a gap.
 const BLAZE := 1.55 # Fires of the 3D view against those of the side view.
 const KETTLES := {"ust": 0.75, "olvasztotegely": 0.7} # Burn in the 3D view only.
 const TURN := -0.24 # The pictures face the 3D camera, which looks across the way.
@@ -225,11 +227,14 @@ func _ground(terrain: Array, land: Material, grown: bool) -> void:
                 _kerb(trim, floor_tool, wall[k], wall[k+1], side)
         if leave[0] == "gap":
             _bank(floor_tool, land_tool, part[1], part[3], 1.0, _parts[i+1][0]-part[1], grown)
+            _corner_posts(floor_tool, part[1]-0.12, part[3], 3.4, 0.42)
         if enter[0] == "gap":
             _bank(floor_tool, land_tool, part[0], part[2], -1.0, part[0]-_parts[i-1][1], grown)
             _brow(trim, part[0], part[2])
+            _corner_posts(floor_tool, part[0]+0.12, part[2], 3.4, 0.42)
         elif enter[0] == "step" and enter[1] > 0.0:
             _step(floor_tool, part[0], part[2], enter[1])
+            _corner_posts(floor_tool, part[0]-0.02, part[2], enter[1]+0.1, 0.12)
         var middle := Node3D.new()
         middle.name = "SceneGround%d" % i
         add_child(middle)
@@ -332,10 +337,11 @@ func _bank(stones: SurfaceTool, land: SurfaceTool, edge: float, top: float, way:
     for s in range(spans.size()):
         var span: Array = spans[s]
         var beside := s > 2
-        for r in range(FALL.size()-1):
+        var fall := FALL if beside or way > 0.0 else _ledge_fall()
+        for r in range(fall.size()-1):
             var corners := []
             for pick in [[0,r],[1,r],[1,r+1],[0,r+1]]:
-                var row: Array = FALL[pick[1]]
+                var row: Array = fall[pick[1]]
                 var x: float = span[pick[0]]
                 var out: float = row[0]*_reach(edge, way, x, width)
                 var height: float = LIP+_rise(absf(x)) if beside else 0.0
@@ -351,9 +357,25 @@ func _bank(stones: SurfaceTool, land: SurfaceTool, edge: float, top: float, way:
             deep.append([Vector3(pick[0], top-DEPTH+0.4, edge+width*pick[1]), Vector2(pick[0]/_along, pick[1]), 0.08])
         _quad(stones, deep, Vector3.UP)
 
+# The rows of a landing's stone face: right below its cap stones it lies in
+# their shadow, so they stand out as a ledge instead of ending in a cut.
+func _ledge_fall() -> Array:
+    var edge := _brow_height()
+    var rows := FALL.filter(func(row: Array) -> bool: return row[1] < edge-0.05 or row[1] > edge+0.5)
+    for add in [[edge-0.03,0.9], [edge,0.34], [edge+0.12,0.5], [edge+0.45,0.88]]:
+        var at := 0
+        while FALL[at+1][1] < add[0]:
+            at += 1
+        rows.append([lerpf(FALL[at][0], FALL[at+1][0], inverse_lerp(FALL[at][1], FALL[at+1][1], add[0])), add[0], add[1]])
+    rows.sort_custom(func(a: Array, b: Array) -> bool: return a[1] < b[1])
+    return rows
+
+static func _brow_height() -> float:
+    return Paint.world["cap"]+Paint.CAP_TAIL*0.4
+
 # Cap stones along the landing edge.
 func _brow(trim: SurfaceTool, z: float, top: float) -> void:
-    var edge: float = Paint.world["cap"]+Paint.CAP_TAIL*0.4
+    var edge := _brow_height()
     var whole: float = Paint.world["rise"]+Paint.world["cap"]+Paint.CAP_TAIL
     var lip := []
     for pick in [[-PATH,0.0],[PATH,0.0],[PATH,-edge],[-PATH,-edge]]:
@@ -713,46 +735,155 @@ static func face(card: Node3D) -> Node3D:
 
 # --- Terrace --------------------------------------------------------------
 
-# The upper way (upper_way.gd) as a narrow terrace along the far
-# edge: a thin deck on posts, merlons on its outer side, solid stepping stones.
-# `under` holds platforms the posts may stand on instead of the ground.
+# The upper way (upper_way.gd) as a narrow arcade along the far edge: a deck on
+# posts with arches between them, merlons on its outer side, solid stepping
+# stones. `under` holds platforms the posts may stand on instead of the ground.
 func _terrace(parts: Array, under := []) -> void:
     var stones := _tool()
     var caps := _tool()
     var near: float = Upper.TERRACE.x
     var far: float = Upper.TERRACE.y
+    var post := far-0.24 # The middle of the posts.
     for part: Array in parts:
         var z0: float = part[0]
         var z1: float = part[1]
         var top: float = part[2]
-        var step: bool = part[3] == "step"
-        _slab(stones, near, far, z0, z1, top, top-0.4, 1.18)
-        if step:
-            _slab(stones, near+0.35, far-0.15, z0+0.3, z1-0.3, top-0.4, Course.height_at(_course, (z0+z1)*0.5)-0.1, 0.8)
+        _slab(stones, near, far, z0, z1, top, top-DECK, 1.18)
+        if part[3] == "step":
+            var foot: float = minf(Course.height_at(_course, z0+0.3), Course.height_at(_course, z1-0.3))-0.1
+            var half := Vector2((far-near)*0.5, (z1-z0)*0.5)
+            var at := Vector3((far+near)*0.5, 0, (z0+z1)*0.5)
+            var base: float = minf(foot+0.55, top-DECK-0.12)
+            _pillar(stones, at, half, [[top-DECK,-0.08,0.62], [base,-0.16,0.92], [base-0.1,0.02,1.05], [foot,0.05,0.66]], 0.12)
+            if under.is_empty():
+                _shade(Vector3(near, foot+0.1, at.z), 1.9, z1-z0+0.9)
+                _sprout(Vector3(near-0.02, foot+0.1, at.z), z1-z0)
         else:
-            var posts := maxi(2, roundi((z1-z0)/4.0)+1)
-            for i in range(posts):
-                var at := lerpf(z0+0.25, z1-0.25, float(i)/(posts-1))
-                var foot: float = Course.height_at(_course, at)-0.1
+            var places := _posts(z0, z1, under)
+            for z: float in places:
+                var foot: float = Course.height_at(_course, z)-0.1
                 for low: Array in under:
-                    if at > low[0]-0.2 and at < low[1]+0.2 and low[2] < top-0.5:
+                    if z > low[0]-0.2 and z < low[1]+0.2 and low[2] < top-0.5:
                         foot = maxf(foot, low[2])
-                _slab(stones, far-0.4, far-0.05, at-0.18, at+0.18, top-0.4, foot, 0.72)
-                _slab(stones, near+0.45, far-0.05, at-0.12, at+0.12, top-0.4, top-0.65, 0.6)
+                var neck := top-DECK
+                if neck-foot > 1.2:
+                    _pillar(stones, Vector3(post,0,z), Vector2(0.24,0.24), [[neck,0.1,0.8], [neck-0.14,0.1,0.95], [neck-0.3,-0.04,0.7],
+                        [foot+0.5,-0.02,0.86], [foot+0.42,0.09,1.0], [foot,0.11,0.6]], 0.09)
+                else:
+                    _pillar(stones, Vector3(post,0,z), Vector2(0.24,0.24), [[neck,0.04,0.7], [foot,0.06,0.6]], 0.09)
+                # A corbel carries the deck out over the way.
+                var reach := minf(0.75, neck-foot-0.1)
+                for side: float in [-1.0, 1.0]:
+                    if side < 0.0:
+                        _quad(stones, _corners([[Vector3(near+0.1,neck,z-0.1),1.0],[Vector3(post,neck,z-0.1),0.8],[Vector3(post,neck-reach,z-0.1),0.62],[Vector3(near+0.34,neck-0.16,z-0.1),0.85]], 0, 1), Vector3.FORWARD)
+                    else:
+                        _quad(stones, _corners([[Vector3(near+0.34,neck-0.16,z-0.1),0.7],[Vector3(near+0.34,neck-0.16,z+0.1),0.7],[Vector3(post,neck-reach,z+0.1),0.5],[Vector3(post,neck-reach,z-0.1),0.5]], 2, 1), Vector3.LEFT)
+                if under.is_empty():
+                    _shade(Vector3(post-0.1, foot+0.1, z), 1.3, 1.2)
+                    _sprout(Vector3(post-0.3, foot+0.1, z), 0.7)
+            for i in range(places.size()-1):
+                _arch(stones, post-0.17, far-0.05, places[i]+0.2, places[i+1]-0.2, top-DECK, minf(0.95, (places[i+1]-places[i])*0.26))
+            var tall: float = 0.75 if part[3] == "tower" else 0.45
             var count := maxi(1, int((z1-z0)/1.4))
             for i in range(count):
-                var at := z0+(z1-z0)*(i+0.5)/count
-                _slab(stones, far-0.25, far, at-0.3, at+0.3, top+(0.75 if part[3] == "tower" else 0.45), top, 1.05)
-        # The painted cap stones mark the edge the hero sees.
-        var corners := []
-        for pick in [[z0,1],[z1,1],[z1,0],[z0,0]]:
-            corners.append([Vector3(near-0.02, top+0.05 if pick[1] else top-0.42, pick[0]), Vector2(pick[0]/Paint.world["span"], 0.02 if pick[1] else 0.55), 1.0])
-        _quad(caps, corners, Vector3.LEFT)
+                _pillar(stones, Vector3(far-0.15, 0, z0+(z1-z0)*(i+0.5)/count), Vector2(0.15,0.32), [[top+tall,-0.07,1.2], [top+tall-0.09,0.0,1.05], [top,0.0,0.7]], 0.05, true)
+        # The painted cap stones mark the edge the hero sees, round its corner.
+        for run: Array in [[Vector3(near-0.02,0,z0), Vector3(near-0.02,0,z1), Vector3.LEFT, 1.0], [Vector3(near-0.02,0,z0-0.02), Vector3(far,0,z0-0.02), Vector3.FORWARD, 0.8]]:
+            var corners := []
+            for pick in [[0,1],[1,1],[1,0],[0,0]]:
+                var at: Vector3 = run[pick[0]]
+                at.y = top+0.05 if pick[1] else top-DECK-0.02
+                corners.append([at, Vector2((at.z if run[2] == Vector3.LEFT else z0-at.x+near)/Paint.world["span"], 0.02 if pick[1] else 0.55), run[3]])
+            _quad(caps, corners, run[2])
     _mesh(self, stones, stone(), "SceneTerrace")
     _mesh(self, caps, cutout("caps"), "SceneTerraceEdge")
 
-# A box without its back and bottom-most detail: top, underside, the face
-# towards the route and both ends.
+# Where the deck from `z0` to `z1` has its posts: about every four metres, but
+# never above a gap; they stand on both of its banks instead.
+func _posts(z0: float, z1: float, under: Array) -> Array:
+    var ends := [[z0+0.3, z1-0.3]]
+    for gap: Vector2 in _course["gaps"]:
+        if under.is_empty() and gap.x-POST_OFF < z1-0.3 and gap.y+POST_OFF > z0+0.3:
+            var last: Array = ends.pop_back()
+            if gap.x-POST_OFF > last[0]:
+                ends.append([last[0], gap.x-POST_OFF])
+            ends.append([gap.y+POST_OFF, last[1]])
+    var out := []
+    for span: Array in ends:
+        if span[1] < span[0]-0.01:
+            continue
+        var count := maxi(1, roundi((span[1]-span[0])/4.0)) if span[1]-span[0] > 1.2 else 0
+        for i in range(count+1):
+            out.append(lerpf(span[0], span[1], float(i)/maxi(1, count)))
+    return out
+
+# The wall between two posts: straight above, hollowed to an arch below.
+func _arch(tool: SurfaceTool, x0: float, x1: float, z0: float, z1: float, top: float, tall: float) -> void:
+    if z1-z0 < 0.6:
+        return
+    var steps := 8
+    var low := func(k: int) -> Vector3:
+        var t := absf(2.0*k/steps-1.0)
+        return Vector3(x0, top-0.14-(tall-0.14)*(1.0-sqrt(maxf(0.0, 1.0-t*t))), lerpf(z0, z1, float(k)/steps))
+    for k in range(steps):
+        var a: Vector3 = low.call(k)
+        var b: Vector3 = low.call(k+1)
+        _quad(tool, _corners([[Vector3(x0,top,a.z),0.62],[Vector3(x0,top,b.z),0.62],[b,0.95],[a,0.95]], 2, 1), Vector3.LEFT)
+        var back := Vector3(x1-x0, 0, 0)
+        _quad(tool, _corners([[a,0.6],[b,0.6],[b+back,0.42],[a+back,0.42]], 2, 0), Vector3.DOWN)
+
+# Corners [place, light] with the wall picture laid along two axes of the world.
+func _corners(points: Array, along: int, down: int) -> Array:
+    return points.map(func(p: Array) -> Array: return [p[0], Vector2(p[0][along]/_along, (-1.0 if down == 1 else 1.0)*p[0][down]/_down), p[1]])
+
+# A post or block with cut corners. `rows` run down: [height, how far it stands
+# out over `half`, light]. The picture runs round the corners without a break;
+# the far side, which no camera sees, stays open.
+func _pillar(tool: SurfaceTool, at: Vector3, half: Vector2, rows: Array, cut: float, topped := false) -> void:
+    var ring := func(row: Array) -> Array:
+        var x: float = half.x+row[1]
+        var z: float = half.y+row[1]
+        return [Vector3(x,row[0],-z+cut), Vector3(x-cut,row[0],-z), Vector3(-x+cut,row[0],-z), Vector3(-x,row[0],-z+cut), Vector3(-x,row[0],z-cut), Vector3(-x+cut,row[0],z)]
+    var shades := [0.55, 0.72, 0.95, 1.0, 0.9]
+    var normals := [Vector3(1,0,-1).normalized(), Vector3.FORWARD, Vector3(-1,0,-1).normalized(), Vector3.LEFT, Vector3(-1,0,1).normalized()]
+    var shift := fposmod(at.z*0.37, 1.0)
+    for r in range(rows.size()-1):
+        var over: Array = ring.call(rows[r])
+        var low: Array = ring.call(rows[r+1])
+        var round_way := 0.0
+        var tilt: float = clampf((rows[r+1][1]-rows[r][1])/maxf(0.05, rows[r][0]-rows[r+1][0]), -0.8, 0.8)
+        for k in range(5):
+            var next: float = round_way+over[k].distance_to(over[k+1])
+            var corners := []
+            for pick in [[over,k,0],[over,k+1,0],[low,k+1,1],[low,k,1]]:
+                var row: Array = rows[r+pick[2]]
+                corners.append([at+pick[0][pick[1]], Vector2(shift+(next if pick[1] > k else round_way)/_along, -row[0]/_down), row[2]*shades[k]])
+            _quad(tool, corners, (normals[k]+Vector3(0,tilt,0)).normalized())
+            round_way = next
+    if topped:
+        var rim: Array = ring.call(rows[0])
+        for quad in [[1,2,3,0],[0,3,4,5]]:
+            _quad(tool, _corners(quad.map(func(k: int) -> Array: return [at+rim[k], rows[0][2]]), 2, 0), Vector3.UP)
+
+# Growth at the foot of masonry hides where it enters the ground.
+func _sprout(at: Vector3, wide: float) -> void:
+    if _land.is_empty():
+        return
+    var kinds: Array = TUFTS[_land[0]]
+    var chance := fposmod(sin(at.z*12.9898)*43758.5453, 1.0)
+    var kind := int(chance*7.0) % 2*2
+    _stand("common/"+kinds[0], at+Vector3(0,-0.04,-minf(wide,1.4)*0.5-0.02), Vector2(minf(wide,1.4)*1.1, 0.2+0.12*chance), chance < 0.5, _land[1]*(_land[2]*kinds[1]*0.85), Vector2(kind+0.01,kind+0.99)*0.25, 0.015)
+
+# Stone posts where the kerb ends: at both banks of a gap, which they announce
+# from afar, and lower ones beside a step.
+func _corner_posts(tool: SurfaceTool, z: float, top: float, deep: float, tall: float) -> void:
+    for side: float in [-1.0, 1.0]:
+        var at := Vector3((PATH+0.1)*side, 0, z)
+        var head := top+LIP+tall
+        _pillar(tool, at, Vector2(0.24,0.24), [[head+0.1,-0.16,1.35], [head,0.06,1.3], [head-0.13,0.06,1.0], [head-0.17,-0.02,0.72], [top+0.1,0.0,1.0], [top-deep*0.4,0.03,0.72], [top-deep,0.05,0.16]], 0.07, true)
+
+# A box as the 3D camera sees it: top, underside, the face towards the route
+# and both ends.
 func _slab(tool: SurfaceTool, x0: float, x1: float, z0: float, z1: float, top: float, bottom: float, light: float) -> void:
     if top <= bottom:
         return
@@ -779,8 +910,13 @@ func block(parent: Node3D, width: float, height: float, depth: float) -> void:
     var world_z := parent.position.z
     _quad(tool, [[Vector3(-half,height,z),Vector2((world_z+z)/span,-half/_down),1.18],[Vector3(-half,height,-z),Vector2((world_z-z)/span,-half/_down),1.18],
         [Vector3(half,height,-z),Vector2((world_z-z)/span,half/_down),1.18],[Vector3(half,height,z),Vector2((world_z+z)/span,half/_down),1.18]], Vector3.UP)
-    _quad(tool, [[Vector3(-half,height,z),Vector2(-half/span,0),0.8],[Vector3(half,height,z),Vector2(half/span,0),0.8],
-        [Vector3(half,0,z),Vector2(half/span,height/_down),0.7],[Vector3(-half,0,z),Vector2(-half/span,height/_down),0.7]], Vector3.FORWARD)
+    # Its front darkens towards the ground it stands on.
+    var rows := [[height,0.84], [minf(0.3,height*0.5),0.76], [0.0,0.42]]
+    for k in range(rows.size()-1):
+        var corners := []
+        for pick in [[-half,k],[half,k],[half,k+1],[-half,k+1]]:
+            corners.append([Vector3(pick[0],rows[pick[1]][0],z), Vector2(pick[0]/span,(height-rows[pick[1]][0])/_down), rows[pick[1]][1]])
+        _quad(tool, corners, Vector3.FORWARD)
     _mesh(parent, tool, stone(), "SceneBlock")
     var slab: float = Paint.world["slab"]
     _strip(parent, "slab", Vector3(0, height+0.03-slab, z-0.03), width+0.1, slab, 3)

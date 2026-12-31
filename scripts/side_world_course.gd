@@ -7,6 +7,8 @@ extends RefCounted
 # A height change without a ramp is a wall to jump (0.8 m, never more).
 # ferries: [z, travel, height]; blocks: [z, [possible heights]]; traps: [z].
 # foes stand at least five metres from every edge.
+# Before a gap the way runs level for eight metres and the far bank is never the
+# lower one, so that every gap shows in time (tests/gap_sight_smoke.gd).
 const Worlds = preload("res://scripts/side_worlds.gd")
 const GimmickPlan = preload("res://scripts/gimmick_plan.gd")
 const Upper = preload("res://scripts/upper_course.gd")
@@ -20,17 +22,17 @@ const CHECKPOINT_EVERY := 78.0
 const PIECES := {
     "hole_flat":{"group":"hole", "land":[[8,0,0],[3],[10,0,0]], "foe":16.0},
     "hole_wide":{"group":"hole", "land":[[8,0,0],[4],[11,0,0]], "foe":18.0},
-    "hole_rise":{"group":"hole", "land":[[6,0,0],[4,0,.8],[4,.8,.8],[3],[10,.8,.8],[4,.8,0]], "foe":22.0},
+    "hole_rise":{"group":"hole", "land":[[2,0,0],[4,0,.8],[8,.8,.8],[3],[10,.8,.8],[4,.8,0]], "foe":22.0},
     "hole_double":{"group":"hole", "land":[[7,0,0],[3],[5,0,0],[3],[10,0,0]], "foe":23.0},
-    "hole_drop":{"group":"hole", "land":[[4,0,.8],[4,.8,1.6],[6,1.6,1.6],[3],[10,.8,.8],[4,.8,0]], "foe":22.0},
+    "hole_drop":{"group":"hole", "land":[[4,0,.8],[2,.8,.8],[4,.8,0],[8,0,0],[3],[10,0,0]], "foe":26.0},
     "ferry_short":{"group":"ferry", "land":[[7,0,0],[8],[10,0,0]], "ferries":[[11.0,2.4,0.0]], "foe":20.0},
-    "ferry_high":{"group":"ferry", "land":[[4,0,.8],[6,.8,.8],[10],[10,.8,.8],[4,.8,0]], "ferries":[[15.0,3.3,.8]], "foe":25.0},
+    "ferry_high":{"group":"ferry", "land":[[4,0,.8],[8,.8,.8],[10],[10,.8,.8],[4,.8,0]], "ferries":[[17.0,3.3,.8]], "foe":27.0},
     "ferry_two":{"group":"ferry", "land":[[7,0,0],[14],[10,0,0]], "ferries":[[10.7,1.9,0.0],[17.3,1.9,0.0]], "foe":26.0},
     "island_climb":{"group":"island", "land":[[7,0,0],[3],[3,.8,.8],[3],[3,1.6,1.6],[3],[10,.8,.8],[4,.8,0]], "foe":27.0},
     "island_low":{"group":"island", "land":[[7,0,0],[3],[3,0,0],[3],[3,.8,.8],[3],[10,0,0]], "foe":27.0},
     "step_mound":{"group":"step", "land":[[4,0,0],[6,.8,.8],[10,1.6,1.6],[6,.8,.8],[2,0,0]], "foe":15.0},
     "step_tower":{"group":"step", "land":[[4,0,0],[5,.8,.8],[5,1.6,1.6],[12,2.4,2.4],[4,2.4,1.6],[4,1.6,.8],[4,.8,0]], "foe":20.0},
-    "step_leap":{"group":"step", "land":[[4,0,0],[5,.8,.8],[6,1.6,1.6],[3],[10,.8,.8],[4,.8,0]], "foe":23.0},
+    "step_leap":{"group":"step", "land":[[3,0,0],[8,.8,.8],[3],[4,.8,.8],[10,1.6,1.6],[4,.8,0]], "foe":23.0},
     "hill_small":{"group":"hill", "land":[[4,0,.8],[12,.8,.8],[4,.8,0]], "foe":10.0},
     "hill_big":{"group":"hill", "land":[[4,0,.8],[5,.8,.8],[4,.8,1.6],[12,1.6,1.6],[4,1.6,.8],[5,.8,.8],[4,.8,0]], "foe":19.0},
     "hill_trap":{"group":"hill", "land":[[4,0,.8],[18,.8,.8],[4,.8,0]], "traps":[9.0], "foe":17.0},

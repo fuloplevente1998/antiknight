@@ -2,13 +2,13 @@ extends RefCounted
 # A tall phone shows far more above and below the side route than the painted
 # strips cover: here the sky grows with the screen and earth fills the foot.
 const LAYER := 4 # Side camera only.
-const WIDTH := 16.0 # Metres; an upright screen shows 10.4.
+const WIDTH := 16.0 # Metres; an upright screen shows 9.4.
 const DEPTH := 14.0
 const VEIL := 0.75 # The flowers' lower part sinks into the earth.
 
 # How much taller than lying down the sky must be.
 static func growth(rig: Node3D) -> float:
-    return maxf(1.0, rig.side_size()*0.74/8.8)
+    return maxf(1.0, rig.side_size()*0.84/8.8)
 
 static func earth(parent: Node3D, texture: Texture2D, x: float) -> MeshInstance3D:
     var card := MeshInstance3D.new()

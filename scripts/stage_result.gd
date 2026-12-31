@@ -8,6 +8,8 @@ const STAR := preload("res://assets/ui/hud/icon_star.png")
 const STAR_EMPTY := preload("res://assets/ui/hud/icon_star_empty.png")
 const CLOCK := preload("res://assets/ui/hud/icon_clock.png")
 const UNHURT := preload("res://assets/ui/hud/icon_unhurt.png")
+const Medal := preload("res://scripts/daily_medal.gd")
+const Score := preload("res://scripts/score.gd")
 const WIDE := 880.0
 const NARROW := 640.0
 const STAR_SIZE := 112.0
@@ -19,6 +21,7 @@ var result: Dictionary
 var panel: Panel
 var _heading: Label
 var _name: Label
+var _medal: Control # Of the daily challenge, in place of the stars.
 var _stars: Array[TextureRect] = []
 var _captions: Array[Label] = []
 var _rows: Array = [] # [caption, value] labels; later summary lines join here.
@@ -42,6 +45,9 @@ func setup(heading: String, stage_name: String, run: Dictionary) -> void:
     var long := heading.contains(" — ")
     _heading = _label("Heading", heading.replace(" — ", "\n"), 29 if long else 36, UiKit.GOLD, UiKit.TITLE)
     _name = _label("StageName", stage_name, 21, UiKit.CREAM)
+    if result.has("daily"):
+        _set_up_day()
+        return
     if result.get("opened", -1) > 0:
         _name.text = [tr("ÚJ NEHÉZSÉG NYÍLT: NORMÁL"), tr("ÚJ NEHÉZSÉG NYÍLT: NEHÉZ")][result["opened"] - 1]
         UiKit.style_label(_name, 24, MET)
@@ -71,19 +77,46 @@ func setup(heading: String, stage_name: String, run: Dictionary) -> void:
         _row("Lilies", tr("ARANY LILIOM"), tr("NAPLÓOLDAL   •   %s") % count if result["page"] else count)
     if result.has("secrets"):
         _row("Secrets", tr("TITKOK"), "%d / %d" % [result["secrets"], result["secret_total"]])
+    if result.has("score"):
+        _score_row(result["score_record"])
     _chip("TimeGoal", CLOCK, tr("IDŐCÉL"), result["time_done"])
     _chip("FlawlessGoal", UNHURT, tr("LEGALÁBB %d%% ÉLET") % Progress.HEALTH_SHARE[result["level"]], result["flawless_done"])
 
+func _set_up_day() -> void:
+    _medal = Medal.new()
+    _medal.name = "Medal"
+    _medal.won = true
+    _medal.size = Vector2.ONE * 132.0
+    _medal.pivot_offset = _medal.size * 0.5
+    panel.add_child(_medal)
+    _captions.append(_label("Badge", tr("ÚJ NAPI JELVÉNY!") if result["badge"] else tr("A MAI JELVÉNY MÁR A TIÉD"), 19, MET if result["badge"] else UiKit.CREAM))
+    _row("Time", tr("IDŐ"), tr("%s   ÚJ REKORD!") % clock(result["time"]) if result["record"] else clock(result["time"]))
+    if result["best"] > 0.0:
+        _row("Best", tr("MAI LEGJOBB IDŐ"), clock(result["best"]))
+    _row("Streak", tr("SOROZAT"), tr("%d NAP") % result["streak"])
+    _row("Badges", tr("NAPI JELVÉNYEK"), str(result["badges"]))
+    _score_row(false)
+
+func _score_row(record: bool) -> void:
+    var points := Score.grouped(result["score"])
+    _row("Score", tr("PONTSZÁM"), tr("%s   ÚJ REKORD!") % points if record else points)
+
 # The newly won stars pop in; nothing here takes a touch from the buttons.
 func _ready() -> void:
+    if _medal:
+        if result["badge"]:
+            _pop(_medal, 0)
+        return
     for index in range(3):
         if result["new_stars"] & (1 << index):
-            var star := _stars[index]
-            star.scale = Vector2.ZERO
-            var tween := create_tween()
-            tween.tween_interval(0.15 + 0.22 * index)
-            tween.tween_callback(Sound.play.bind("star", -3.0, 1.0 + 0.12 * index))
-            tween.tween_property(star, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+            _pop(_stars[index], index)
+
+func _pop(item: Control, index: int) -> void:
+    item.scale = Vector2.ZERO
+    var tween := create_tween()
+    tween.tween_interval(0.15 + 0.22 * index)
+    tween.tween_callback(Sound.play.bind("star", -3.0, 1.0 + 0.12 * index))
+    tween.tween_property(item, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 # Fits the panel into `area`, shrinking it if the screen is tighter than planned.
 func arrange(area: Rect2) -> void:
@@ -94,7 +127,11 @@ func arrange(area: Rect2) -> void:
     _name.position = Vector2(30, 100)
     _name.size = Vector2(width - 60, 28)
     var spread := 200.0 if upright else 220.0
-    for index in range(3):
+    if _medal:
+        _medal.position = Vector2((width - _medal.size.x) * 0.5, 126)
+        _captions[0].position = Vector2(30, 256)
+        _captions[0].size = Vector2(width - 60, 26)
+    for index in range(_stars.size()):
         var center := width * 0.5 + (index - 1) * spread
         _stars[index].position = Vector2(center - STAR_SIZE * 0.5, 134)
         _captions[index].position = Vector2(center - spread * 0.5, 248)
@@ -107,12 +144,16 @@ func arrange(area: Rect2) -> void:
         row[1].position = row[0].position
         row[1].size = row[0].size
         y += ROW
-    y += 14.0
+    if not _chips.is_empty():
+        y += 14.0
     var chip := Vector2(width - 120, 48) if upright else Vector2(392, 48)
     for index in range(_chips.size()):
         _chips[index].position = Vector2(60, y + index * 58) if upright else Vector2(width * 0.5 - chip.x - 8 + index * (chip.x + 16), y)
         _chips[index].size = chip
-    var height := y + (58.0 * _chips.size() - 10.0 if upright else chip.y) + 22.0
+    var foot := 0.0 if _chips.is_empty() else chip.y
+    if upright and not _chips.is_empty():
+        foot = 58.0 * _chips.size() - 10.0
+    var height := y + foot + 22.0
     panel.size = Vector2(width, height)
     var shrink := minf(1.0, minf(area.size.x / width, area.size.y / height))
     panel.scale = Vector2.ONE * shrink

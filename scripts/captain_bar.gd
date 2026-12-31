@@ -69,7 +69,7 @@ func _on_noticed() -> void:
 func lay_out(safe: Rect2) -> void:
     var wide := clampf(safe.size.x*0.34, 300.0, 560.0)
     size = Vector2(wide, TALL)
-    position = Vector2(safe.get_center().x-wide*0.5, safe.position.y+(16.0 if not UiKit.is_upright(safe.size) else 300.0))
+    position = Vector2(safe.get_center().x-wide*0.5, safe.position.y+(16.0 if not UiKit.is_upright(safe.size) else 236.0))
     label.position = Vector2.ZERO
     label.size = Vector2(wide, 28)
     bar.position = Vector2(0, 32)

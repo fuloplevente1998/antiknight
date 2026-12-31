@@ -116,12 +116,17 @@ func _enter(spot: Dictionary) -> bool:
     var before: int = Progress.keepsakes(stage.stage_number,stage.difficulty_index)["secrets"]
     if not _check(not room.inside and room.prize.position.y>spot["y"]+20.0,"The helper must wait inside"): return false
     # A foe at the hero's heels keeps the door shut: fight first, then rest.
-    var foes := get_nodes_in_group("enemies").filter(func(foe): return absf(foe.position.z-spot["z"])<3.5)
-    if not foes.is_empty():
-        _put(Vector3(0,spot["y"]+1.02,spot["z"]))
-        await _wait(60)
-        if not _check(not room.inside,"No way in with a foe this close"): return false
-        for foe in foes: foe.take_damage(10000)
+    # The nearest one is led to the door, so every chamber is put to this test.
+    var door := Vector3(0,spot["y"]+0.95,spot["z"])
+    var foes := get_nodes_in_group("enemies")
+    foes.sort_custom(func(a,b): return a.global_position.distance_to(door)<b.global_position.distance_to(door))
+    if not _check(not foes.is_empty(),"No foe to keep the door shut"): return false
+    foes[0].global_position = door+Vector3(0,0,2.0)
+    _put(Vector3(0,spot["y"]+1.02,spot["z"]))
+    await _wait(60)
+    if not _check(not room.inside,"No way in with a foe this close"): return false
+    for foe in foes:
+        if foe==foes[0] or foe.global_position.distance_to(door)<4.5: foe.take_damage(10000)
     _put(Vector3(0,spot["y"]+1.02,spot["z"]))
     await _wait(60)
     if not _check(room.inside and player.position.y>spot["y"]+20.0 and stage.side_ground_height(0.0)==room.position.y,"Standing in the doorway must lead inside: %s" % player.position): return false

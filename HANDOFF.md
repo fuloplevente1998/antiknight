@@ -14,12 +14,11 @@
 
 ## Kész (ág: claude/eloquent-edison-olh2bd)
 - 10 kevert pálya 2D-ben és 3D-ben, nehézség = hossz + ellenfél + akadály.
-- Bővítés 1. fázis: csillagok, összesítő, mentés.
-- 2. fázis: felső út, kamera a hős szintjén.
+- 1–2. fázis: csillagok, összesítő, mentés; felső út, kamera a hős szintjén.
 - **3. fázis**: felső út mind a 10 pályán; arany liliom (3/4/5), naplóoldal,
   napló a főmenüben, új köpeny 10 és 20 liliomnál.
 - **4. fázis**: pályánkénti fogások (2–10.), nézetváltás-titkok (2, Nehézen 3),
-  „TITKOK” sor az összesítőn. A jutalom a falból kilebeg, bejárható kamra nincs.
+  „TITKOK” sor az összesítőn; a repedés mögött bejárható kamra.
 - **5. fázis**: kapitány minden pálya végén (1/2/3 szakasz), zárt kapu;
   dupla ugrás (3. után), vágta (5.), pajzstörés (7.), hozzájuk titkos utak.
   A ★3 időcél +12/16/20 mp a kapitány miatt. Az önteszt a kapitányt is méri.
@@ -28,6 +27,8 @@
 - Levi 135–137.: emelkedő mögött nincs rejtett szakadék; két kis HUD-gomb,
   szünetlap (`pause_panel.gd`); új álló nézet; 2D felső szint és 3D
   illesztések (boltíves terasz, szakadékperem) szebbek.
+- 0.1.9 után (APK-ban még nincs): szebb titkos termek, angol „s” a csizmánál,
+  egyenletes segítő-kiosztás (`pickup.gd`; néha egy hiányzott).
 - Hang, angol nyelv, képminőség-fokozatok, önteszt, nehézségzár.
 - Teszt: CI-lista (`android-build.yml`).
 
@@ -50,5 +51,4 @@
 - Mért telefonos FPS; pályánkénti ellenféltípusok; angol bolti képek.
 
 ## Szabály
-Push/merge/Play csak Levi szavára. Feltöltés előtt mindig friss `main`-ből
-indulj. Jelentés: kész/folyamatban/hibás külön.
+Push/merge/Play csak Levi szavára. Jelentés: kész/folyamatban/hibás külön.

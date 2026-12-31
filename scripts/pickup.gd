@@ -45,7 +45,8 @@ static func scatter(game: Node3D, course: Dictionary, height_at: Callable, end: 
             item.name = "Pickup%d" % roundi(spot)
             item.position = Vector3(0, float(height_at.call(spot))+FLOAT, spot)
             game.add_child(item)
-        z = spot+rng.randf_range(STEP.x, STEP.y)
+        # Steps run from the planned place, or every sidestep would thin the row out.
+        z = maxf(z+rng.randf_range(STEP.x, STEP.y), spot+STEP.x)
 
 # The next place along the way that is not over a gap, a ditch, a block or a trap.
 static func _clear_spot(course: Dictionary, z: float) -> float:

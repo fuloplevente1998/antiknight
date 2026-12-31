@@ -47,11 +47,14 @@ func _ready() -> void:
     _card(Vector3(2.62,0,OUT+0.35), DOOR+Vector2(0.2,0.14), Color(0.27,0.2,0.13), false)
     var way_out := _card(Vector3(2.6,0,OUT+0.35), DOOR, Color.WHITE, false)
     way_out.material_override.albedo_texture = _radial([Color(1.0,0.95,0.8), Color(0.98,0.78,0.45), Color(0.5,0.3,0.14)], Vector2i(64,96), Vector2(0.5,0.8))
-    _card(Vector3(0.7,0,0.2), PLINTH, Color(0.86,0.8,0.72))
+    _card(Vector3(0.7,0,0.2), PLINTH, Color(0.6,0.55,0.5))
+    _card(Vector3(0.68,PLINTH.y-0.2,0.2), Vector2(PLINTH.x+0.2,0.2), Color(0.95,0.88,0.78))
+    _card(Vector3(0.68,0,0.2), Vector2(PLINTH.x+0.2,0.14), Color(0.42,0.38,0.35))
     for z: float in [-1.5,1.9]:
         Art.side(self, "torch", Vector3(2.5,1.0,z), 1.5)
         _glow(Vector3(2.45,2.2,z), 3.4, Color(1.0,0.55,0.2,0.5))
     _glow(Vector3(2.3,1.3,OUT+0.35), 3.6, Color(1.0,0.85,0.6,0.35))
+    _gloom()
     var body := StaticBody3D.new()
     add_child(body)
     Art.box(body, Vector3(4,1,HALF*2.0+2.0), Vector3(0,-0.5,0))
@@ -86,6 +89,28 @@ func _glow(at: Vector3, size: float, shade: Color) -> void:
     halo.position = at
     halo.rotation.y = -PI*0.5
     add_child(halo)
+
+# The masonry sinks into the dark at its edges instead of ending in a ruled rectangle.
+func _gloom() -> void:
+    var fade := Gradient.new()
+    fade.colors = PackedColorArray([Color(0.012,0.011,0.016,0), Color(0.012,0.011,0.016,0), Color(0.012,0.011,0.016,0.4), Color(0.012,0.011,0.016,1), Color(0.012,0.011,0.016,1), Color(0.012,0.011,0.016,0)])
+    fade.offsets = PackedFloat32Array([0.0, 0.5, 0.68, 0.79, 0.86, 1.0])
+    var dark := GradientTexture2D.new()
+    dark.gradient = fade
+    dark.width = 128
+    dark.height = 128
+    dark.fill = GradientTexture2D.FILL_SQUARE
+    dark.fill_from = Vector2(0.5,0.5)
+    dark.fill_to = Vector2(1.0,0.5)
+    var veil := Sprite3D.new()
+    veil.texture = dark
+    veil.pixel_size = 1.0/128.0
+    veil.shaded = false
+    veil.layers = Art.SIDE
+    veil.position = Vector3(-1.1,(TALL-1.3)*0.5,0)
+    veil.rotation.y = -PI*0.5
+    veil.scale = Vector3(HALF*2.5,(TALL+1.3)*1.25,1)
+    add_child(veil)
 
 func _radial(shades: Array, size: Vector2i, from: Vector2) -> Texture2D:
     var fade := Gradient.new()

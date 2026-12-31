@@ -14,9 +14,9 @@ Verzió: **0.2** · Állapot: [HANDOFF.md](HANDOFF.md) · Térkép: [CODEMAP.md]
 
 | 3D nézet | Oldalnézet |
 | --- | --- |
-| ![Várudvar, 3D](store/play/hu-HU/telefon/1_varudvar_3d.jpg) | ![Dermedt bástya, oldalnézet](store/play/hu-HU/telefon/2_dermedt_bastya_2d.jpg) |
-| ![Citadella, 3D](store/play/hu-HU/telefon/3_citadella_3d.jpg) | ![Citadella, oldalnézet](store/play/hu-HU/telefon/4_citadella_2d.jpg) |
-| ![Szélmalom-völgy, 3D](store/play/hu-HU/telefon/5_szelmalom_volgy_3d.jpg) | ![Királyi kertek, oldalnézet](store/play/hu-HU/telefon/6_kiralyi_kertek_2d.jpg) |
+| ![Várudvar, 3D](store/play/hu-HU/telefon/1_varudvar_3d.jpg) | ![Viharkikötő, oldalnézet](store/play/hu-HU/telefon/2_viharkikoto_2d.jpg) |
+| ![Homokváros, 3D](store/play/hu-HU/telefon/3_homokvaros_3d.jpg) | ![Dermedt bástya, oldalnézet](store/play/hu-HU/telefon/4_dermedt_bastya_2d.jpg) |
+| ![Felhővár, 3D](store/play/hu-HU/telefon/5_felhovar_3d.jpg) | ![Lápvilág, oldalnézet](store/play/hu-HU/telefon/6_lapvilag_2d.jpg) |
 
 | Főmenü | Pályaválasztó |
 | --- | --- |

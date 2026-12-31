@@ -9,6 +9,7 @@ const Stage = preload("res://scripts/side_world_stage.gd")
 const Worlds = preload("res://scripts/side_worlds.gd")
 const Plan = preload("res://scripts/gimmick_plan.gd")
 const Gimmick = preload("res://scripts/gimmick.gd")
+const CaptainFall = preload("res://tests/captain_fall.gd")
 const FERRY_HALF := 1.25
 const PLANK_HALF := 0.85
 
@@ -83,11 +84,11 @@ func _open(number: int, seed_value: int, level: int) -> void:
     root.add_child(stage)
     for i in range(3): await physics_frame
     player = stage.player
+    CaptainFall.now(self)
     for enemy in get_nodes_in_group("enemies"):
         enemy.set_physics_process(false)
         enemy.collision_layer = 0
         enemy.collision_mask = 0
-        if enemy.name=="Captain": enemy.dead = true
     for hazard in get_nodes_in_group("hazards"): hazard.set_physics_process(false)
 
 func _close() -> void:

@@ -1,4 +1,5 @@
 extends SceneTree
+const CaptainFall = preload("res://tests/captain_fall.gd")
 
 const NAMES := ["VÁRUDVAR","A KIRÁLYI KERTEK","SAS-SZIRT","DERMEDT BÁSTYA","VASKOHÓ","SZÉLMALOM-VÖLGY","AZ ELFELEDETT KATAKOMBÁK","ÁRNYÉKSZURDOK","FEKETEERDŐ ERŐDJE","A KORONA CITADELLÁJA"]
 
@@ -79,6 +80,11 @@ func _verify() -> void:
             for i in range(4):
                 var query := PhysicsRayQueryParameters3D.create(Vector3(0,8,15), rays[i])
                 var hit: Dictionary = stage.get_world_3d().direct_space_state.intersect_ray(query)
+                if names[i] == "BoundaryFront" and number != 10: # The captain's gate stands before it, shut.
+                    if not _check(not hit.is_empty() and str(hit["collider"].name) == "Gate", "No shut gate at stage %d" % number):
+                        return
+                    query.exclude = [hit["rid"]]
+                    hit = stage.get_world_3d().direct_space_state.intersect_ray(query)
                 if not _check(not hit.is_empty() and str(hit["collider"].name) == names[i], "Outer collision missing at stage %d" % number):
                     return
             for enemy in get_nodes_in_group("enemies"):
@@ -99,11 +105,10 @@ func _verify() -> void:
                 stage._physics_process(0.016)
                 if not _check(stage.player.hp == 115 and stage.player.global_position.y > 0, "Pit recovery failed"):
                     return
-            if number == 10:
-                stage._on_goal_body_entered(stage.player)
-                if not _check(not stage.ended, "Captain can be skipped"):
-                    return
-                stage.get_node("Captain").take_damage(10000)
+            stage._on_goal_body_entered(stage.player)
+            if not _check(not stage.ended, "Captain can be skipped"):
+                return
+            CaptainFall.now(self)
             stage._on_goal_body_entered(stage.player)
             if not _check(stage.ended and (number == 10 or stage._is_stage_unlocked(number+1)), "Level progression failed"):
                 return

@@ -9,8 +9,10 @@ const SampleArt = preload("res://scripts/side_sample_art.gd")
 const Paint = preload("res://scripts/side_paint.gd")
 const Course = preload("res://scripts/side_course.gd")
 const Pickup = preload("res://scripts/pickup.gd")
+const CaptainGate = preload("res://scripts/captain_gate.gd")
 const UpperWay = preload("res://scripts/upper_way.gd")
 const Secrets = preload("res://scripts/secrets.gd")
+const AbilityWay = preload("res://scripts/ability_way.gd")
 const Keepsakes = preload("res://scripts/keepsakes.gd")
 const HALF_WIDTH := 2.6
 # The course now standing, drawn from course_seed. Every new start shuffles it;
@@ -53,6 +55,7 @@ static func build(game: Node3D) -> void:
     for item in course["foes"]:
         _enemy(game,item[0],item[1])
     var end: float = course["end"]
+    CaptainGate.build(game,1,end,height_at(end-6.0))
     # The stage is won at the banner, not on the way to it.
     game.get_node("Goal").position = Vector3(0,1.5,end-1.05)
     game.set_meta("side_course_length",end+15.0)
@@ -65,6 +68,7 @@ static func build(game: Node3D) -> void:
     UpperWay.build(game,course)
     Keepsakes.scatter(game,course,height_at,end)
     Secrets.build(game,course,height_at,end)
+    AbilityWay.lay(game,course,height_at,end)
 
 static func _terrain(game: Node3D, segment: Array, index: int) -> void:
     var z0: float = segment[0]

@@ -11,6 +11,7 @@ func _check(ok: bool, message: String) -> bool:
 
 const Course = preload("res://scripts/side_course.gd")
 const SideStageOne = preload("res://scripts/side_stage_one.gd")
+const CaptainFall = preload("res://tests/captain_fall.gd")
 
 func _verify() -> void:
     root.size = Vector2i(1280,720)
@@ -69,7 +70,7 @@ func _rules(level: int) -> bool:
         if not _check(flags.size()==[3,5,7][level] and flags[0]>30.0 and flags[-1]>end-110.0,"Checkpoints badly placed: %s" % [flags]+tag): return false
         for i in range(1,flags.size()):
             if not _check(flags[i]-flags[i-1]>=20.0,"Checkpoints badly spread: %s" % [flags]+tag): return false
-        if not _check(course["foes"].size()==[8,order.size()+4,order.size()+6][level],"Wrong encounter count"+tag): return false
+        if not _check(course["foes"].size()==[7,order.size()+3,order.size()+5][level],"Wrong encounter count"+tag): return false
         for foe: Array in course["foes"]:
             for flag: float in flags:
                 if not _check(absf(flag-foe[1])>=5.0,"Enemy on top of a checkpoint"+tag): return false
@@ -132,6 +133,7 @@ func _walk(seed_value: int, level: int) -> bool:
         var query := PhysicsRayQueryParameters3D.create(Vector3(0,8,z),Vector3(0,-9,z))
         query.exclude = actors
         if not _check(stage.get_world_3d().direct_space_state.intersect_ray(query).is_empty(),"A gap has an invisible floor"): return false
+    CaptainFall.now(self)
     for enemy in get_nodes_in_group("enemies"):
         enemy.set_physics_process(false)
         enemy.collision_layer = 0

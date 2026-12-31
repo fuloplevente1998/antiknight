@@ -6,6 +6,7 @@ const Progress = preload("res://scripts/progress.gd")
 const SideCourse = preload("res://scripts/side_course.gd")
 const SideWorlds = preload("res://scripts/side_worlds.gd")
 const WorldCourse = preload("res://scripts/side_world_course.gd")
+const CaptainFall = preload("res://tests/captain_fall.gd")
 const PATH := "user://reverse_platformer_progress.cfg"
 
 func _initialize() -> void:
@@ -92,8 +93,8 @@ func _par_times() -> bool:
             var course: Dictionary = SideCourse.compose(1,level) if number==1 else WorldCourse.compose(number,1,level)
             var length := Progress.length(number,level)
             var par := Progress.par_time(number,level)
-            if not _check(length==course["end"] and par>0.0 and absf(par-length/[1.44,2.0,2.55][level])<=0.051,"Par time is off on stage %d level %d" % [number,level]): return false
-    return _check(Progress.par_time(1,0)==156.3 and Progress.par_time(10,2)==snappedf(896.0/2.55,0.1),"Par times differ from the plan")
+            if not _check(length==course["end"] and par>0.0 and absf(par-length/[1.44,2.0,2.55][level]-[12.0,16.0,20.0][level])<=0.051,"Par time is off on stage %d level %d" % [number,level]): return false
+    return _check(Progress.par_time(1,0)==168.3 and Progress.par_time(10,2)==snappedf(896.0/2.55+20.0,0.1),"Par times differ from the plan")
 
 func _load(number: int) -> Node:
     var stage = load("res://scenes/main.tscn" if number==1 else "res://scenes/stage%d.tscn" % number).instantiate()
@@ -167,6 +168,9 @@ func _played() -> bool:
     await _unload(stage)
     stage = await _load(2)
     if not _check(stage.run_time<0.2 and stage.enemies_defeated==0 and stage.result_screen==null,"A new run did not start clean"): return false
+    stage._on_goal_body_entered(stage.player)
+    if not _check(not stage.ended,"The captain of stage 2 can be skipped"): return false
+    CaptainFall.now(self)
     for enemy in get_nodes_in_group("enemies"): enemy.take_damage(10000)
     for i in range(30): await physics_frame
     stage._on_goal_body_entered(stage.player)
@@ -187,7 +191,7 @@ func _last_stage() -> bool:
     stage._on_goal_body_entered(stage.player)
     if not _check(not stage.ended and stage.result_screen==null and Progress.stars(10)==0,"The captain can be skipped"): return false
     stage.player.hp = 1
-    stage.get_node("Captain").take_damage(10000)
+    CaptainFall.now(self)
     stage._on_goal_body_entered(stage.player)
     if not _check(stage.result_screen!=null and Progress.stars(10)==1 and Progress.open_level()==1 and Progress.reach(1)==1 and stage.result_screen.panel.get_node("StageName").text=="ÚJ NEHÉZSÉG NYÍLT: NORMÁL" and stage.result_screen.panel.get_node("Heading").text=="A KAPITÁNY LEGYŐZVE\nA HERCEGNŐ VÁRA A TIÉD!" and not stage.next_button.visible,"The closing summary is wrong"): return false
     if not await _fits(stage,[stage.restart_button,stage.home_button]): return false

@@ -19,6 +19,10 @@ const STAR_MASTER := 4 # Par time and health left, not necessarily the same run.
 const GUARD_SHARE := [70, 80, 90] # Percent of a stage's foes, for the second star.
 const HEALTH_SHARE := [50, 70, 90] # Percent of health left at the goal.
 const PAR_SPEED := [1.44, 2.0, 2.55] # Par is the course length at this speed, m/s.
+# What the captain at the end takes, on top of the road.
+const CAPTAIN_TIME := [12.0, 16.0, 20.0]
+# The stage whose captain teaches it.
+const TEACHES := {3: "double", 5: "dash", 7: "break"}
 
 const LILIES := 5 # On a stage, on hard; the easier levels have the first 3 or 4.
 const SECRETS := 3 # On hard; the easier levels have the first two.
@@ -32,7 +36,7 @@ static func length(number: int, level: int) -> float:
     return SideCourse.ENDS[level] if number == 1 else SideWorlds.end_z(number, level)
 
 static func par_time(number: int, level: int) -> float:
-    return snappedf(length(number, level) / PAR_SPEED[level], 0.1)
+    return snappedf(length(number, level) / PAR_SPEED[level] + CAPTAIN_TIME[level], 0.1)
 
 # The whole save, cleaned: per stage arrays are indexed by stage - 1, and
 # best_times[stage - 1][level] is 0.0 until that level was finished.
@@ -200,10 +204,26 @@ static func apply_run(state: Dictionary, number: int, level: int, seconds: float
         "opened": opened, # The difficulty this run opened, or -1.
     }
 
+# What the hero has learnt. A won stage teaches it, on any difficulty, so a save
+# from before the abilities knows them at once.
+static func has(ability: String) -> bool:
+    return ability in read()["abilities"]
+
+static func _learn(state: Dictionary) -> void:
+    for number: int in TEACHES:
+        if state["stars"][number - 1] & STAR_FINISH and TEACHES[number] not in state["abilities"]:
+            state["abilities"].append(TEACHES[number])
+
 static func record_run(number: int, level: int, seconds: float, defeated: int, total: int, health: float) -> Dictionary:
     var file := _open()
     var state := _parse(file)
+    var knew: Array = state["abilities"].duplicate()
     var result := apply_run(state, number, level, seconds, defeated, total, health)
+    _learn(state)
+    for ability: String in state["abilities"]:
+        if ability not in knew:
+            result["ability"] = ability
+    file.set_value(SECTION, "abilities", state["abilities"])
     for key in ["stars", "star3_time", "star3_flawless", "best_times"]:
         file.set_value(SECTION, key, state[key])
     _put_reach(file, state)
@@ -231,7 +251,7 @@ static func _parse(file: ConfigFile) -> Dictionary:
         "side_view": not (file.get_value(SECTION, "side_view", true) is bool) or file.get_value(SECTION, "side_view", true),
         "sound": not (file.get_value(SECTION, "sound", true) is bool) or file.get_value(SECTION, "sound", true),
         "stars": [], "star3_time": [], "star3_flawless": [], "best_times": [],
-        "lilies": [], "pages": [], "secrets": [],
+        "lilies": [], "pages": [], "secrets": [], "abilities": [],
     }
     var furthest := clampi(int(_number(file.get_value(SECTION, "unlocked_stage", 1), 1)), 1, STAGES)
     var masks = file.get_value(SECTION, "stars", [])
@@ -262,6 +282,11 @@ static func _parse(file: ConfigFile) -> Dictionary:
             best.append(maxf(0.0, _number(_item(row, level), 0.0)))
         state["best_times"].append(best)
     _parse_levels(file, state, furthest)
+    var learnt = file.get_value(SECTION, "abilities", [])
+    for ability: String in TEACHES.values():
+        if learnt is Array and ability in learnt:
+            state["abilities"].append(ability)
+    _learn(state)
     return state
 
 # Difficulty, how far each one is open, and the hardest open one. Saves from

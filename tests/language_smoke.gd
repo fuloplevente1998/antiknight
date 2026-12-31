@@ -3,6 +3,7 @@ extends SceneTree
 
 const Progress = preload("res://scripts/progress.gd")
 const Generator = preload("res://scripts/stage_generator.gd")
+const CaptainFall = preload("res://tests/captain_fall.gd")
 const CSV := "res://assets/text/words.csv"
 const PATH := "user://reverse_platformer_progress.cfg"
 const ACCENTS := "áéíóöőúüűÁÉÍÓÖŐÚÜŰ"
@@ -137,8 +138,7 @@ func _screens(tag: String) -> void:
         if number == 9:
             stage._on_player_died()
         else:
-            if number == 10:
-                stage.get_node("Captain").take_damage(100000)
+            CaptainFall.now(self)
             stage._on_goal_body_entered(stage.player)
         await create_timer(1.0).timeout
         _read(stage.get_node("UI"), ("defeat" if number == 9 else "summary %d" % number) + tag)

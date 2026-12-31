@@ -18,6 +18,8 @@ func _verify() -> void:
     assert(stage.get_node("Player/CameraPivot").camera.cull_mask == 5)
     assert(stage.get_node("Player").model_animation != null)
     for enemy in get_nodes_in_group("enemies"):
+        if enemy.is_in_group("captains"):
+            continue # A painted card (captains_smoke.gd), not a rig.
         assert(enemy.visual_root.find_child("EnemyRig", true, false) != null, "Prior defender model lost")
     stage.queue_free()
     await process_frame

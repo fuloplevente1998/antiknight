@@ -93,8 +93,8 @@ static func compose(number: int, seed_value: int, level: int) -> Dictionary:
     Upper.shuffle(rng, spots)
     for kind: String in foes:
         course["foes"].append([kind, spots.pop_back()])
-    if number == 10:
-        course["foes"].append(["captain", end-19.0])
+    if number == 9: # His archer stands behind him.
+        course["foes"].append(["archer", end-8.5])
     # Banners stand on the level rest just before a piece.
     var joints: Array = course["joints"].slice(1)
     var count := roundi((finish-OPENING_END)/CHECKPOINT_EVERY)

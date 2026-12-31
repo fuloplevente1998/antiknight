@@ -8,6 +8,7 @@ const Stage = preload("res://scripts/side_world_stage.gd")
 const Worlds = preload("res://scripts/side_worlds.gd")
 const Paint = preload("res://scripts/side_world_paint.gd")
 const Dressing = preload("res://scripts/side_world_dressing.gd")
+const CaptainFall = preload("res://tests/captain_fall.gd")
 const FERRY_HALF := 1.25
 
 func _initialize() -> void:
@@ -82,7 +83,7 @@ func _rules(number: int, level: int) -> bool:
             if not _check(flags[i]-flags[i-1]>=20.0,"Checkpoints badly spread: %s" % [flags]+tag): return false
         for flag: float in flags:
             if not _check(gaps.all(func(gap): return flag<gap.x-1.0 or flag>gap.y+1.0),"Checkpoint over a gap"+tag): return false
-        if not _check(course["foes"].size()==Course.crowd(number,level).size()+(1 if number==10 else 0),"Wrong encounter count"+tag): return false
+        if not _check(course["foes"].size()==Course.crowd(number,level).size()+(1 if number==9 else 0),"Wrong encounter count"+tag): return false
         for foe: Array in course["foes"]:
             for flag: float in flags:
                 if not _check(absf(flag-foe[1])>=5.0,"Enemy on top of a checkpoint"+tag): return false
@@ -163,11 +164,11 @@ func _walk(number: int, seed_value: int, level: int) -> bool:
         if not _check(not hit.is_empty() and absf(hit.position.y-stage.side_ground_height(z))<0.05,"Bad terrain collision at %s" % z+tag): return false
     for gap: Vector2 in gaps:
         if not _check(probe.call((gap.x+gap.y)*0.5).is_empty(),"A gap has an invisible floor"+tag): return false
+    CaptainFall.now(self) # The last gate opens only then.
     for enemy in get_nodes_in_group("enemies"):
         enemy.set_physics_process(false)
         enemy.collision_layer = 0
         enemy.collision_mask = 0
-        if enemy.name=="Captain": enemy.dead = true # The last gate opens only then.
     for hazard in get_nodes_in_group("hazards"):
         hazard.set_physics_process(false)
     # Same 1/60 s physics step, only run six times as fast as the clock.

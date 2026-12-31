@@ -20,6 +20,8 @@ const DRAWS := Performance.PIPELINE_COMPILATIONS_DRAW
 
 var legs := [] # [stage, seen from the side]
 var leg_time := 15.0
+var captain_time := 6.0 # And then this long before the captain of the stage.
+var _met := false
 var results := [] # One dictionary for each finished leg.
 var report := ""
 var _at := -1
@@ -89,6 +91,7 @@ func _next() -> void:
     _furthest = -INF
     _stuck = 0.0
     _fight = 0.0
+    _met = false
     get_tree().paused = false
     get_tree().change_scene_to_file("res://scenes/main.tscn" if number == 1 else "res://scenes/stage%d.tscn" % number)
 
@@ -120,7 +123,10 @@ func _process(delta: float) -> void:
     _cpu += RenderingServer.viewport_get_measured_render_time_cpu(rid) + RenderingServer.get_frame_setup_time_cpu() + Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
     if frame > STALL:
         _stalls.append(Vector2(_stage.player.position.z, frame))
-    if _clock >= leg_time or _stage.ended:
+    if not _met and _clock >= leg_time and captain_time > 0.0:
+        _met = true
+        _meet()
+    elif _clock >= leg_time+captain_time or _stage.ended:
         _close_leg()
         _next()
 
@@ -258,7 +264,9 @@ func _physics_process(delta: float) -> void:
     if player.is_on_floor() and (gap != Vector2.INF or player.is_on_wall()):
         player.touch_jump = true
         halt = false
-    if place.z > _furthest + 0.05:
+    if _met:
+        _stuck = 0.0
+    elif place.z > _furthest + 0.05:
         _furthest = place.z
         _stuck = 0.0
     elif not halt:
@@ -285,6 +293,13 @@ func _gate_ahead(place: Vector3) -> bool:
         if part.kind == "gate" and absf(part.global_position.z - place.z) < 2.5:
             return true
     return false
+
+func _meet() -> void:
+    for captain: Node3D in get_tree().get_nodes_in_group("captains"):
+        _carry(captain.global_position.z - 6.0)
+        _around -= 1
+        _fight = 0.0
+        return
 
 func _carry(z: float) -> void:
     var player: CharacterBody3D = _stage.player

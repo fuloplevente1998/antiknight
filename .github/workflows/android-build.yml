@@ -109,6 +109,26 @@ jobs:
               gimmicks_smoke 8 level=2
               gimmicks_smoke 9 level=0
               gimmicks_smoke 10 level=1
+              captains_smoke stage=1 level=1
+              captains_smoke stage=2 level=2
+              captains_smoke stage=3 level=0
+              captains_smoke stage=4 level=1
+              captains_smoke stage=5 level=2
+              captains_smoke stage=6 level=0
+              captains_smoke stage=7 level=1
+              captains_smoke stage=8 level=2
+              captains_smoke stage=9 level=0
+              captains_smoke stage=10 level=1
+              abilities_smoke stage=1 level=2
+              abilities_smoke stage=2 level=0
+              abilities_smoke stage=3 level=1
+              abilities_smoke stage=4 level=2
+              abilities_smoke stage=5 level=0
+              abilities_smoke stage=6 level=1
+              abilities_smoke stage=7 level=2
+              abilities_smoke stage=8 level=0
+              abilities_smoke stage=9 level=1
+              abilities_smoke stage=10 level=2
           - name: stages 2-5
             tests: |
               side_worlds_smoke 2 level=0

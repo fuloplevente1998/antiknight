@@ -2,6 +2,7 @@ extends CharacterBody3D
 
 signal hp_changed(value: int)
 signal died
+signal dashed
 signal attack_performed
 signal damage_taken(amount: int, blocked: bool)
 signal boon_gained(kind: String)
@@ -21,6 +22,10 @@ signal keepsake_found(kind: String, slot: int) # A lily or a journal page.
 # The 3D view of these courses shares the jump and runs a touch faster.
 const SIDE_SPEED := 4.2
 const COURSE_SPEED := 4.5
+const AIR_JUMP := 0.9
+const DASH_SPEED := 13.0
+const DASH_TIME := 0.26
+const DASH_WAIT := 1.1
 const LEAP_CARRY := 1.2 # A leap carries further than the calm walk, for the 4 m gaps.
 const SIDE_JUMP := 7.55
 const SIDE_GRAVITY := 13.5
@@ -55,6 +60,17 @@ var touch_right: bool = false
 var touch_jump: bool = false
 var touch_attack: bool = false
 var touch_block: bool = false
+var touch_dash: bool = false
+# Learnt from the captains (progress.gd).
+var can_double := Progress.has("double")
+var can_dash := Progress.has("dash")
+var can_break := Progress.has("break")
+var dash_time := 0.0
+var dash_wait := 0.0
+var _air_jump := false
+var _air_dash := false
+var _dash_way := Vector3.BACK
+var _streaks: Node3D
 var touch_axis := Vector2.ZERO
 
 var visual_root: Node3D
@@ -68,6 +84,7 @@ var model_attack_time: float = 0.0
 var jump_buffer := 0.0
 var coyote_time := 0.0
 const Art = preload("res://scripts/art.gd")
+const Sound = preload("res://scripts/sound.gd")
 const Progress = preload("res://scripts/progress.gd")
 const Stride = preload("res://scripts/stride.gd")
 const Slash = preload("res://scripts/slash_arc.gd")
@@ -104,7 +121,16 @@ func _physics_process(delta: float) -> void:
         jump_buffer = 0.0
         coyote_time = 0.0
         _jump_squash()
+    elif platformer and wants_jump and can_double and _air_jump and not is_on_floor():
+        _air_jump = false
+        jump_buffer = 0.0
+        velocity.y = SIDE_JUMP*AIR_JUMP
+        _jump_squash()
+        Sound.play("jump", -3.0, 1.25)
     touch_jump = false
+    if is_on_floor():
+        _air_jump = true
+        _air_dash = true
 
     var keyboard_vec := Input.get_vector("move_left", "move_right", "move_back", "move_forward")
     var touch_vec := Vector2(
@@ -147,6 +173,7 @@ func _physics_process(delta: float) -> void:
             visual_root.position.y = move_toward(visual_root.position.y, 0.0, delta * 0.5)
 
     _update_block_pose(delta)
+    _dash(delta, input_vec)
 
     if Input.is_action_just_pressed("attack") or touch_attack:
         touch_attack = false
@@ -267,6 +294,57 @@ func _show_aura() -> void:
         # Blinks through its last two seconds.
         aura.modulate.a = 0.5 if left > 2.0 or shield_hits > 0 else 0.5*absf(sin(left*7.0))
 
+# A short rush straight ahead, once a leap; nothing hurts him in it.
+func _dash(delta: float, input: Vector2) -> void:
+    dash_wait = maxf(0.0, dash_wait-delta)
+    if (Input.is_action_just_pressed("dash") or touch_dash) and can_dash and dash_wait <= 0.0 and not blocking and (is_on_floor() or _air_dash):
+        _air_dash = is_on_floor()
+        dash_time = DASH_TIME
+        dash_wait = DASH_WAIT
+        grace = maxf(grace, DASH_TIME+0.1)
+        _dash_way = global_transform.basis.z
+        if bool(camera_pivot.get("side_view")):
+            _dash_way = Vector3(0, 0, input.x if absf(input.x) > 0.1 else _dash_way.z)
+        elif input.length_squared() > 0.01:
+            _dash_way = Basis(Vector3.UP, camera_yaw)*Vector3(-input.x, 0.0, input.y)
+        _dash_way.y = 0.0
+        _dash_way = _dash_way.normalized()
+        rotation.y = atan2(_dash_way.x, _dash_way.z)
+        Sound.play("swing_3", -2.0, 0.75)
+        dashed.emit()
+    touch_dash = false
+    if dash_time <= 0.0:
+        if _streaks:
+            _streaks.visible = false
+        return
+    dash_time -= delta
+    velocity = _dash_way*(DASH_SPEED if dash_time > 0.0 else SIDE_SPEED)
+    if _streaks == null:
+        _streaks = _make_streaks()
+    _streaks.visible = true
+
+func _make_streaks() -> Node3D:
+    var root := Node3D.new()
+    add_child(root)
+    var mat := StandardMaterial3D.new()
+    mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+    mat.disable_fog = true
+    mat.albedo_texture = preload("res://assets/gimmicks/streak.webp")
+    mat.albedo_color = Color(0.86,0.93,1.0,0.8)
+    for i in range(5):
+        var mesh := QuadMesh.new()
+        mesh.size = Vector2([2.2,1.7,2.5,1.6,2.0][i], 0.09)
+        var card := MeshInstance3D.new()
+        card.mesh = mesh
+        card.material_override = mat
+        card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        card.position = Vector3([-0.45,0.45,-0.2,0.35,-0.5][i], -0.65+i*0.36, -1.2)
+        card.rotation = Vector3(0, -PI*0.5, 0)
+        root.add_child(card)
+    return root
+
 func _on_course() -> bool:
     return get_parent().has_method("on_side_course") and get_parent().on_side_course()
 
@@ -288,6 +366,9 @@ func set_touch_action(action: StringName, pressed: bool) -> void:
                 touch_attack = true
         &"block":
             touch_block = pressed
+        &"dash":
+            if pressed:
+                touch_dash = true
         _:
             if pressed:
                 Input.action_press(action)

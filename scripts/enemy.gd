@@ -202,7 +202,7 @@ func _configure_archetype() -> void:
 func take_damage(amount: int, source_position := Vector3.ZERO) -> void:
     if dead:
         return
-    if archetype == "brute" and attack_ready:
+    if archetype == "brute" and attack_ready and not player.can_break:
         var incoming := (source_position - global_position).normalized()
         if global_transform.basis.z.dot(incoming) > 0.5:
             amount = maxi(1, roundi(amount * 0.4))

@@ -21,10 +21,16 @@ func _verify() -> void:
     var test = SelfTest.start(self)
     if not _check(test.legs.size() == 20, "Not every stage is played in both views"): return
     test.legs = [[1, true], [1, false], [4, true], [10, false]]
-    test.leg_time = 9.0
+    test.leg_time = 7.0
+    test.captain_time = 3.0
+    var met := []
     var limit := Time.get_ticks_msec() + 90000
     while test.report == "" and Time.get_ticks_msec() < limit:
         await process_frame
+        for captain in get_nodes_in_group("captains"):
+            if captain.aware and test._at not in met:
+                met.append(test._at)
+    if not _check(met.size() == 4, "The round must meet the captains: %s" % [met]): return
     if not _check(test.results.size() == 4, "The round did not end: %d legs" % test.results.size()): return
     for leg: Dictionary in test.results:
         print(leg)

@@ -6,6 +6,7 @@ const StageGenerator = preload("res://scripts/stage_generator.gd")
 const Daylight = preload("res://scripts/side_world_light.gd")
 const SUN_COLOR := Color(1.0, 0.88, 0.73)
 const AMBIENT_COLOR := Color(0.85, 0.88, 0.93)
+const CaptainBar = preload("res://scripts/captain_bar.gd")
 const Progress = preload("res://scripts/progress.gd")
 const Journal = preload("res://scripts/journal.gd")
 const PictureQuality = preload("res://scripts/picture_quality.gd")
@@ -55,6 +56,7 @@ var home_button: Button
 var stage_button: Button
 var stage_panel: StageSelect
 var difficulty_index := 1
+var captain_bar: Control
 var checkpoint_position := Vector3(0, 1.1, -10)
 var side_view := false
 var warmed := {} # Views already prepared by warm_up.gd.
@@ -232,6 +234,8 @@ func _connect_gameplay() -> void:
     for enemy in enemies:
         if enemy.has_signal("defeated"):
             enemy.defeated.connect(_on_enemy_defeated)
+    captain_bar = CaptainBar.add(self)
+    _layout_mobile_interface()
     _update_kills()
 
 func _style_interface() -> void:
@@ -356,14 +360,18 @@ func _menu_button(node_name: String, caption: String, icon: Texture2D) -> Button
     return button
 
 func _style_control_buttons() -> void:
-    var captions := {"Jump":tr("UGRÁS"), "Block":tr("VÉDÉS"), "Attack":tr("TÁMADÁS")}
-    var icons := {"Jump":preload("res://assets/ui/hud/icon_jump.svg"), "Block":preload("res://assets/ui/hud/icon_shield.svg"), "Attack":preload("res://assets/ui/hud/icon_sword.svg")}
+    var captions := {"Jump":tr("UGRÁS"), "Block":tr("VÉDÉS"), "Attack":tr("TÁMADÁS"), "Dash":tr("VÁGTA")}
+    var icons := {"Jump":preload("res://assets/ui/hud/icon_jump.svg"), "Block":preload("res://assets/ui/hud/icon_shield.svg"), "Attack":preload("res://assets/ui/hud/icon_sword.svg"), "Dash":preload("res://assets/ui/hud/icon_dash.svg")}
     var disc := StyleBoxTexture.new()
     disc.texture = preload("res://assets/ui/hud/hud_gombkeret.png")
     disc.modulate_color = Color(1, 1, 1, 0.93)
     var pressed := disc.duplicate() as StyleBoxTexture
     pressed.modulate_color = Color(1.9, 1.25, 1.1, 1.0)
-    for button: Button in [$UI/Controls/Actions/Jump,$UI/Controls/Actions/Attack,$UI/Controls/Actions/Block]:
+    var dash := Button.new()
+    dash.name = "Dash"
+    dash.visible = player.can_dash
+    $UI/Controls/Actions.add_child(dash)
+    for button: Button in [$UI/Controls/Actions/Jump,$UI/Controls/Actions/Attack,$UI/Controls/Actions/Block,dash]:
         button.set_script(preload("res://scripts/round_touch_button.gd"))
         button.call("_ready")
         button.text = ""
@@ -410,7 +418,7 @@ func _layout_mobile_interface(safe_override: Rect2 = Rect2()) -> void:
     actions.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
     actions.position = Vector2(safe.end.x-326,safe.end.y-292)
     actions.size = Vector2(304,262)
-    for item in [[$UI/Controls/Actions/Block,Vector2(0,128),120.0],[$UI/Controls/Actions/Jump,Vector2(100,0),120.0],[$UI/Controls/Actions/Attack,Vector2(172,130),132.0]]:
+    for item in [[$UI/Controls/Actions/Block,Vector2(0,128),120.0],[$UI/Controls/Actions/Jump,Vector2(100,0),120.0],[$UI/Controls/Actions/Attack,Vector2(172,130),132.0],[$UI/Controls/Actions/Dash,Vector2(222,22),98.0]]:
         var diameter: float = item[2]
         item[0].position = item[1]
         item[0].size = Vector2(diameter,diameter)
@@ -421,6 +429,8 @@ func _layout_mobile_interface(safe_override: Rect2 = Rect2()) -> void:
     var joystick: Control = $UI/Controls/Joystick
     joystick.position = Vector2(safe.position.x+28,safe.end.y-220)
     status_label.position.x = safe.get_center().x-status_label.size.x*0.5
+    if captain_bar:
+        captain_bar.lay_out(safe)
     if UiKit.is_upright(safe.size):
         # Below the menu buttons and the helpers, not across them.
         status_label.position.y = safe.position.y+plate_top+150.0
@@ -464,8 +474,9 @@ func _show_result(heading: String, run: Dictionary) -> void:
     result_screen.setup(heading, StageGenerator.title(stage_number), run)
     result_screen.z_index = 100
     # The panel carries the message; the run's HUD makes way for it.
-    for item: Control in [status_label, $UI/HealthPanel, title_plate, boon_bar]:
-        item.visible = false
+    for item: Control in [status_label, $UI/HealthPanel, title_plate, boon_bar, captain_bar]:
+        if item:
+            item.visible = false
     $UI.add_child(result_screen)
     _layout_mobile_interface()
 
@@ -474,7 +485,7 @@ func _on_hp_changed(value: int) -> void:
         hp_bar.value = value
 
 func _on_enemy_defeated() -> void:
-    if stage_number == 10 and goal.overlaps_body(player):
+    if goal.overlaps_body(player):
         call_deferred("_on_goal_body_entered", player)
     enemies_defeated += 1
     _update_kills()
@@ -539,11 +550,9 @@ func _on_player_died() -> void:
 func _on_goal_body_entered(body: Node) -> void:
     if body != player or ended:
         return
-    if stage_number == 10:
-        var captain := get_node_or_null("Captain")
-        if captain and not captain.dead:
-            _pulse_status(tr("ELŐBB GYŐZD LE A KAPITÁNYT!"))
-            return
+    if get_tree().get_nodes_in_group("captains").any(func(captain: Node) -> bool: return not captain.dead):
+        _pulse_status(tr("ELŐBB GYŐZD LE A KAPITÁNYT!"))
+        return
     var run := Progress.record_run(stage_number, difficulty_index, run_time, enemies_defeated, enemies_total, float(player.hp) / player.max_hp)
     var message := tr("%d. PÁLYA TELJESÍTVE") % stage_number
     if stage_number < 10:
@@ -682,7 +691,7 @@ func _finish_game(message: String) -> void:
     status_label.move_to_front()
     player.set_physics_process(false)
     controls.visible = false
-    for action in ["move_forward", "move_back", "move_left", "move_right", "jump", "attack", "block"]:
+    for action in ["move_forward", "move_back", "move_left", "move_right", "jump", "attack", "block", "dash"]:
         Input.action_release(action)
 
 func _on_restart_gui_input(event: InputEvent) -> void:
@@ -706,7 +715,8 @@ func _bind_touch_buttons() -> void:
     var bindings := {
         $UI/Controls/Actions/Jump: "jump",
         $UI/Controls/Actions/Attack: "attack",
-        $UI/Controls/Actions/Block: "block"
+        $UI/Controls/Actions/Block: "block",
+        $UI/Controls/Actions/Dash: "dash"
     }
     for button in bindings:
         var action: StringName = bindings[button]

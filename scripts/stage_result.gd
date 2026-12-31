@@ -45,6 +45,9 @@ func setup(heading: String, stage_name: String, run: Dictionary) -> void:
     if result.get("opened", -1) > 0:
         _name.text = [tr("ÚJ NEHÉZSÉG NYÍLT: NORMÁL"), tr("ÚJ NEHÉZSÉG NYÍLT: NEHÉZ")][result["opened"] - 1]
         UiKit.style_label(_name, 24, MET)
+    elif result.has("ability"):
+        _name.text = {"double":tr("ÚJ KÉPESSÉG: DUPLA UGRÁS"), "dash":tr("ÚJ KÉPESSÉG: VÁGTA"), "break":tr("ÚJ KÉPESSÉG: PAJZSTÖRÉS")}[result["ability"]]
+        UiKit.style_label(_name, 24, MET)
     elif result.get("new_cape", 0) > 0:
         _name.text = [tr("ÚJ KÖPENY: FEKETE"), tr("ÚJ KÖPENY: ARANY SZEGÉLYŰ")][result["new_cape"] - 1]
         UiKit.style_label(_name, 24, MET)

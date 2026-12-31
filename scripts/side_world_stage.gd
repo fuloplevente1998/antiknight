@@ -8,12 +8,14 @@ const Ferry = preload("res://scripts/moving_platform.gd")
 const Pit = preload("res://scripts/side_paint.gd")
 const Paint = preload("res://scripts/side_world_paint.gd")
 const Worlds = preload("res://scripts/side_worlds.gd")
+const CaptainGate = preload("res://scripts/captain_gate.gd")
 const UpperWay = preload("res://scripts/upper_way.gd")
 const Keepsakes = preload("res://scripts/keepsakes.gd")
 const Course = preload("res://scripts/side_world_course.gd")
 const Dressing = preload("res://scripts/side_world_dressing.gd")
 const Pickup = preload("res://scripts/pickup.gd")
 const Secrets = preload("res://scripts/secrets.gd")
+const AbilityWay = preload("res://scripts/ability_way.gd")
 const Gimmicks = preload("res://scripts/gimmicks.gd")
 const Scene3D = preload("res://scripts/side_world_scene3d.gd")
 const WIDTH := 5.2
@@ -62,6 +64,7 @@ static func build(game: Node3D, number: int) -> void:
     for item: Array in course["foes"]:
         _enemy(game, item[0], item[1])
     var end: float = course["end"]
+    CaptainGate.build(game, number, end, height_at(number, end-6.0))
     # The stage is won at the banner, not on the way to it.
     game.get_node("Goal").position = Vector3(0, 1.5, end-1.05)
     game.set_meta("side_course_length", end+15.0)
@@ -79,6 +82,7 @@ static func build(game: Node3D, number: int) -> void:
     Keepsakes.scatter(game, course, land, end)
     if not bare:
         Secrets.build(game, course, land, end)
+        AbilityWay.lay(game, course, land, end)
 
 static func _terrain(game: Node3D, segment: Array, index: int) -> void:
     var points := PackedVector3Array()
@@ -187,7 +191,7 @@ static func _liquid(game: Node3D, ditch: Vector3, scene: Scene3D) -> void:
 static func _enemy(game: Node3D, kind: String, z: float) -> void:
     var enemy := Enemy.new()
     enemy.archetype = kind
-    enemy.name = "Captain" if kind == "captain" else "%s_%d" % [kind.capitalize(), int(z)]
+    enemy.name = "%s_%d" % [kind.capitalize(), int(z)]
     enemy.position = Vector3(0, height_at(course["stage"], z)+1.1, z)
     var shape := CapsuleShape3D.new()
     shape.height = 1.8

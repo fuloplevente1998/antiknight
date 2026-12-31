@@ -102,7 +102,6 @@ static func compose(seed_value: int, level: int) -> Dictionary:
         course["zones"].append(Vector2(from, z))
     _land(course, z, end, 0.0, 0.0)
     course["zones"].append(Vector2(z, end))
-    course["foes"].append(["guard",end-10.0])
     if level == 2:
         course["spikes"].append(finish+4.0)
     Upper.shuffle(rng, seconds)

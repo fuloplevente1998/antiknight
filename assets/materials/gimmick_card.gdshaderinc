@@ -8,6 +8,7 @@ uniform sampler2D stone : source_color, filter_linear_mipmap, repeat_enable; // 
 uniform vec2 stones = vec2(0.0); // Metres one wall picture covers; 0: keep the paint.
 instance uniform vec4 region = vec4(0.0, 0.0, 1.0, 1.0);
 instance uniform float floor_y = -1000.0; // Hidden below this height.
+instance uniform float roof_y = 1000.0; // ... and above this one.
 instance uniform float fade = 1.0;
 instance uniform float shine = 1.0;
 
@@ -37,6 +38,6 @@ vec4 picture(vec2 spot, vec3 eye) {
     } else {
         colour.rgb *= shine;
     }
-    colour.a *= fade * step(floor_y, high);
+    colour.a *= fade * step(floor_y, high) * step(high, roof_y);
     return colour;
 }

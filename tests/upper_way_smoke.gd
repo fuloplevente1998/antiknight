@@ -5,6 +5,7 @@ extends SceneTree
 const Course = preload("res://scripts/side_course.gd")
 const Ground = preload("res://scripts/side_world_course.gd")
 const SideStageOne = preload("res://scripts/side_stage_one.gd")
+const CaptainFall = preload("res://tests/captain_fall.gd")
 const FLAG_TO_STEPS := 30.0
 
 var stage: Node3D
@@ -143,6 +144,7 @@ func _close() -> void:
 func _walk(seed_value: int, level: int) -> bool:
     await _open(seed_value, level)
     var tag := " (seed %d, level %d)" % [seed_value, level]
+    CaptainFall.now(self)
     for enemy in get_nodes_in_group("enemies"): enemy.free()
     var course: Dictionary = stage.get_meta("side_course")
     var upper: Array = course["upper"]
@@ -222,13 +224,13 @@ func _details() -> bool:
         if not enemy.perched:
             enemy.free()
     var archers := get_nodes_in_group("enemies")
-    if not _check(archers.size() == 2 and stage.enemies_total == course["foes"].size()+2, "Upper archers do not count as guards"): return false
+    if not _check(archers.size() == 2 and stage.enemies_total == course["foes"].size()+3, "Upper archers do not count as guards"): return false
     for mesh: MeshInstance3D in way.find_children("*", "MeshInstance3D", true, false):
         if not mesh.get_parent().name.begins_with("UpperArcher") and mesh.name.begins_with("Upper"):
             if not _check(mesh.layers == 4, "Side picture of the upper way leaks into 3D"): return false
     for mesh: MeshInstance3D in stage.get_node("SideScene3D").find_children("SceneTerrace*", "MeshInstance3D", true, false):
         if not _check(mesh.layers == 2, "Terrace leaks into the side view"): return false
-    if not _check(stage.get_node("SideScene3D").find_children("SceneTerrace*", "MeshInstance3D", true, false).size() == 2, "No terrace in 3D"): return false
+    if not _check(stage.get_node("SideScene3D").find_children("SceneTerrace*", "MeshInstance3D", true, false).size() == 4, "No terrace in 3D, for the upper way and for the skilled one"): return false
     # What lies on the upper way lies on the terrace in 3D too, not beside it.
     var helpers := get_nodes_in_group("upper_pickups")
     if not _check(not helpers.is_empty() and helpers.all(func(item): return absf(item.position.x) < 0.01), "Upper helpers leave the side path"): return false

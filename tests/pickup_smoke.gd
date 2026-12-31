@@ -3,6 +3,7 @@ extends SceneTree
 
 const Stage = preload("res://scripts/side_world_stage.gd")
 const StageOne = preload("res://scripts/side_stage_one.gd")
+const CaptainFall = preload("res://tests/captain_fall.gd")
 
 func _initialize() -> void:
     call_deferred("_verify")
@@ -57,6 +58,8 @@ func _course(number: int) -> bool:
     player.take_damage(30)
     if not _check(player.hp==health and player.shield_hits==2,"The shield must take the blow"+tag): return false
     # The goal waits for the banner, whatever else is asked for.
+    CaptainFall.now(self)
+    for i in range(3): await physics_frame # The gate lifts, or it would push the hero.
     for enemy in get_nodes_in_group("enemies"): enemy.queue_free()
     var flag: Node3D = stage.get_node("Goal")
     var end: float = flag.global_position.z
@@ -68,7 +71,7 @@ func _course(number: int) -> bool:
         player.touch_axis = Vector2(1,0)
         await physics_frame
         if stage.ended: break
-    if not _check(stage.ended or number==10,"The banner does not end the stage"+tag): return false
+    if not _check(stage.ended,"The banner does not end the stage"+tag): return false
     # The banner itself stands 1.55 m before the middle of the goal area.
     if not _check(not stage.ended or player.position.z>end-1.8,"Won too early at %s of %s" % [player.position.z,end]+tag): return false
     stage.queue_free()

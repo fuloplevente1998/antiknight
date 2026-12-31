@@ -715,7 +715,8 @@ static func face(card: Node3D) -> Node3D:
 
 # The upper way (upper_way.gd) as a narrow terrace along the far
 # edge: a thin deck on posts, merlons on its outer side, solid stepping stones.
-func _terrace(parts: Array) -> void:
+# `under` holds platforms the posts may stand on instead of the ground.
+func _terrace(parts: Array, under := []) -> void:
     var stones := _tool()
     var caps := _tool()
     var near: float = Upper.TERRACE.x
@@ -732,7 +733,11 @@ func _terrace(parts: Array) -> void:
             var posts := maxi(2, roundi((z1-z0)/4.0)+1)
             for i in range(posts):
                 var at := lerpf(z0+0.25, z1-0.25, float(i)/(posts-1))
-                _slab(stones, far-0.4, far-0.05, at-0.18, at+0.18, top-0.4, Course.height_at(_course, at)-0.1, 0.72)
+                var foot: float = Course.height_at(_course, at)-0.1
+                for low: Array in under:
+                    if at > low[0]-0.2 and at < low[1]+0.2 and low[2] < top-0.5:
+                        foot = maxf(foot, low[2])
+                _slab(stones, far-0.4, far-0.05, at-0.18, at+0.18, top-0.4, foot, 0.72)
                 _slab(stones, near+0.45, far-0.05, at-0.12, at+0.12, top-0.4, top-0.65, 0.6)
             var count := maxi(1, int((z1-z0)/1.4))
             for i in range(count):

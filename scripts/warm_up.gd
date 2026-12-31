@@ -101,6 +101,7 @@ func _rest_of(game: Node3D) -> void:
         for child in speck.get_children():
             speck.remove_child(child)
             child.free()
+        speck.name = "Speck" # Nobody should find it as the real one.
         speck.visible = true
         speck.transform = Transform3D(Basis.from_scale(Vector3.ONE*2.0/longest), -box.get_center()*2.0/longest)
         add_child(speck)

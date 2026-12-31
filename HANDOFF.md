@@ -7,7 +7,7 @@
   felületekre. A 3D-t Claude készíti, a képeket Muse.
 
 ## Kiadás
-- main: 0.1.6 (kód 33) + weboldal, CI zöld. Munkaág: 0.1.10 (kód 37).
+- main: 0.1.10 (kód 37) + weboldal, CI zöld. Munkaág: main + 2D képjavítások.
 - Weboldal ÉLES: https://fuloplevente1998.github.io/antiknight/ (`web/`,
   `pages.yml`). Play-megjelenéskor a gomb linkre cserélendő (`web/index.html`).
 - Play-csomag: `store/play/`. Aláíró titkok a GitHubon, a `.jks` Levinél.
@@ -29,7 +29,7 @@
 - **0.1.10**: szebb titkos termek, angol „s” a csizmánál,
   egyenletes segítő-kiosztás (`pickup.gd`); **MENTÉSEK** lap a főmenüben:
   automatikus + 3 kézi mentés dátummal, idővel, csak a telefonon.
-- **0.1.10 után**: 2D szakadékszél – árnyék és víz a kopott sarokkövek mögé ér.
+- **0.1.10 után** (2D): szakadékszél; 3. pálya sziklái a köd előtt; 10. pálya ciprusai; felső út egyenes ismétléssel (2., 3., 4., 9.).
 - Hang, angol nyelv, képminőség-fokozatok, önteszt, nehézségzár.
 - Teszt: CI-lista (`android-build.yml`).
 

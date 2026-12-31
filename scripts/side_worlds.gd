@@ -62,6 +62,12 @@ const SINK := {"5:near_a":0.2, "5:near_b":0.14, "5:near_c":0.14}
 static func sink(number: int, picture: String) -> float:
     return SINK.get("%d:%s" % [number, picture], 0.07)
 
+# Rocks so dark that the air in front turned them into a flat grey wall.
+const LIFT := {"3:near_a":Color(2.5, 2.2, 1.65), "3:near_b":Color(2.1, 2.0, 1.8), "3:near_c":Color(1.5, 1.5, 1.45)}
+
+static func lift(number: int, picture: String) -> Color:
+    return LIFT.get("%d:%s" % [number, picture], Color.WHITE)
+
 # Trees that must reach past the upper screen edge are drawn larger.
 static func grow(number: int, picture: String) -> float:
     return 1.2 if number == 9 and picture == "near_a" else 1.0

@@ -36,6 +36,8 @@ const CUTS := {
     1: [0.263, 0.70], 2: [0.085, 0.91], 3: [0.2, 0.8], 4: [0.1, 0.9], 5: [0.06, 0.94],
     6: [0.145, 0.855], 7: [0.15, 0.855], 8: [0.08, 0.93], 9: [0.1, 0.9], 10: [0.08, 0.92],
 }
+# Pictures whose middle repeats as it stands, unturned: [from, to].
+const REPEATS := {2: [0.279, 0.6], 3: [0.175, 0.598], 4: [0.188, 0.785], 9: [0.263, 0.631]}
 # Pictures too dark for their background, brightened.
 const GLOW := {7: Color(1.6, 1.5, 1.4), 8: Color(1.35, 1.35, 1.35), 9: Color(1.5, 1.6, 1.5)}
 const OVERLAP := 0.35 # The walk runs on behind the picture that closes it.
@@ -232,7 +234,8 @@ func draw_part(root: Node3D, z0: float, z1: float, top: float, kind: String) -> 
 
 # The walk picture over any length, without open seams.
 func _walk(root: Node3D, z0: float, z1: float, top: float, line: float) -> void:
-    var cuts: Array = CUTS[Paint.stage]
+    var plain: bool = Paint.stage in REPEATS
+    var cuts: Array = REPEATS[Paint.stage] if plain else CUTS[Paint.stage]
     # Pieces as [from, to] in the picture; the last one runs to the open end.
     var pieces := [[0.0, 1.0]]
     var share := 1.0
@@ -241,10 +244,16 @@ func _walk(root: Node3D, z0: float, z1: float, top: float, line: float) -> void:
         pieces = [[0.0, cuts[1]]]
         var at: float = cuts[1]
         for i in range(maxi(0, middles)):
+            if plain:
+                pieces.append(cuts)
+                continue
             var next: float = cuts[0] if at == cuts[1] else cuts[1]
             pieces.append([at, next])
             at = next
-        pieces.append([at, 0.0 if at == cuts[1] else 1.0])
+        if plain:
+            pieces.append([cuts[0], 1.0])
+        else:
+            pieces.append([at, 0.0 if at == cuts[1] else 1.0])
         share = 0.0
         for piece: Array in pieces:
             share += absf(piece[1]-piece[0])

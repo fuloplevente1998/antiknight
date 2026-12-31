@@ -62,6 +62,7 @@ func _group(id: String, layer: Dictionary) -> Node3D:
 
 func _panel(group: Node3D, id: String, rect: Rect2, uv: Rect2, x: float, tint: Color) -> void:
     var mat := Paint.material(id)
+    mat.albedo_color = Worlds.lift(Paint.stage, id)
     if id == "sky":
         mat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
     var tool := SurfaceTool.new()

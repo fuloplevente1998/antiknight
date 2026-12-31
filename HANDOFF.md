@@ -31,7 +31,7 @@
 - Képhiba-tesztek a build előtt; hibánál nem készül APK (`android-build.yml`).
 
 ## Következő
-0. Vándorló nap (3D) a munkaágon: teljes tesztsor és CI után mainre Levi szavára. 2D-napszak: Levi dönt.
+0. Vándorló nap (3D+2D) és a javított kapitányteszt mainre 0.1.15-ként: Levi szavára.
 1. Levi próbája: kapitányok, küldetések nehézsége, ÖNTESZT (5. pálya 2D 26 m:
    203 ms akadás volt).
 2. Levi további képhiba-jelzései.

@@ -6,7 +6,7 @@ gombbal váltható oldalnézet és 3D kamera. Godot 4.7.2, Mobile renderer.
 
 Weboldal: **https://fuloplevente1998.github.io/antiknight/** · [Adatvédelem](https://fuloplevente1998.github.io/antiknight/adatkezeles.html)
 
-Verzió: **0.1.10** · Állapot: [HANDOFF.md](HANDOFF.md) · Térkép: [CODEMAP.md](CODEMAP.md)
+Verzió: **0.1.11** · Állapot: [HANDOFF.md](HANDOFF.md) · Térkép: [CODEMAP.md](CODEMAP.md)
 
 ![Kiemelt grafika](store/play/hu-HU/kiemelt_grafika_1024x500.png)
 

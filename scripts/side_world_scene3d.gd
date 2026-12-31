@@ -11,6 +11,7 @@ const Terrain = preload("res://scripts/side_terrain.gd")
 const Yard = preload("res://scripts/side_sample_art.gd")
 const Daylight = preload("res://scripts/side_world_light.gd")
 const Upper = preload("res://scripts/upper_way.gd")
+const Court = preload("res://scripts/side_world_court.gd")
 const Scene3D = preload("res://scripts/side_world_scene3d.gd")
 const LAYER := 2 # Only the 3D camera draws it.
 const PATH := 2.75 # Half width of the walkway; the unseen walls stand here.
@@ -86,8 +87,9 @@ var _lamps := [] # Pictures that light the ground: [name, place, beat].
 var _course := {}
 var _land := []
 var _last := {}
-const BORDER := Vector2(5.8, 1.13) # One repeat of the painted foreground.
 var _parts := [] # The terrain with its ends drawn out: [start, end, height, height].
+var _lip := LIP
+var _court := {}
 var _along := 1.0 # Metres of one repeat of the wall picture, along and down.
 var _down := 1.0
 
@@ -103,6 +105,10 @@ func _setup(number: int, course: Dictionary) -> void:
     _land = SOIL.get(number, [])
     _along = Paint.world.get("wall_span", Paint.world["span"])
     _down = Paint.world.get("wall_repeat", Paint.WALL_REPEAT)
+    _court = Court.LOOKS[number]
+    _lip = _court["bed"]
+    _along *= Court.BLOCKS
+    _down *= Court.BLOCKS
     var shade: Array = Paint.world["air"]
     _air = Color(shade[0], shade[1], shade[2]).lightened(0.12)
     var rng := RandomNumberGenerator.new()
@@ -111,8 +117,9 @@ func _setup(number: int, course: Dictionary) -> void:
     for side: float in [-1.0, 1.0]:
         _dressing(number, side, rng)
         _growth(side, rng)
-        _wings("near", side, 5.4, 14.0, Vector2(8.0,12.0), Color(0.82,0.87,0.93), rng)
+        _wings("near", side, Court.WALL_X+1.2, 14.0, Vector2(8.0,12.0), Color(0.82,0.87,0.93), rng)
         _wings("mid", side, 17.0, 30.0, Vector2(20.0,30.0), Color(0.92,0.95,1.0), rng)
+    Court.build(self, _course, _court)
     _pools(number)
     _beams(number, rng)
     _motes(number, rng)
@@ -129,7 +136,7 @@ func _paint(id: String, shader: Shader) -> ShaderMaterial:
         mat.shader = shader
         mat.set_shader_parameter("paint", Paint.texture(id))
         Daylight.apply(mat, Paint.stage, _air)
-        mat.set_shader_parameter("stands", id not in ["caps","slab","bridge"] and not id.begins_with("common/tufts"))
+        mat.set_shader_parameter("stands", id not in ["caps","bed","slab","ledge","bridge"] and not id.begins_with("common/tufts"))
         var sun := Daylight.aim(Paint.stage)
         mat.set_shader_parameter("rim_step", Vector2(-0.008*signf(sun.x), -0.011))
         mat.set_shader_parameter("rooted", id == "undergrowth" or id.begins_with("common/tufts"))
@@ -137,13 +144,19 @@ func _paint(id: String, shader: Shader) -> ShaderMaterial:
         _mats[id] = mat
     return _mats[id]
 
-func stone() -> ShaderMaterial:
-    var mat := _paint("wall", preload("res://assets/materials/painted_ground.gdshader"))
-    if Paint.stage == 1:
-        # The sunlit wall is painted too bright for a whole walkway of it.
-        mat.set_shader_parameter("wash", Color(0.9,0.93,1.0))
-        mat.set_shader_parameter("gain", 0.84)
+# The first stage has paler pictures of its masonry for this view.
+static func own(id: String) -> String:
+    return Court.PALE.get(id, id) if Paint.stage == 1 else id
+
+# The flagstones of the walkway, one picture in the colour of each world.
+func paving() -> ShaderMaterial:
+    var mat := _paint("common/paving", preload("res://assets/materials/painted_ground.gdshader"))
+    mat.set_shader_parameter("wash", _court["flags"])
+    mat.set_shader_parameter("gain", _court["gain"])
     return mat
+
+func stone() -> ShaderMaterial:
+    return _paint(own("wall"), preload("res://assets/materials/painted_ground.gdshader"))
 
 func soil(number: int) -> ShaderMaterial:
     if not SOIL.has(number):
@@ -189,6 +202,8 @@ func _ground(terrain: Array, land: Material, grown: bool) -> void:
         var enter := Terrain.joint(_parts, i)
         var leave := Terrain.joint(_parts, i+1)
         var floor_tool := _tool()
+        # The courtyard's walkway has flagstones of its own.
+        var wall_tool := _tool()
         var land_tool := _tool()
         var trim := _tool()
         var rows := Terrain.rows(_parts, i)
@@ -213,7 +228,7 @@ func _ground(terrain: Array, land: Material, grown: bool) -> void:
         for side: float in [-1.0, 1.0]:
             for r in range(shelf.size()-1):
                 for k in range(LAND.size()-1):
-                    _flat(land_tool, shelf[r], shelf[r+1], [LAND[k][0]*side,LIP+LAND[k][1],LAND[k][2]], [LAND[k+1][0]*side,LIP+LAND[k+1][1],LAND[k+1][2]], grown)
+                    _flat(land_tool, shelf[r], shelf[r+1], [LAND[k][0]*side,_lip+LAND[k][1],LAND[k][2]], [LAND[k+1][0]*side,_lip+LAND[k+1][1],LAND[k+1][2]], grown)
         var wall := []
         for z: float in Terrain.cuts(rows+[part[0]+(CHEEK if enter[0] == "step" and enter[1] < 0.0 else 0.0), part[1]-(CHEEK if leave[0] == "step" and leave[1] > 0.0 else 0.0)]):
             var over := 0.0
@@ -224,23 +239,24 @@ func _ground(terrain: Array, land: Material, grown: bool) -> void:
             wall.append([z, Terrain.path_at(_parts, i, z), over])
         for side: float in [-1.0, 1.0]:
             for k in range(wall.size()-1):
-                _kerb(trim, floor_tool, wall[k], wall[k+1], side)
+                _kerb(trim, wall_tool, wall[k], wall[k+1], side)
         if leave[0] == "gap":
-            _bank(floor_tool, land_tool, part[1], part[3], 1.0, _parts[i+1][0]-part[1], grown)
-            _corner_posts(floor_tool, part[1]-0.12, part[3], 3.4, 0.42)
+            _bank(wall_tool, land_tool, part[1], part[3], 1.0, _parts[i+1][0]-part[1], grown)
+            _corner_posts(wall_tool, part[1]-0.12, part[3], 3.4, 0.42)
         if enter[0] == "gap":
-            _bank(floor_tool, land_tool, part[0], part[2], -1.0, part[0]-_parts[i-1][1], grown)
+            _bank(wall_tool, land_tool, part[0], part[2], -1.0, part[0]-_parts[i-1][1], grown)
             _brow(trim, part[0], part[2])
-            _corner_posts(floor_tool, part[0]+0.12, part[2], 3.4, 0.42)
+            _corner_posts(wall_tool, part[0]+0.12, part[2], 3.4, 0.42)
         elif enter[0] == "step" and enter[1] > 0.0:
             _step(floor_tool, part[0], part[2], enter[1])
-            _corner_posts(floor_tool, part[0]-0.02, part[2], enter[1]+0.1, 0.12)
+            _corner_posts(wall_tool, part[0]-0.02, part[2], enter[1]+0.1, 0.12)
         var middle := Node3D.new()
         middle.name = "SceneGround%d" % i
         add_child(middle)
-        _mesh(middle, floor_tool, stone(), "SceneStone")
+        _mesh(middle, floor_tool, paving(), "SceneStone")
+        _mesh(middle, wall_tool, stone(), "SceneMasonry")
         _mesh(middle, land_tool, land, "LandscapeShelf")
-        _mesh(middle, trim, cutout("caps"), "SceneKerb")
+        _mesh(middle, trim, cutout(own("caps")), "SceneKerb")
 
 # Lengths of the slopes that carry the land up behind and down before a step.
 static func _ramp(part: Array, enter: Array, leave: Array) -> Vector2:
@@ -265,8 +281,8 @@ func _land_on(i: int, z: float) -> float:
 func land_at(z: float) -> float:
     for i in range(_parts.size()):
         if z >= _parts[i][0] and z <= _parts[i][1]:
-            return _land_on(i, z)+LIP
-    return Course.height_at(_course, z)+LIP
+            return _land_on(i, z)+_lip
+    return Course.height_at(_course, z)+_lip
 
 # A strip along the route between two rows [z, height, light], from one
 # [x, height over the row, light] to the other.
@@ -275,8 +291,12 @@ func _flat(tool: SurfaceTool, near: Array, far: Array, a: Array, b: Array, grown
     for pick in [[a,near],[a,far],[b,far],[b,near]]:
         var at: Array = pick[0]
         var z: float = pick[1][0]
-        corners.append([Vector3(at[0], pick[1][1]+at[1], z), Vector2(-at[0],-z)/SOIL_SIZE if grown else Vector2(z/_along, at[0]/_down), at[2]*pick[1][2]])
+        corners.append([Vector3(at[0], pick[1][1]+at[1], z), Vector2(-at[0],-z)/SOIL_SIZE if grown else _tread(z, at[0]), at[2]*pick[1][2]])
     _quad(tool, corners, Vector3.UP)
+
+# Where the picture of the walkway lies, `z` along the route and `x` across it.
+func _tread(z: float, x: float) -> Vector2:
+    return Vector2(z, x)/Court.PAVING
 
 # The stones of the walkway bend up over a step: hollow foot, rounded edge.
 func _step(tool: SurfaceTool, z: float, top: float, rise: float) -> void:
@@ -288,7 +308,7 @@ func _step(tool: SurfaceTool, z: float, top: float, rise: float) -> void:
             var corners := []
             for pick in [[0,0],[1,0],[1,1],[0,1]]:
                 var row: Array = rows[k+pick[1]]
-                corners.append([Vector3(strip[pick[0]], row[1], row[0]), Vector2((next if pick[1] else along)/_along, strip[pick[0]]/_down), row[2]*strip[2+pick[0]]])
+                corners.append([Vector3(strip[pick[0]], row[1], row[0]), _tread(next if pick[1] else along, strip[pick[0]]), row[2]*strip[2+pick[0]]])
             _quad(tool, corners, Vector3.FORWARD)
         along = next
 
@@ -300,13 +320,16 @@ static func _quad(tool: SurfaceTool, corners: Array, normal: Vector3) -> void:
 # Beside a step they climb ahead of it, on a cheek of the walkway's stone.
 func _kerb(tool: SurfaceTool, stones: SurfaceTool, near: Array, far: Array, side: float) -> void:
     var tall: float = Paint.world["rise"]+Paint.world["cap"]
-    var low := tall/(tall+Paint.CAP_TAIL)
-    var height: float = LIP*tall/Paint.world["cap"]
+    # A whole little wall: both rows of its stones, as wide as painted.
+    var low := 0.985
+    var share: float = Paint.world["rise"]/(tall+Paint.CAP_TAIL)
+    var height: float = _lip/(1.0-share)
+    var span: float = Paint.world["span"]*height/(tall+Paint.CAP_TAIL)
     var corners := []
     var cheek := []
     for pick in [[near,1],[far,1],[far,0],[near,0]]:
         var row: Array = pick[0]
-        corners.append([Vector3(PATH*side, row[1]+row[2]+height*pick[1], row[0]), Vector2(row[0]/Paint.world["span"], 0.02 if pick[1] else low), 0.96])
+        corners.append([Vector3(PATH*side, row[1]+row[2]+height*pick[1], row[0]), Vector2(row[0]/span, 0.02 if pick[1] else low), 0.96])
         cheek.append([Vector3(PATH*side, row[1]+row[2]*pick[1], row[0]), Vector2(row[0]/_along, (PATH-row[2]*pick[1])/_down), 0.86 if pick[1] else 0.7])
     _quad(tool, corners, Vector3(-side,0,0))
     # Its worn top runs out into the grass; from above only this shows. The
@@ -315,8 +338,8 @@ func _kerb(tool: SurfaceTool, stones: SurfaceTool, near: Array, far: Array, side
     var top := []
     for pick in [[near,1],[far,1],[far,0],[near,0]]:
         var row: Array = pick[0]
-        top.append([Vector3((PATH+KERB*pick[1])*side, row[1]+row[2]+LIP+(_rise(PATH+KERB)+0.012 if pick[1] else 0.02), row[0]),
-            Vector2(row[0]/Paint.world["span"], lerpf(rim, low, 0.12 if pick[1] else 0.42)), 0.92 if pick[1] else 1.06])
+        top.append([Vector3((PATH+KERB*pick[1])*side, row[1]+row[2]+_lip+(_rise(PATH+KERB)+0.012 if pick[1] else 0.02), row[0]),
+            Vector2(row[0]/span, lerpf(rim, tall/(tall+Paint.CAP_TAIL), 0.3 if pick[1] else 0.5)), 0.92 if pick[1] else 1.06])
     _quad(tool, top, Vector3.UP)
     if near[2] > 0.01 or far[2] > 0.01:
         _quad(stones, cheek, Vector3(-side,0,0))
@@ -344,7 +367,7 @@ func _bank(stones: SurfaceTool, land: SurfaceTool, edge: float, top: float, way:
                 var row: Array = fall[pick[1]]
                 var x: float = span[pick[0]]
                 var out: float = row[0]*_reach(edge, way, x, width)
-                var height: float = LIP+_rise(absf(x)) if beside else 0.0
+                var height: float = _lip+_rise(absf(x)) if beside else 0.0
                 # Down to the bend the slope is as wide as it looks in the picture.
                 var along: float = edge+way*(out+row[1]*0.8)
                 corners.append([Vector3(x, top+height-row[1], edge+way*out),
@@ -544,7 +567,7 @@ func _pools(number: int) -> void:
                     for pick in [[near,k],[near,k+1],[far,k+1],[far,k]]:
                         var z := lerpf(from, to, float(pick[1])/steps)
                         var x: float = pick[0]*side
-                        var y := _land_on(i, z)+LIP+_rise(pick[0]) if on_land else Terrain.path_at(_parts, i, z)
+                        var y := _land_on(i, z)+_lip+_rise(pick[0]) if on_land else Terrain.path_at(_parts, i, z)
                         corners.append([Vector3(x, y+0.05, z), Vector2(x-at.x, z-at.z)/reach, Vector2(-x,-z)/SOIL_SIZE if on_land and SOIL.has(number) else Vector2(z/_along, x/_down)])
                     for c in [0,1,2,0,2,3]:
                         tool.set_color(colour)
@@ -613,6 +636,7 @@ func _growth(side: float, rng: RandomNumberGenerator) -> void:
         while z < end+BEYOND*row[4]:
             var wide: float = rng.randf_range(row[1].x, row[1].y)
             var x: float = rng.randf_range(row[0].x, row[0].y)+wide*0.5
+            x = minf(x, Court.WALL_X-0.9)
             if not _over_gap(z):
                 var kind := rng.randi_range(0, 3)
                 var at := Vector3(side*x, land_at(z)+_rise(x)-0.04*wide, z)
@@ -697,15 +721,7 @@ func _wings(id: String, side: float, inner: float, wide: float, step: Vector2, t
             _stand(picture, Vector3(side*x, ground-(Worlds.sink(Paint.stage, picture)+0.02)*height, z), Vector2(width, height), rng.randf() < 0.5, tint)
             if id == "near":
                 _shade(Vector3(side*x, ground, z-0.5), width*1.05, 5.0)
-                _border(side, x-width*0.5, Vector2(ground, z-0.7), rng)
         z += rng.randf_range(step.x, step.y)
-
-# The painted foreground hides the foot of a painted place; a bush closes its near end.
-func _border(side: float, inner: float, at: Vector2, rng: RandomNumberGenerator) -> void:
-    for i in range(2):
-        _stand("border", Vector3(side*(inner+BORDER.x*(i+0.5)), at.x-0.1, at.y), BORDER, false, Color.WHITE)
-    var kind := rng.randi_range(0, 3)
-    _stand("undergrowth", Vector3(side*inner, at.x-0.08, at.y-0.1), Vector2(2.6,1.5), rng.randf() < 0.5, Color.WHITE, Vector2(kind+0.01,kind+0.99)*0.25)
 
 # The landmark the route leads to, a little behind the finish banner.
 static func gateway(game: Node3D, number: int, end: float) -> Node3D:
@@ -754,7 +770,7 @@ func _terrace(parts: Array, under := []) -> void:
             var half := Vector2((far-near)*0.5, (z1-z0)*0.5)
             var at := Vector3((far+near)*0.5, 0, (z0+z1)*0.5)
             var base: float = minf(foot+0.55, top-DECK-0.12)
-            _pillar(stones, at, half, [[top-DECK,-0.08,0.62], [base,-0.16,0.92], [base-0.1,0.02,1.05], [foot,0.05,0.66]], 0.12)
+            _pillar(stones, at, half, [[top-DECK,-0.08,0.62], [base,-0.16,0.92], [base-0.1,0.02,1.05], [foot,0.05,0.66]], 0.12, false, true)
             if under.is_empty():
                 _shade(Vector3(near, foot+0.1, at.z), 1.9, z1-z0+0.9)
                 _sprout(Vector3(near-0.02, foot+0.1, at.z), z1-z0)
@@ -768,9 +784,9 @@ func _terrace(parts: Array, under := []) -> void:
                 var neck := top-DECK
                 if neck-foot > 1.2:
                     _pillar(stones, Vector3(post,0,z), Vector2(0.24,0.24), [[neck,0.1,0.8], [neck-0.14,0.1,0.95], [neck-0.3,-0.04,0.7],
-                        [foot+0.5,-0.02,0.86], [foot+0.42,0.09,1.0], [foot,0.11,0.6]], 0.09)
+                        [foot+0.5,-0.02,0.86], [foot+0.42,0.09,1.0], [foot,0.11,0.6]], 0.09, false, true)
                 else:
-                    _pillar(stones, Vector3(post,0,z), Vector2(0.24,0.24), [[neck,0.04,0.7], [foot,0.06,0.6]], 0.09)
+                    _pillar(stones, Vector3(post,0,z), Vector2(0.24,0.24), [[neck,0.04,0.7], [foot,0.06,0.6]], 0.09, false, true)
                 # A corbel carries the deck out over the way.
                 var reach := minf(0.75, neck-foot-0.1)
                 for side: float in [-1.0, 1.0]:
@@ -784,9 +800,9 @@ func _terrace(parts: Array, under := []) -> void:
             for i in range(places.size()-1):
                 _arch(stones, post-0.17, far-0.05, places[i]+0.2, places[i+1]-0.2, top-DECK, minf(0.95, (places[i+1]-places[i])*0.26))
             var tall: float = 0.75 if part[3] == "tower" else 0.45
-            var count := maxi(1, int((z1-z0)/1.4))
+            var count := maxi(1, int((z1-z0)/1.65))
             for i in range(count):
-                _pillar(stones, Vector3(far-0.15, 0, z0+(z1-z0)*(i+0.5)/count), Vector2(0.15,0.32), [[top+tall,-0.07,1.2], [top+tall-0.09,0.0,1.05], [top,0.0,0.7]], 0.05, true)
+                _pillar(stones, Vector3(far-0.15, 0, z0+(z1-z0)*(i+0.5)/count), Vector2(0.15,0.32), [[top+tall,-0.07,1.2], [top+tall-0.09,0.0,1.05], [top,0.0,0.7]], 0.05, true, true)
         # The painted cap stones mark the edge the hero sees, round its corner.
         for run: Array in [[Vector3(near-0.02,0,z0), Vector3(near-0.02,0,z1), Vector3.LEFT, 1.0], [Vector3(near-0.02,0,z0-0.02), Vector3(far,0,z0-0.02), Vector3.FORWARD, 0.8]]:
             var corners := []
@@ -796,7 +812,7 @@ func _terrace(parts: Array, under := []) -> void:
                 corners.append([at, Vector2((at.z if run[2] == Vector3.LEFT else z0-at.x+near)/Paint.world["span"], 0.02 if pick[1] else 0.55), run[3]])
             _quad(caps, corners, run[2])
     _mesh(self, stones, stone(), "SceneTerrace")
-    _mesh(self, caps, cutout("caps"), "SceneTerraceEdge")
+    _mesh(self, caps, cutout(own("caps")), "SceneTerraceEdge")
 
 # Where the deck from `z0` to `z1` has its posts: about every four metres, but
 # never above a gap; they stand on both of its banks instead.
@@ -821,7 +837,7 @@ func _posts(z0: float, z1: float, under: Array) -> Array:
 func _arch(tool: SurfaceTool, x0: float, x1: float, z0: float, z1: float, top: float, tall: float) -> void:
     if z1-z0 < 0.6:
         return
-    var steps := 8
+    var steps := 6
     var low := func(k: int) -> Vector3:
         var t := absf(2.0*k/steps-1.0)
         return Vector3(x0, top-0.14-(tall-0.14)*(1.0-sqrt(maxf(0.0, 1.0-t*t))), lerpf(z0, z1, float(k)/steps))
@@ -838,12 +854,14 @@ func _corners(points: Array, along: int, down: int) -> Array:
 
 # A post or block with cut corners. `rows` run down: [height, how far it stands
 # out over `half`, light]. The picture runs round the corners without a break;
-# the far side, which no camera sees, stays open.
-func _pillar(tool: SurfaceTool, at: Vector3, half: Vector2, rows: Array, cut: float, topped := false) -> void:
+# the far side, which no camera sees, stays open. A `plain` one has a cut corner
+# only between the two faces that the camera behind the hero sees.
+func _pillar(tool: SurfaceTool, at: Vector3, half: Vector2, rows: Array, cut: float, topped := false, plain := false) -> void:
     var ring := func(row: Array) -> Array:
         var x: float = half.x+row[1]
         var z: float = half.y+row[1]
-        return [Vector3(x,row[0],-z+cut), Vector3(x-cut,row[0],-z), Vector3(-x+cut,row[0],-z), Vector3(-x,row[0],-z+cut), Vector3(-x,row[0],z-cut), Vector3(-x+cut,row[0],z)]
+        var back := 0.0 if plain else cut
+        return [Vector3(x,row[0],-z+back), Vector3(x-back,row[0],-z), Vector3(-x+cut,row[0],-z), Vector3(-x,row[0],-z+cut), Vector3(-x,row[0],z-back), Vector3(-x+back,row[0],z)]
     var shades := [0.55, 0.72, 0.95, 1.0, 0.9]
     var normals := [Vector3(1,0,-1).normalized(), Vector3.FORWARD, Vector3(-1,0,-1).normalized(), Vector3.LEFT, Vector3(-1,0,1).normalized()]
     var shift := fposmod(at.z*0.37, 1.0)
@@ -858,11 +876,12 @@ func _pillar(tool: SurfaceTool, at: Vector3, half: Vector2, rows: Array, cut: fl
             for pick in [[over,k,0],[over,k+1,0],[low,k+1,1],[low,k,1]]:
                 var row: Array = rows[r+pick[2]]
                 corners.append([at+pick[0][pick[1]], Vector2(shift+(next if pick[1] > k else round_way)/_along, -row[0]/_down), row[2]*shades[k]])
-            _quad(tool, corners, (normals[k]+Vector3(0,tilt,0)).normalized())
+            if not plain or k % 4 > 0: # The first and last corner are not cut.
+                _quad(tool, corners, (normals[k]+Vector3(0,tilt,0)).normalized())
             round_way = next
     if topped:
         var rim: Array = ring.call(rows[0])
-        for quad in [[1,2,3,0],[0,3,4,5]]:
+        for quad in ([[0,2,3,5]] if plain else [[1,2,3,0],[0,3,4,5]]):
             _quad(tool, _corners(quad.map(func(k: int) -> Array: return [at+rim[k], rows[0][2]]), 2, 0), Vector3.UP)
 
 # Growth at the foot of masonry hides where it enters the ground.
@@ -879,7 +898,7 @@ func _sprout(at: Vector3, wide: float) -> void:
 func _corner_posts(tool: SurfaceTool, z: float, top: float, deep: float, tall: float) -> void:
     for side: float in [-1.0, 1.0]:
         var at := Vector3((PATH+0.1)*side, 0, z)
-        var head := top+LIP+tall
+        var head := top+_lip+tall
         _pillar(tool, at, Vector2(0.24,0.24), [[head+0.1,-0.16,1.35], [head,0.06,1.3], [head-0.13,0.06,1.0], [head-0.17,-0.02,0.72], [top+0.1,0.0,1.0], [top-deep*0.4,0.03,0.72], [top-deep,0.05,0.16]], 0.07, true)
 
 # A box as the 3D camera sees it: top, underside, the face towards the route
@@ -919,7 +938,7 @@ func block(parent: Node3D, width: float, height: float, depth: float) -> void:
         _quad(tool, corners, Vector3.FORWARD)
     _mesh(parent, tool, stone(), "SceneBlock")
     var slab: float = Paint.world["slab"]
-    _strip(parent, "slab", Vector3(0, height+0.03-slab, z-0.03), width+0.1, slab, 3)
+    _strip(parent, own("slab"), Vector3(0, height+0.03-slab, z-0.03), width+0.1, slab, 3)
 
 # A ferry: the painted bridge on its front edge, planks of the same wood on top.
 func ferry(parent: Node3D, size: Vector3) -> void:
@@ -948,7 +967,7 @@ func _strip(parent: Node3D, id: String, at: Vector3, width: float, height: float
 
 # How far from the edge of the walkway the bank dips into the liquid.
 func _shore(edge: float, way: float, x: float, width: float, surface: float) -> float:
-    var deep := Course.height_at(_course, edge-way*0.05)+(LIP+_rise(absf(x)) if absf(x) > PATH else 0.0)-surface
+    var deep := Course.height_at(_course, edge-way*0.05)+(_lip+_rise(absf(x)) if absf(x) > PATH else 0.0)-surface
     for r in range(FALL.size()-1):
         if deep < FALL[r+1][1]:
             return _reach(edge, way, x, width)*lerpf(FALL[r][0], FALL[r+1][0], clampf((deep-FALL[r][1])/(FALL[r+1][1]-FALL[r][1]), 0.0, 1.0))
@@ -1009,7 +1028,10 @@ func _backdrop() -> void:
     _horizon.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
     add_child(_horizon)
     _panorama("sky", SKY_AT, 1100.0, -150.0, 3, 0.03)
-    _panorama("far", FAR_AT, 420.0, -26.0, 5, 0.0)
+    if Paint.stage == 1:
+        _panorama("castle", FAR_AT, 400.0, -34.0, 5, 0.0)
+    else:
+        _panorama("far", FAR_AT, 420.0, -26.0, 5, 0.0)
     _halo()
 
 # The glow of the sun over the horizon, between the sky and the far hills.
@@ -1052,7 +1074,7 @@ func _panorama(id: String, away: float, width: float, low: float, count: int, tr
                 var angle := VIEW_YAW+(i-count*0.5+along)*width/away
                 tool.set_uv(Vector2(lerpf(trim, 1.0-trim, along if (i-count/2) % 2 else 1.0-along), 0.998-0.996*pick[1]))
                 tool.add_vertex(Vector3(sin(angle)*away, low+height*pick[1], cos(angle)*away))
-    var mesh := _mesh(_horizon, tool, mat, "Scene_"+id)
+    var mesh := _mesh(_horizon, tool, mat, "Scene_"+("sky" if id == "sky" else "far"))
     mesh.extra_cull_margin = 200.0
 
 func _process(_delta: float) -> void:

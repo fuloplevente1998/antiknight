@@ -7,7 +7,7 @@
   felületekre. A 3D-t Claude készíti, a képeket Muse.
 
 ## Kiadás
-- main: 0.1.14 (kód 41, Levi engedte) + weboldal.
+- main: **0.2 (kód 42)**, Levi engedte; a Play Console-ba Levi tölti fel.
 - Weboldal ÉLES: https://fuloplevente1998.github.io/antiknight/ (`web/`,
   `pages.yml`). Play-megjelenéskor a gomb linkre cserélendő (`web/index.html`).
 - Play-csomag: `store/play/`. Aláíró titkok a GitHubon, a `.jks` Levinél.
@@ -27,11 +27,10 @@
   kikapcsol), moha, domborulat és távoli levegő a festett shaderekben, akadályok
   lekerekített talpa árnyékkal, kövekkel, fűvel (`side_world_scene3d.gd` `block()`).
 - **Vándorló nap** a 8 napos pályán: 3D `side_world_light.gd`, 2D
-  `side_daylight.gd`; teszt `daylight_smoke`. Még nincs a mainen.
+  `side_daylight.gd`; teszt `daylight_smoke`.
 - Képhiba-tesztek a build előtt; hibánál nem készül APK (`android-build.yml`).
 
 ## Következő
-0. Vándorló nap (3D+2D) és a javított kapitányteszt mainre 0.1.15-ként: Levi szavára.
 1. Levi próbája: kapitányok, küldetések nehézsége, ÖNTESZT (5. pálya 2D 26 m:
    203 ms akadás volt).
 2. Levi további képhiba-jelzései.

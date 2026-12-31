@@ -1,1 +1,7 @@
-Első próbaváltozat: 10 pálya, oldalnézet és 3D, három nehézség.
+0.2: nagy bővítés!
+• 15 pálya: új a Viharkikötő, a Homokváros, a Kristálybánya, a Lápvilág és a Felhővár
+• 19 új ellenfél, minden pálya végén kapitány
+• Küldetések, kovácsműhely és végtelen mód
+• Napi kihívás, titkok, napló és 3 mentési hely
+• Szebb 3D világ, a napos pályákon vándorló nappal és árnyékokkal
+• Álló képernyőn is játszható, magyarul és angolul

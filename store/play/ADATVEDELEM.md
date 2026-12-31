@@ -6,7 +6,7 @@ Hatályos: a közzététel napjától. Alkalmazás: `com.fultechstudios.antiknig
   személyes vagy használati adatot sem nekünk, sem másnak.
 - **Nem kér engedélyt**, és nem csatlakozik az internetre.
 - **Nincs benne** hirdetés, mérőkód, felhasználói fiók vagy vásárlás.
-- **Mentés:** a játék az elért pályát és a választott nehézséget a készüléken,
+- **Mentés:** a játék az elért pályát, az eredményeidet és a beállításaidat a készüléken,
   a saját tárhelyén tárolja. Az alkalmazás adatainak törlésével vagy az
   eltávolítással ez is törlődik.
 - **Gyermekek:** az alkalmazás tőlük sem gyűjt adatot.

@@ -1,12 +1,12 @@
 # AntiKnight
 
 Magyar nyelvű akció-platformer Androidra: te vagy a sötét lovag, aki betör a
-várba. Tíz pálya, minden induláskor újrakevert szakaszokkal, és egyetlen
+várba. Tizenöt pálya, minden induláskor újrakevert szakaszokkal, és egyetlen
 gombbal váltható oldalnézet és 3D kamera. Godot 4.7.2, Mobile renderer.
 
 Weboldal: **https://fuloplevente1998.github.io/antiknight/** · [Adatvédelem](https://fuloplevente1998.github.io/antiknight/adatkezeles.html)
 
-Verzió: **0.1.14** · Állapot: [HANDOFF.md](HANDOFF.md) · Térkép: [CODEMAP.md](CODEMAP.md)
+Verzió: **0.2** · Állapot: [HANDOFF.md](HANDOFF.md) · Térkép: [CODEMAP.md](CODEMAP.md)
 
 ![Kiemelt grafika](store/play/hu-HU/kiemelt_grafika_1024x500.png)
 
@@ -40,7 +40,8 @@ Verzió: **0.1.14** · Állapot: [HANDOFF.md](HANDOFF.md) · Térkép: [CODEMAP.
 
 1. Várudvar, 2. A királyi kertek, 3. Sas-szirt, 4. Dermedt bástya, 5. Vaskohó,
 6. Szélmalom-völgy, 7. Az elfeledett katakombák, 8. Árnyékszurdok,
-9. Feketeerdő erődje, 10. A Korona citadellája.
+9. Feketeerdő erődje, 10. A Korona citadellája, 11. Viharkikötő, 12. Homokváros,
+13. Kristálybánya, 14. Lápvilág, 15. Felhővár.
 
 Három nehézség: a nehezebb fokozaton hosszabb a pálya, több az ellenfél és az
 akadály. A kapu elérése nyitja a következő pályát.

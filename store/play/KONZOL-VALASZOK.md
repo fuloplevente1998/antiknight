@@ -1,4 +1,4 @@
-# Válaszok a Play Console kérdéseire (0.1.5)
+# Válaszok a Play Console kérdéseire (0.2)
 
 A kódhoz igazítva. Ha hirdetés, vásárlás, ranglista vagy hálózat kerül a
 játékba, ezeket újra kell tölteni.

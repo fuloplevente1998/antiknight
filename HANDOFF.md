@@ -29,6 +29,7 @@
 - **0.1.10**: szebb titkos termek, angol „s” a csizmánál,
   egyenletes segítő-kiosztás (`pickup.gd`); **MENTÉSEK** lap a főmenüben:
   automatikus + 3 kézi mentés dátummal, idővel, csak a telefonon.
+- **0.1.10 után**: 2D szakadékszél – árnyék és víz a kopott sarokkövek mögé ér.
 - Hang, angol nyelv, képminőség-fokozatok, önteszt, nehézségzár.
 - Teszt: CI-lista (`android-build.yml`).
 

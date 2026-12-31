@@ -19,7 +19,7 @@ func _verify() -> void:
     Progress.set_side_view(true)
     var saved := FileAccess.get_file_as_string(PATH)
     var test = SelfTest.start(self)
-    if not _check(test.legs.size() == 30, "Not every stage is played in both views"): return
+    if not _check(test.legs == [[10, true], [10, false], [1, true], [1, false]], "The hardest and the simplest stage belong to the round"): return
     test.legs = [[1, true], [1, false], [4, true], [10, false]]
     test.leg_time = 7.0
     test.captain_time = 3.0

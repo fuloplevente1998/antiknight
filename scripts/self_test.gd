@@ -1,6 +1,6 @@
 extends CanvasLayer
 # The game plays itself, in the test app only (see FrameMeter.wanted): a short
-# run on every stage in both views, measuring each frame. The summary says how
+# run on the hardest and the simplest stage in both views, measuring each frame. The summary says how
 # smooth it was and where it stalled. It outlives the stages it plays, and the
 # player's own save stays untouched (Progress.visit).
 
@@ -14,6 +14,8 @@ const SideWorldStage = preload("res://scripts/side_world_stage.gd")
 const UiKit = preload("res://scripts/ui_kit.gd")
 const TITLE := "res://scenes/title.tscn"
 const REPORT := "user://selftest.txt"
+# Most and fewest draw calls and triangles on average, shadows included.
+const PLAYED := [10, 1]
 const SEED := 72 # The same courses every time, so that two runs compare.
 const SETTLE := 1.5 # Seconds after a load (or a pause) that do not count.
 const STALL := 28.0 # Milliseconds: a frame this long is seen as a jerk.
@@ -43,7 +45,7 @@ var _button := Button.new()
 
 static func start(tree: SceneTree) -> CanvasLayer:
     var test: CanvasLayer = load("res://scripts/self_test.gd").new()
-    for number in range(1, Progress.STAGES + 1):
+    for number: int in PLAYED:
         test.legs.append([number, true])
         test.legs.append([number, false])
     tree.root.add_child(test)

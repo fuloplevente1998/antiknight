@@ -9,7 +9,7 @@ signal back_pressed
 signal difficulty_pressed
 signal home_pressed
 
-const StageGenerator = preload("res://scripts/stage_generator.gd")
+const StageList = preload("res://scripts/stage_list.gd")
 const Progress = preload("res://scripts/progress.gd")
 const Missions = preload("res://scripts/missions.gd")
 const STAR := preload("res://assets/ui/hud/icon_star.png")
@@ -120,7 +120,7 @@ func _build_card(number: int) -> Button:
     badge.add_child(digit)
     var caption := Label.new()
     caption.name = "Caption"
-    caption.text = StageGenerator.title(number)
+    caption.text = StageList.title(number)
     caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     UiKit.style_label(caption, 16 if caption.text.length() > 20 else 20, Color("#a89b84") if locked else UiKit.CREAM)
     card.add_child(caption)

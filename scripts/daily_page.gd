@@ -7,7 +7,7 @@ signal start_pressed
 
 const Progress = preload("res://scripts/progress.gd")
 const Daily = preload("res://scripts/daily.gd")
-const StageGenerator = preload("res://scripts/stage_generator.gd")
+const StageList = preload("res://scripts/stage_list.gd")
 const Medal := preload("res://scripts/daily_medal.gd")
 const Result := preload("res://scripts/stage_result.gd")
 const CARD := 760.0 # The widest the card gets lying down.
@@ -62,7 +62,7 @@ func setup(level: int) -> void:
     _medal.won = kept["done"]
     _card.add_child(_medal)
     _date = _label("Date", Daily.text(day), 20, UiKit.GOLD)
-    _name = _label("Stage", StageGenerator.title(number), 32, UiKit.CREAM, UiKit.TITLE)
+    _name = _label("Stage", StageList.title(number), 32, UiKit.CREAM, UiKit.TITLE)
     _state = _label("State", tr("A MAI JELVÉNY MÁR A TIÉD") if kept["done"] else tr("ÉRJ CÉLBA A MAI JELVÉNYÉRT"), 18, UiKit.CREAM)
     _hint = _label("Hint", tr("Ma mindenki ugyanezt a pályát kapja."), 16, Color(UiKit.CREAM, 0.75), UiKit.TEXT)
     _fact("Streak", tr("SOROZAT"), tr("%d NAP") % kept["streak"])

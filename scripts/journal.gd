@@ -5,7 +5,7 @@ extends Control
 signal back_pressed
 
 const Progress = preload("res://scripts/progress.gd")
-const StageGenerator = preload("res://scripts/stage_generator.gd")
+const StageList = preload("res://scripts/stage_list.gd")
 const LILY := preload("res://assets/ui/hud/icon_lily.png")
 const INK := Color("#2b1c14")
 # [title, text], both keys of assets/text/words.csv.
@@ -121,7 +121,7 @@ func _label(where: Control, font_size: int, tint: Color) -> Label:
 func show_page(number: int) -> void:
     open_page = number
     if number > 0:
-        _place.text = StageGenerator.title(number)
+        _place.text = StageList.title(number)
         _name.text = title(number)
         _text.text = tr(PAGES[number - 1][1])
     else:

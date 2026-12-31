@@ -9,7 +9,6 @@ const DailyPage = preload("res://scripts/daily_page.gd")
 const Sound = preload("res://scripts/sound.gd")
 const SavePage = preload("res://scripts/save_page.gd")
 const FrameMeter = preload("res://scripts/frame_meter.gd")
-const SelfTest = preload("res://scripts/self_test.gd")
 const StageDoor = preload("res://scripts/stage_door.gd")
 
 const KNIGHT := 0.27 # Where he stands in the picture, as a share of its width.
@@ -263,7 +262,8 @@ func _arrange_upright(safe: Rect2) -> void:
     _studio.position = Vector2(center-_studio.get_minimum_size().x*0.5, safe.end.y-56)
 
 func _run_self_test() -> void:
-    SelfTest.start(get_tree())
+    # Not preloaded: it brings in every stage's art, which the title must not wait for.
+    load("res://scripts/self_test.gd").start(get_tree())
 
 func _difficulty_text() -> String:
     return UiKit.difficulty_text(difficulty_index)

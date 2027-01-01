@@ -29,6 +29,24 @@ var _exposed := 0.0
 var _reach := 3.4
 var _time := 0.0
 
+# There is no wall beside the road: a beam for the torch to hang on.
+static func _post(foot: Vector3) -> MeshInstance3D:
+    var post := MeshInstance3D.new()
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = 0.07
+    mesh.bottom_radius = 0.1
+    mesh.height = 2.3
+    mesh.radial_segments = 8
+    mesh.rings = 0
+    var wood := StandardMaterial3D.new()
+    wood.albedo_color = Color(0.2, 0.13, 0.09)
+    wood.roughness = 0.9
+    mesh.material = wood
+    post.mesh = mesh
+    post.layers = 2 # The view from behind.
+    post.position = foot+Vector3(0, mesh.height*0.5, 0)
+    return post
+
 static func build(host: Node3D, course: Dictionary) -> Node3D:
     var root: Node3D = new()
     root.name = "Gimmicks"
@@ -65,10 +83,11 @@ func _dress(course: Dictionary) -> void:
                 for x: float in [-3.1, 3.1]:
                     var torch := Figure.make("thing_torch_wall")
                     torch.position = Vector3(x,land+0.7,z)
-                    torch.rotation.y = signf(x)*PI*0.5
+                    torch.rotation.y = -signf(x)*PI*0.5 # Out of the wall, over the road.
                     torch.scale = Vector3.ONE*1.6
                     add_child(torch)
-                    Scene3D.face(Paint.fire(self, Vector3(x,land+1.85,z-0.05), 0.9, fposmod(z+x,1.0)))
+                    add_child(_post(Vector3(x+signf(x)*0.07,land,z)))
+                    Scene3D.face(Paint.fire(self, Vector3(x-signf(x)*0.37,land+1.5,z-0.05), 0.9, fposmod(z+x,1.0)))
                 _lights.append(Vector3(0,y+2.7,z))
             else:
                 Art.side(self, "lamp", Vector3(2.0,y-0.05,z), 3.0)

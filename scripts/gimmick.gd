@@ -122,6 +122,7 @@ func _make_gate() -> void:
     _cards.append(Art.side(self, "gate", Vector3(-0.8,0,0), GATE.y))
     for i in range(4): # Modelled for the view from behind.
         _figures.append(_figure("thing_gate", Vector3((i-1.5)*1.35,0,0), GATE.y/3.0))
+        _figures[i].rotation.y = PI # The roses towards the hero.
     _show(_cards, "floor_y", position.y)
 
 func _run_gate(delta: float) -> void:

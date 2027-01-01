@@ -15,7 +15,7 @@
 
 ## Kiadás
 - main: **0.2 (kód 42)**, Levi engedte; a Play Console-ba Levi tölti fel.
-- Munkaág: **0.2.2 (kód 44)**, ezt teszi Levi a Console-ba. 0.2.1 óta 60 FPS
+- main: **0.2.3 (kód 45)**, 3D-modellek a 3D nézetben; Levi teszi a Console-ba. Következő kód: 46. 0.2.1 óta 60 FPS
   (Levi mérte). Új: betöltési takaró (`stage_door.gd`), előre fordított
   shaderek (`tools/collect_looks.gd` → `looks.tscn`; új anyag után újra futtatni),
   veszteséges képek 0.8-on (a CI régi importját `import_stamp.sh` dobja el),

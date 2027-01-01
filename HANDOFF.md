@@ -4,6 +4,7 @@
 - Kész: 39 modell `assets/figures/` (csere: `python3 -I tools/import_figures.py assets/figures <név>.glb`), `scripts/figure.gd`, `assets/materials/figure*.gdshader*`; bekötve: `painted_foe.gd`, `captain.gd`, `pickup.gd`, `gimmick.gd` (kapu, bokor), `gimmicks.gd` (fáklya), `warm_up.gd`. 2D-ben a képek maradnak.
 - Helyben zöld: `foes_smoke` side=0/1, `captains_smoke` (1. pálya), `world_art_smoke`.
 - Hátravan: a modellek átnézése játékbeli képeken, a gyengébbek javítása; kapu/bokor/fáklya/tárgyak képen; `tools/collect_looks.gd` (looks.tscn, új shaderek); méret: importálva kb. +27 MB tömörítés előtt; CODEMAP.
+- Lidérc (wisp) 3D-ben: modell helyett effekt (izzó mag, lángnyelvek, szikrák); 2D-ben marad a kép. Levi kérte.
 - Következő Play-feltöltés verziókódja legalább 45.
 
 ## Döntött

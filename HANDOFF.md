@@ -1,11 +1,10 @@
 # HANDOFF — AntiKnight állás (2026-12-31)
 
-## Folyamatban: 3D-modellek a 3D nézetben (munkaág, mainen NINCS)
+## Folyamatban: 3D-modellek a 3D nézetben (mainen, 0.2.3)
 - Kész: 39 modell `assets/figures/` (csere: `python3 -I tools/import_figures.py assets/figures <név>.glb`), `scripts/figure.gd`, `assets/materials/figure*.gdshader*`; bekötve: `painted_foe.gd`, `captain.gd`, `pickup.gd`, `gimmick.gd` (kapu, bokor), `gimmicks.gd` (fáklya), `warm_up.gd`. 2D-ben a képek maradnak.
 - Helyben zöld: `foes_smoke` side=0/1, `captains_smoke` (1. pálya), `world_art_smoke`.
-- Hátravan: a modellek átnézése játékbeli képeken, a gyengébbek javítása; kapu/bokor/fáklya/tárgyak képen; `tools/collect_looks.gd` (looks.tscn, új shaderek); méret: importálva kb. +27 MB tömörítés előtt; CODEMAP.
+- Mind a 33 alak játékbeli képen átnézve, rendben; kapu és fáklya a hős felé fordítva. Hátravan: bokor és felvehető tárgyak közeli képe; méretcsökkentés; CODEMAP.
 - Lidérc (wisp) 3D-ben: modell helyett effekt (izzó mag, lángnyelvek, szikrák); 2D-ben marad a kép. Levi kérte.
-- Következő Play-feltöltés verziókódja legalább 45.
 
 ## Döntött
 - Név: **AntiKnight**, csomag `com.fultechstudios.antiknight` (teszt: `.preview`).
@@ -14,7 +13,6 @@
   felületekre. A 3D-t Claude készíti, a képeket Muse.
 
 ## Kiadás
-- main: **0.2 (kód 42)**, Levi engedte; a Play Console-ba Levi tölti fel.
 - main: **0.2.3 (kód 45)**, 3D-modellek a 3D nézetben; Levi teszi a Console-ba. Következő kód: 46. 0.2.1 óta 60 FPS
   (Levi mérte). Új: betöltési takaró (`stage_door.gd`), előre fordított
   shaderek (`tools/collect_looks.gd` → `looks.tscn`; új anyag után újra futtatni),

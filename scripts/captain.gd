@@ -12,6 +12,7 @@ signal phase_changed(phase: int)
 const Progress = preload("res://scripts/progress.gd")
 const Slash = preload("res://scripts/slash_arc.gd")
 const Sound = preload("res://scripts/sound.gd")
+const Figure = preload("res://scripts/figure.gd")
 const SideWorldPaint = preload("res://scripts/side_world_paint.gd")
 const GimmickArt = preload("res://scripts/gimmick_art.gd")
 const Scene3D = preload("res://scripts/side_world_scene3d.gd")
@@ -72,6 +73,9 @@ var state := "pace" # pace, chase, wind, rush, burst, rest, stun, roar
 var home := Vector3.ZERO
 var style := {}
 var card: MeshInstance3D
+var _kit: Figure.Kit # His modelled shape for the view from behind,
+var _figure: Figure # set up when the hero first comes near in it.
+var _wind := 1.0 # Seconds of the present warning.
 var waves := [] # [node, direction, metres left, struck]
 var _clock := 0.0
 var _move := {}
@@ -139,6 +143,9 @@ func _build_visual() -> void:
     card.mesh = mesh
     card.material_override = skin(number, style.get("shade", Color.WHITE))
     visual_root.add_child(card)
+    _kit = Figure.kit("captain_%02d" % number)
+    if _kit:
+        card.layers = 4 # The side view only.
     base_scale = Vector3.ONE
     attack_marker = Art.cylinder(self, 0.14, 0.4, Vector3(0, float(style["tall"])-0.45, 0), Art.material(Color("#ffb73d")), true)
     attack_marker.visible = false
@@ -277,6 +284,7 @@ func _begin(id: String) -> void:
     _left = int(_move.get("times", _move.get("shots", 1)))
     state = "wind"
     _clock = float(_move["wind"])*[1.25, 1.0, 0.85][phases-1]/haste()
+    _wind = _clock
     attack_marker.visible = true
 
 func _strike(toward: Vector3) -> void:
@@ -310,6 +318,8 @@ func _next_blow(toward: Vector3) -> void:
     else:
         _swing()
         _clock = 0.42
+    if _figure:
+        _figure.strike(_clock if _left > 0 else 0.0)
     _way = toward
 
 func _swing() -> void:
@@ -339,6 +349,8 @@ func _ram(offset: Vector3, distance: float) -> void:
     if not _touched and distance < 1.5 and absf(offset.y) < 1.5:
         _touched = true
         _lean = 1.0
+        if _figure:
+            _figure.strike()
         _swing_only()
         _hurt(float(_move["hit"]))
 
@@ -356,6 +368,7 @@ func _step_behind(toward: Vector3) -> void:
     _left = 1
     state = "wind"
     _clock = 0.6
+    _wind = _clock
     attack_marker.visible = true
 
 func _rest(time: float) -> void:
@@ -502,6 +515,35 @@ var _fade := 1.0
 func _process(delta: float) -> void:
     if visual_root and is_instance_valid(player) and absf(player.global_position.z-global_position.z) < 45.0:
         _pose(delta)
+        _embody(get_parent().get("side_view") != true, delta)
+    else:
+        _embody(false, delta)
+
+func _embody(shown: bool, delta: float) -> void:
+    if _kit == null or not shown:
+        if _figure and _figure.visible:
+            _figure.rest(true)
+        return
+    if _figure == null:
+        _figure = Figure.make("captain_%02d" % number, style.get("shade", Color.WHITE))
+        _figure.position.y = -0.03
+        visual_root.add_child(_figure)
+    elif not _figure.visible:
+        _figure.rest(false)
+    _figure.look(_glow, _flash, 1.0-_glow if state == "wind" and _move.has("behind") else _fade)
+    _figure.rotation.x = -0.10+sin(_clock*9.0)*0.10 if state == "stun" and not dead else 0.0
+    if dead:
+        _figure.act("dead", 1.0, self, delta)
+    elif state == "wind":
+        _figure.act("wind", clampf(1.0-_clock/maxf(0.05, _wind), 0.0, 1.0), self, delta)
+    elif state == "roar":
+        _figure.act("wind", clampf(1.0-_clock/ROAR, 0.0, 1.0), self, delta)
+    elif state == "rush":
+        _figure.act("blow" if _touched else "charge", 1.0, self, delta)
+    elif state == "burst":
+        _figure.act("blow", 0.0, self, delta)
+    else:
+        _figure.act("", 0.0, self, delta)
 
 func _pose(delta: float) -> void:
     var camera := get_viewport().get_camera_3d() if is_inside_tree() else null

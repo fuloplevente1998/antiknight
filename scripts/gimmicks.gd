@@ -4,6 +4,7 @@ extends Node3D
 # each kind.
 const Gimmick = preload("res://scripts/gimmick.gd")
 const Art = preload("res://scripts/gimmick_art.gd")
+const Figure = preload("res://scripts/figure.gd")
 const Paint = preload("res://scripts/side_world_paint.gd")
 const Scene3D = preload("res://scripts/side_world_scene3d.gd")
 const VEIL = preload("res://assets/materials/gimmick_veil.gdshader")
@@ -62,7 +63,11 @@ func _dress(course: Dictionary) -> void:
                 Art.side(self, "torch_wall", Vector3(2.0,y+1.7,z), 1.2)
                 Paint.fire(self, Vector3(1.95,y+2.75,z+0.08), 0.9, fposmod(z,1.0))
                 for x: float in [-3.1, 3.1]:
-                    Art.scene(self, "torch_wall", Vector3(x,land+0.7,z), 1.3, 0.0, x > 0.0)
+                    var torch := Figure.make("thing_torch_wall")
+                    torch.position = Vector3(x,land+0.7,z)
+                    torch.rotation.y = signf(x)*PI*0.5
+                    torch.scale = Vector3.ONE*1.6
+                    add_child(torch)
                     Scene3D.face(Paint.fire(self, Vector3(x,land+1.85,z-0.05), 0.9, fposmod(z+x,1.0)))
                 _lights.append(Vector3(0,y+2.7,z))
             else:

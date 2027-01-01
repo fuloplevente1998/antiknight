@@ -2,6 +2,7 @@ extends Node3D
 # One moving part of a course (gimmick_plan.gd says where): it draws itself,
 # keeps its own time and asks where the hero is. Works alike in both views.
 const Art = preload("res://scripts/gimmick_art.gd")
+const Figure = preload("res://scripts/figure.gd")
 const Ferry = preload("res://scripts/moving_platform.gd")
 const Sound = preload("res://scripts/sound.gd")
 
@@ -41,6 +42,7 @@ var aim := Vector3.ZERO
 var _rest := 0.0 # Until it can hurt again.
 var _cards: Array[MeshInstance3D] = []
 var _more: Array[MeshInstance3D] = []
+var _figures: Array[Node3D] = []
 var _decks: Array[AnimatableBody3D] = []
 var _shape: CollisionShape3D
 var _rng := RandomNumberGenerator.new()
@@ -103,6 +105,13 @@ func _show(cards: Array, param: String, value: float) -> void:
     for card: MeshInstance3D in cards:
         card.set_instance_shader_parameter(param, value)
 
+func _figure(id: String, at: Vector3, size: float) -> Node3D:
+    var figure := Figure.make(id)
+    figure.position = at
+    figure.scale = Vector3.ONE*size
+    add_child(figure)
+    return figure
+
 # --- 2: garden gates sinking into the ground -------------------------------
 
 func _make_gate() -> void:
@@ -111,8 +120,8 @@ func _make_gate() -> void:
     add_child(body)
     _shape = Art.box(body, GATE, Vector3(0, GATE.y*0.5, 0))
     _cards.append(Art.side(self, "gate", Vector3(-0.8,0,0), GATE.y))
-    for i in range(3):
-        _cards.append(Art.scene(self, "gate", Vector3((i-1)*1.8,0,-0.3), GATE.y, 1.8, i == 0))
+    for i in range(4): # Modelled for the view from behind.
+        _figures.append(_figure("thing_gate", Vector3((i-1.5)*1.35,0,0), GATE.y/3.0))
     _show(_cards, "floor_y", position.y)
 
 func _run_gate(delta: float) -> void:
@@ -129,6 +138,8 @@ func _run_gate(delta: float) -> void:
     _shape.disabled = open
     for card in _cards:
         card.position.y = -sunk*(GATE.y+0.05)
+    for figure in _figures:
+        figure.position.y = -sunk*(GATE.y+0.05)
 
 func _occupied() -> bool:
     for body: Node3D in [game.player]+get_tree().get_nodes_in_group("enemies"):
@@ -389,9 +400,10 @@ func _run_torch() -> void:
 func _make_bush() -> void:
     _cards.append(Art.side(self, "bush", Vector3(-1.4,-0.12,0), 1.75, 2.8))
     for x: float in [-1.75, 1.75]:
-        _more.append(Art.scene(self, "bush", Vector3(x,-0.1,0.2), 1.5, 2.2, x > 0.0))
-    _more.append(Art.scene(self, "bush", Vector3(0,-0.1,1.1), 0.8, 2.4))
-    _more.append(Art.scene(self, "bush", Vector3(0,-0.1,-1.1), 0.7, 2.4, true))
+        _figure("thing_bush", Vector3(x,-0.1,0.2), 1.5).rotation.y = x
+    for x: float in [-0.75, 0.75]:
+        _figure("thing_bush", Vector3(x,-0.1,1.1), 0.85).rotation.y = 2.0+x
+        _figure("thing_bush", Vector3(-x,-0.1,-1.1), 0.7).rotation.y = 4.0+x
 
 func _run_bush() -> void:
     inside = _near(1.4) and absf(_soles()) < 0.8

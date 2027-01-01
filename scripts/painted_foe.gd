@@ -5,6 +5,7 @@ extends "res://scripts/enemy.gd"
 const Card = preload("res://scripts/foe_card.gd")
 const Shot = preload("res://scripts/foe_shot.gd")
 const Captain = preload("res://scripts/captain.gd")
+const Figure = preload("res://scripts/figure.gd")
 const FoeArt = preload("res://scripts/foe_art.gd")
 const Slash = preload("res://scripts/slash_arc.gd")
 const Sound = preload("res://scripts/sound.gd")
@@ -49,6 +50,9 @@ var _over := 0.0 # Height a flier keeps over the ground now.
 var _ground := 0.0
 var _heading := 1.0
 var _card: MeshInstance3D
+var _kit: Figure.Kit # Its modelled shape, held from the start of the stage
+var _figure: Figure # and set up when the hero first comes near in the 3D view.
+var _rod: Node3D # What leaves the hand with the throw.
 var _glow := 0.0
 var _flash := 0.0
 var _down := 0.0
@@ -85,6 +89,9 @@ func _build_visual() -> void:
     if archetype != "wisp":
         var light: Color = Captain.STYLES.get(int(get_parent().get("stage_number")), {}).get("shade", Color.WHITE)
         _card.set_instance_shader_parameter("shade", Vector3(light.r, light.g, light.b))
+    _kit = Figure.kit("foe_"+archetype)
+    if _kit:
+        _card.layers = 4 # The side view only.
     attack_marker = Art.cylinder(self, 0.18, 0.5, Vector3(0, 2.5, 0), Art.material(Color("#ffb73d")), true)
     attack_marker.visible = false
     rotation.y = PI # Towards the hero, who comes from the start of the road.
@@ -196,6 +203,8 @@ func _begin(off: Vector3) -> void:
     _turn("act", style["act"])
     _hit = false
     _beats = 0
+    if _figure and _figure.animation and archetype != "wolfman":
+        _figure.strike(0.45 if archetype == "duelist" else 0.0)
     _aim = Vector3(off.x, 0, off.z).normalized()
     if _in_side_view():
         _aim = Vector3(0, 0, 1.0 if off.z >= 0.0 else -1.0)
@@ -252,6 +261,8 @@ func _act(_delta: float, off: Vector3) -> Vector3:
             # Three quick blows: the later two follow a hero who stays.
             if _beats < 3 and _clock <= 0.95-_beats*0.4:
                 _beats += 1
+                if _figure:
+                    _figure.strike(0.4 if _beats < 3 else 0.0)
                 _strike(style["reach"], damage)
                 Slash.swing(self, 2.1, _in_side_view(), _beats == 3)
         "duelist":
@@ -260,6 +271,8 @@ func _act(_delta: float, off: Vector3) -> Vector3:
             if _beats == 0 and gone > 0.45:
                 _beats = 1
                 _hit = false
+                if _figure:
+                    _figure.strike()
                 Slash.swing(self, 2.4, _in_side_view(), true)
             return _aim*5.0*move_speed/style["speed"]*(1.0 if gone < 0.8 else 0.3)
         "boar":
@@ -443,6 +456,8 @@ func _fall() -> void:
     defeated.emit()
     var tween := create_tween()
     tween.tween_property(self, "_down", 1.0, 0.28).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+    if _figure and _figure.visible and _figure.animation:
+        tween.tween_interval(0.4) # The modelled one goes down in its own time.
     tween.tween_property(self, "_fade", 0.0, 0.3)
     tween.tween_callback(queue_free)
 
@@ -457,6 +472,46 @@ func _process(delta: float) -> void:
     _card.visible = close
     if close:
         _pose(delta)
+    _embody(close and not _in_side_view(), delta)
+
+# The modelled shape, for the view from behind.
+func _embody(shown: bool, delta: float) -> void:
+    if _kit == null or not shown:
+        if _figure and _figure.visible:
+            _figure.rest(true)
+        return
+    if _figure == null:
+        _figure = Figure.make("foe_"+archetype, Captain.STYLES.get(int(get_parent().get("stage_number")), {}).get("shade", Color.WHITE))
+        _figure.position.y = 0.0 if style.has("flies") else -SOLE-0.02
+        visual_root.add_child(_figure)
+        _rod = _figure.part("WeaponPivot") if archetype == "thrower" else null
+    elif not _figure.visible:
+        _figure.rest(false)
+    _figure.look(_glow, _flash, _fade)
+    if archetype == "boar":
+        var run := 1.0 if state == "act" else _pace
+        _figure.gallop(_walk*0.75, run, 0.35*_glow+(0.25 if state == "act" else 0.0))
+        _figure.rotation.z = _down*1.45+(sin(_clock*14.0)*0.06 if state == "stun" else 0.0)
+        return
+    if style.has("flies"):
+        var hangs: bool = archetype == "bat" and not dead and global_position.distance_to(player.global_position) > aggro_range*sight
+        var stoops: bool = archetype == "crow" and state == "act" and _clock > 0.4
+        _figure.flap(-0.9 if hangs else 0.75 if stoops else sin(_walk*1.3)*1.0)
+        _figure.rotation = Vector3(0.5 if stoops else _down*0.6, 0, move_toward(_figure.rotation.z, PI, delta*6.0) if hangs else move_toward(_figure.rotation.z, _down*1.2, delta*6.0))
+        return
+    if _rod:
+        _rod.visible = state not in ["act", "rest"]
+    _figure.rotation.y = -TAU*clampf(1.0-_clock/style["act"], 0.0, 1.0)*2.0 if archetype == "duelist" and state == "act" else 0.0
+    if dead:
+        _figure.act("dead", 1.0, self, delta)
+    elif state == "wind":
+        _figure.act("wind", _glow, self, delta)
+    elif state == "act":
+        _figure.act("blow" if archetype != "wolfman" or _beats > 0 else "", 0.0, self, delta)
+    elif state == "heap":
+        _figure.act("heap", minf(RISES-_clock, _clock), self, delta)
+    else:
+        _figure.act("", 0.0, self, delta)
 
 func _pose(delta: float) -> void:
     var camera := get_viewport().get_camera_3d()

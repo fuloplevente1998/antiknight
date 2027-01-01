@@ -4,6 +4,8 @@ extends Node3D
 # for a few frames at the start, as specks before the camera. The phone builds
 # its drawing programs then, and not at the first blow, where it would stall.
 
+const Figure = preload("res://scripts/figure.gd")
+const BONELESS := ["foe_boar", "foe_crow", "foe_bat"]
 const FoeCard = preload("res://scripts/foe_card.gd")
 const PaintedFoe = preload("res://scripts/painted_foe.gd")
 const Art = preload("res://scripts/art.gd")
@@ -75,6 +77,21 @@ func _fill(game: Node3D) -> void:
         if foe.archetype not in kinds and foe.visual_root and not PaintedFoe.knows(foe.archetype):
             kinds.append(foe.archetype)
             add_child(foe.visual_root.duplicate(0))
+    # The modelled ones; of each build, one that is fading as well.
+    var models := {}
+    for foe in game.get_tree().get_nodes_in_group("enemies"):
+        if foe.get("_kit") != null:
+            models["captain_%02d" % foe.number if foe.archetype == "captain" else "foe_"+foe.archetype] = true
+    var faded := {}
+    for id: String in models:
+        for fade: float in [1.0, 0.9]:
+            if fade < 1.0 and faded.has(id in BONELESS):
+                continue
+            var figure := Figure.make(id)
+            figure.look(0.0, 0.0, fade)
+            add_child(figure)
+            if fade < 1.0:
+                faded[id in BONELESS] = true
 
 # One of each picture and surface that waits further down the road or has not
 # shown yet (a spout of lava, a trap, the captain's gate), shrunk to a speck.

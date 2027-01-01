@@ -2,8 +2,10 @@ extends Area3D
 
 # Helpers lying on the course: a healing flask, a warding shield, a burning
 # blade and winged boots; and what is kept for good: golden lilies and journal
-# pages (keepsakes.gd lays those). One painted card serves both cameras.
+# pages (keepsakes.gd lays those). A painted card for both cameras, or for the
+# side view only where there is a model for the other one.
 
+const Figure = preload("res://scripts/figure.gd")
 const ART := {
     "heal": preload("res://assets/pickups/heal.webp"),
     "shield": preload("res://assets/pickups/shield.webp"),
@@ -28,6 +30,7 @@ var upper := false # Lies on the upper way, taken only from up there.
 var _age := 0.0
 var _icon: Sprite3D
 var _halo: Sprite3D
+var _figure: Figure
 
 # Spots come from the course seed, so a retry finds them in the same places.
 static func scatter(game: Node3D, course: Dictionary, height_at: Callable, end: float) -> void:
@@ -77,8 +80,14 @@ func _ready() -> void:
     _halo = _card(GLOW, SIZE*1.9, TINT[kind], -1)
     _icon = _card(ART[kind], SIZE, Color.WHITE, 1)
     _age = fposmod(position.z, TAU)
+    if Figure.has("pickup_"+kind):
+        _icon.layers = 4
+        _figure = Figure.make("pickup_"+kind)
+        _figure.scale = Vector3.ONE*1.15
+        add_child(_figure)
     if had:
         _icon.modulate.a = 0.35
+        _follow()
         _halo.visible = false
         return
     body_entered.connect(_on_body_entered)
@@ -103,6 +112,16 @@ func _process(delta: float) -> void:
     var there := _clear_of_camera()
     _icon.modulate.a = there*(0.35 if had else 1.0)
     _halo.modulate.a = there*(0.85+sin(_age*3.1)*0.15)
+    _follow()
+
+# The model does as the card does, and turns about.
+func _follow() -> void:
+    if _figure:
+        _figure.position.y = _icon.position.y
+        # Mostly seen from the front: it swings more than it spins.
+        _figure.rotation.y = PI+sin(_age*1.5)*0.9
+        _figure.visible = _icon.modulate.a > 0.01
+        _figure.look(0.0, 0.0, _icon.modulate.a)
 
 # Missed and left behind, it must not float right before the camera behind the hero.
 func _clear_of_camera() -> float:
@@ -125,4 +144,6 @@ func _on_body_entered(body: Node3D) -> void:
     burst.tween_property(_icon, "modulate:a", 0.0, 0.25).set_delay(0.2)
     burst.tween_property(_halo, "scale", Vector3.ONE*2.2, 0.35).set_ease(Tween.EASE_OUT)
     burst.tween_property(_halo, "modulate:a", 0.0, 0.35)
+    if _figure:
+        burst.tween_method(func(_part: float) -> void: _follow(), 0.0, 1.0, 0.45)
     burst.chain().tween_callback(queue_free)

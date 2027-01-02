@@ -1,59 +1,51 @@
-# HANDOFF — AntiKnight állás (2026-12-31)
+# HANDOFF — AntiKnight
 
-## Folyamatban: 3D-modellek a 3D nézetben (mainen, 0.2.3)
-- Kész: 39 modell `assets/figures/` (csere: `python3 -I tools/import_figures.py assets/figures <név>.glb`), `scripts/figure.gd`, `assets/materials/figure*.gdshader*`; bekötve: `painted_foe.gd`, `captain.gd`, `pickup.gd`, `gimmick.gd` (kapu, bokor), `gimmicks.gd` (fáklya), `warm_up.gd`. 2D-ben a képek maradnak.
-- Helyben zöld: `foes_smoke` side=0/1, `captains_smoke` (1. pálya), `world_art_smoke`.
-- Mind a 33 alak játékbeli képen átnézve, rendben; kapu és fáklya a hős felé fordítva. Hátravan: bokor és felvehető tárgyak közeli képe; méretcsökkentés; CODEMAP.
-- Lidérc (wisp) 3D-ben: modell helyett effekt (izzó mag, lángnyelvek, szikrák); 2D-ben marad a kép. Codex csinálja.
+## Kész
 
-## Döntött
-- Név: **AntiKnight**, csomag `com.fultechstudios.antiknight` (teszt: `.preview`).
-  Godot 4.7.2. Irány: issue #9, `docs/BOVITESI-TERV.md` (mind a 6 fázis kell).
-- Stílus: a 10 mockup. 2D teljesen oldalnézetes; a 3D a 2D képeit süti egyszerű
-  felületekre. A 3D-t Claude készíti, a képeket Muse.
+- Ág `codex/liderc-3d`, alap `claude/eloquent-edison-olh2bd` (`99421af`).
+- Lidérc: a 3D nézetben gömbölyű izzó mag, hat lángnyelv és szikrák. A mozgás,
+  a 0,9 s-os robbanási jelzés, a találat és a kialvás a meglévő állapotból él.
+  A 2D nézetben a festett kártya látszik. Az 5., 10. és 14. pálya 3D
+  előmelegítése egy effektpéldányt rajzol. Egy lidérc 576 háromszög, 3
+  rajzhívás Godot 4.7.2 Mobile alatt. A képpárok a chatben vannak.
+- A 3D ugróblokkok hátul és kétoldalt is zártak. A teljes szélességű statikus
+  ütköző ugyanott tartja meg a játékost mindkét irányból.
+- A kapitányarénák üstje és hordója 3D modellt kapott a meglévő modellkészletből.
+  A 2D kép, a felborítás, a gurulás és a kapitányra gyakorolt hatás megmaradt.
+- Az előmelegítés csak az aktív nézethez tartozó geometriákat másolja. A
+  3D-ben rejtett festett ellenfélkártyák rajzparaméterei nem frissülnek.
+  Az 5., 10. és 14. pálya 3D előmelegítése 239→170, 255→173 és 236→170
+  geometriai példány. A 17 menükép és a 11 járdadomborzat importja együtt
+  15,44 MiB-bal kisebb. A járda 512-es segédtextúráját Mobile alatt képen
+  is ellenőriztem a 2. és 14. pályán.
+- `looks.tscn` újragenerálva (`tools/collect_looks.gd`).
+- Godot 4.7.2 alatt zöld a `foes_smoke` mindkét nézetben, a `captains_smoke`
+  az 1–2. pályán, a `side_view_smoke` és a célzott `scene_quality_smoke`.
 
-## Kiadás
-- main: **0.2.3 (kód 45)**, 3D-modellek a 3D nézetben; Levi teszi a Console-ba. Következő kód: 46. 0.2.1 óta 60 FPS
-  (Levi mérte). Új: betöltési takaró (`stage_door.gd`), előre fordított
-  shaderek (`tools/collect_looks.gd` → `looks.tscn`; új anyag után újra futtatni),
-  veszteséges képek 0.8-on (a CI régi importját `import_stamp.sh` dobja el),
-  3D szakadékperem (`_ledge`, `_rims`), 2D kamera: a fő út mindig látszik
-  (`KEEP`). Main csak Levi szavára.
-- Weboldal ÉLES: https://fuloplevente1998.github.io/antiknight/ (`web/`,
-  `pages.yml`). Play-megjelenéskor a gomb linkre cserélendő (`web/index.html`).
-- Play-csomag: `store/play/`. Aláíró titkok a GitHubon, a `.jks` Levinél.
+## Folyamatban / blokkolt
 
-## Kész (ág: claude/eloquent-edison-olh2bd)
-- 15 kevert pálya 2D-ben és 3D-ben (11–15: kikötő, bazár, kristálybánya, láp,
-  felhővár); nehézség = hossz + ellenfél + akadály. A következő nehézséget a
-  10. pálya nyitja.
-- Bővítési terv 1–6. fázis: csillagok, felső út, liliomok, napló, fogások,
-  titkok, kapitányok, képességek, napi kihívás, pontszám, 3 kézi mentés.
-- **0.1.14**: küldetések (`missions.gd`), KOVÁCSMŰHELY (`upgrades.gd`), VÉGTELEN
-  mód (`endless.gd`), szakadékperem földdel, álló nézet javítva.
-- **19 új ellenfél** Muse képeiből (`painted_foe.gd` `KINDS`, kártya:
-  `foe_card.gd`, lövedék: `foe_shot.gd`, belépő: `foes.gd`); kiosztás:
-  `side_worlds.gd` `foes`/`extra`. Képimport: `tools/import_muse_foes.py`.
-- **3D látvány-kör**: hajladozó rét (`side_world_meadow.gd`), moha, domborulat és távoli levegő a festett shaderekben, akadályok
-  lekerekített talpa árnyékkal, kövekkel, fűvel (`side_world_scene3d.gd` `block()`).
-- **Vándorló nap** a 8 napos pályán: 3D `side_world_light.gd`, 2D
-  `side_daylight.gd`; teszt `daylight_smoke`.
-- Képhiba-tesztek a build előtt; hibánál nem készül APK (`android-build.yml`).
+- Az SM-A576B pályabetöltéskori képkockaideje és az új APK teljes mérete
+  még mérendő. Asztalon a Mobile előnézet szoftveres Vulkanon fut.
+- A kapitányaréna csillárja és karja még festett kártyát használ a 3D-ben.
+- A modellkörben korábban bekötött 39 modell, a kapu, a bokor, a fáklya és a
+  felvehetők teljes játékbeli vizuális átnézése hátravan.
 
 ## Következő
-1. Lidérc 3D-effekt: Codex (Sol 6.2 vezet, Astra 6.3 High rajzol), ág
-   `codex/liderc-3d`, feladat: `docs/codex/LIDERC-3D.md`.
-2. Levi próbája a 0.2.3-mal: önteszt; a 3. pálya közepi lagg oka nincs igazolva.
-3. Gyengébb modellek javítása: denevér, farkasember, 9. és 14. kapitány.
 
-## Tudni kell
-- `tools/ground_side_props.py` egyszer futott le a képeken, újra NE.
-- A smoke „OK"-t írhat bukott assert mellett is: a SCRIPT ERROR számít.
-- Nézetváltás tesztből: `Player/CameraPivot.set_view()`, nem `set_side_view`.
-- Mentés: `user://reverse_platformer_progress.cfg`, kompatibilis marad.
+- Levi engedélye után Android-build, majd próba a 2., 5., 10. és 14. pályán.
+  Mérendő az első másodpercek képkockaideje, az első lidérc és az APK mérete.
+- Másik hátulról átjárható akadálynál a pályaszám és a hely kell. A
+  szakadékperem és a felső út külön pályaelem.
 
-## Hiányzik
-- Mért telefonos FPS a végtelen módban.
+## Kiadás és munkaszabály
 
-## Szabály
-Push/merge/Play csak Levi szavára. Jelentés: kész/folyamatban/hibás külön.
+- Main és Play-kiinduló verzió 0.2.3 (45), következő Play-kód legalább 46.
+  Csomag `com.fultechstudios.antiknight`, tesztcsomag `.preview`.
+  Push, merge, CI-build és Play csak Levi szavára. PR #19 érintetlen.
+- Godot 4.7.2 Mobile. A CI-n a `SCRIPT ERROR` és `ERROR:` akkor is bukás,
+  ha a smoke `OK`-t ír. Új shader után futtasd a `collect_looks.gd` eszközt.
+- Mentés `user://reverse_platformer_progress.cfg`, visszafelé kompatibilis.
+  Tesztből nézetváltás `Player/CameraPivot.set_view()`. A
+  `tools/ground_side_props.py` egyszer lefutott, újra ne futtasd.
+- Play-csomag `store/play/`, weboldal `web/`, a `.jks` Levinél van.
+  Az irány az issue #9 és a `docs/BOVITESI-TERV.md`.

@@ -135,8 +135,9 @@ func _raise_to_safe_center(actor: CharacterBody3D, excluded: Array[RID]) -> void
         return
     var query := PhysicsRayQueryParameters3D.create(actor.global_position + Vector3.UP * 8.0, actor.global_position - Vector3.UP * 2.0)
     query.exclude = excluded
-    if actor != player and upper_way:
-        query.collision_mask = 0xFFFFFFFF & ~upper_way.BIT # Never lifted onto the second route.
+    if upper_way:
+        # A view switch repositions the terrace separately from the main floor.
+        query.collision_mask &= ~upper_way.BIT
     var hit := get_world_3d().direct_space_state.intersect_ray(query)
     if not hit.is_empty():
         actor.global_position.y = maxf(actor.global_position.y, float(hit.position.y) + 0.92)

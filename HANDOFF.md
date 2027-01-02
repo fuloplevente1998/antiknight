@@ -10,8 +10,11 @@
   rajzhívás Godot 4.7.2 Mobile alatt. A képpárok a chatben vannak.
 - A 3D ugróblokkok hátul és kétoldalt is zártak. A teljes szélességű statikus
   ütköző ugyanott tartja meg a játékost mindkét irányból.
+- A 3D teraszlapok és kőlépcsők zártak, a lépcsők hátulról is ütköznek.
+  A lelépőknek hátfala van. A 2D felső út egyirányú maradt. Ellenőrizve
+  a 2., 7. és 14. pályán, valamint `upper_way_smoke` alatt.
 - A kapitányarénák üstje és hordója 3D modellt kapott a meglévő modellkészletből.
-  A 2D kép, a felborítás, a gurulás és a kapitányra gyakorolt hatás megmaradt.
+  A csillár, az arénakar és a titkos kar is 3D-ben kész. Tesztelve a 7. pályán.
 - Az előmelegítés csak az aktív nézethez tartozó geometriákat másolja. A
   3D-ben rejtett festett ellenfélkártyák rajzparaméterei nem frissülnek.
   Az 5., 10. és 14. pálya 3D előmelegítése 239→170, 255→173 és 236→170
@@ -21,21 +24,17 @@
 - `looks.tscn` újragenerálva (`tools/collect_looks.gd`).
 - Godot 4.7.2 alatt zöld a `foes_smoke` mindkét nézetben, a `captains_smoke`
   az 1–2. pályán, a `side_view_smoke` és a célzott `scene_quality_smoke`.
+- Helyi Android teszt-APK 0.2.3 (45), arm64, 156,33 MiB, ellenőrzött tesztaláírás
+  és 110 előfordított Mobile shaderfájl. A letöltés a chatben van.
 
 ## Folyamatban / blokkolt
 
-- Az SM-A576B pályabetöltéskori képkockaideje és az új APK teljes mérete
-  még mérendő. Asztalon a Mobile előnézet szoftveres Vulkanon fut.
-- A kapitányaréna csillárja és karja még festett kártyát használ a 3D-ben.
-- A modellkörben korábban bekötött 39 modell, a kapu, a bokor, a fáklya és a
-  felvehetők teljes játékbeli vizuális átnézése hátravan.
+- Az SM-A576B telepítési próbája és képkockaideje még mérendő.
 
 ## Következő
 
-- Levi engedélye után Android-build, majd próba a 2., 5., 10. és 14. pályán.
-  Mérendő az első másodpercek képkockaideje, az első lidérc és az APK mérete.
-- Másik hátulról átjárható akadálynál a pályaszám és a hely kell. A
-  szakadékperem és a felső út külön pályaelem.
+- Telefonos próba a 2., 5., 7., 10. és 14. pályán. Mérendő a pályakezdés
+  képkockaideje, az első lidérc, valamint a teraszok oda-vissza bejárása.
 
 ## Kiadás és munkaszabály
 

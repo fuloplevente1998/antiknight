@@ -5,6 +5,7 @@ const Art = preload("res://scripts/gimmick_art.gd")
 const Paint = preload("res://scripts/side_world_paint.gd")
 const Scene3D = preload("res://scripts/side_world_scene3d.gd")
 const Scenery = preload("res://scripts/world_scenery.gd")
+const Props = preload("res://scripts/arena_props.gd")
 const Sound = preload("res://scripts/sound.gd")
 const REACH := 2.5
 const ROLL := 8.0
@@ -70,9 +71,10 @@ func _dress() -> void:
             _cards = [Art.side(self, "cauldron", Vector3(0.7,-0.03,0), 1.45), bowl]
             _more = [_flame(Vector3(0.75,1.0,0), 1.0, true), _flame(Vector3(1.35,1.0,0.05), 1.0, false)]
         "chandelier":
-            _cards = [Art.side(self, "chandelier", Vector3(0.4,HIGH,HANGS), 2.7), Art.scene(self, "chandelier", Vector3(0,HIGH,HANGS), 2.7)]
-            _more = [Art.side(self, "lever", Vector3(0.9,-0.03,0), 1.25), Art.scene(self, "lever", Vector3(1.9,-0.03,0), 1.25)]
-            for card: Node3D in [Art.side(self, "lever_down", Vector3(0.9,-0.03,0), 1.05), Art.scene(self, "lever_down", Vector3(1.9,-0.03,0), 1.05)]:
+            var lever_spot := Vector3(1.9,-0.03,0)
+            _cards = [Art.side(self, "chandelier", Vector3(0.4,HIGH,HANGS), 2.7), Props.chandelier(self, Vector3(0,HIGH,HANGS))]
+            _more = [Art.side(self, "lever", Vector3(0.9,-0.03,0), 1.25), Props.lever(self, lever_spot, false)]
+            for card: Node3D in [Art.side(self, "lever_down", Vector3(0.9,-0.03,0), 1.05), Props.lever(self, lever_spot, true)]:
                 card.visible = false
                 _more.append(card)
 

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b13huonuavae2"
-path="res://.godot/imported/stage1_barrel.glb-d2c78aa95220417453ebcf62785f5b52.scn"
+uid="uid://cjujci4m700lh"
+path="res://.godot/imported/arena_brazier.glb-7154e4544f4c2d03e045426beb5bb737.scn"
 
 [deps]
 
-source_file="res://assets/models/stage1_barrel.glb"
-dest_files=["res://.godot/imported/stage1_barrel.glb-d2c78aa95220417453ebcf62785f5b52.scn"]
+source_file="res://assets/models/arena_brazier.glb"
+dest_files=["res://.godot/imported/arena_brazier.glb-7154e4544f4c2d03e045426beb5bb737.scn"]
 
 [params]
 

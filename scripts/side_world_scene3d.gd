@@ -1145,7 +1145,7 @@ func _slab(tool: SurfaceTool, x0: float, x1: float, z0: float, z1: float, top: f
 
 # --- Plain bodies ---------------------------------------------------------
 
-# Skin of a jump block: stone faces, the world's slab along its front edge.
+# Skin of a jump block: closed sides and a slab along its front edge.
 func block(parent: Node3D, width: float, height: float, depth: float) -> void:
     var tool := _tool()
     var half := width*0.5
@@ -1164,7 +1164,18 @@ func block(parent: Node3D, width: float, height: float, depth: float) -> void:
             var row: Array = rows[pick[1]]
             corners.append([Vector3(pick[0],row[0],z-row[1]), Vector2(pick[0]/span,(down if pick[1] == k else next)/_down), row[2]])
         _quad(tool, corners, Vector3(0, float(k)*0.25, -1).normalized())
+        var top: Array = rows[k]
+        var foot: Array = rows[k+1]
+        for side: float in [-1.0, 1.0]:
+            var x := half*side
+            var ends := [[Vector3(x,top[0],z-top[1]),top[2]], [Vector3(x,top[0],-z),top[2]],
+                [Vector3(x,foot[0],-z),foot[2]], [Vector3(x,foot[0],z-foot[1]),foot[2]]]
+            if side > 0.0:
+                ends.reverse()
+            _quad(tool, _corners(ends, 2, 1), Vector3(side,0,0))
         down = next
+    _quad(tool, _corners([[Vector3(half,height,-z),0.84], [Vector3(-half,height,-z),0.84],
+        [Vector3(-half,-0.02,-z),0.55], [Vector3(half,-0.02,-z),0.55]], 0, 1), Vector3.BACK)
     var rng := RandomNumberGenerator.new()
     rng.seed = int(world_z*10.0)+17
     _rubble(tool, Vector3(-half,0,z-0.16), Vector3(half,0,z-0.16), 1.0, rng)

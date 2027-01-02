@@ -1,6 +1,6 @@
 extends Node3D
-# The second route is solid masonry in 3D. In the side view a platform only
-# catches the hero when the hero's soles are above it and coming down.
+# Ordinary terraces are solid in 3D. Side platforms and hidden shelves only
+# catch the hero when the hero's soles are above them and coming down.
 const Paint = preload("res://scripts/side_world_paint.gd")
 const Enemy = preload("res://scripts/enemy.gd")
 const Pickup = preload("res://scripts/pickup.gd")
@@ -108,7 +108,7 @@ func _shape() -> void:
         box.size = Vector3(SIDE_WIDTH if side else TERRACE.y-TERRACE.x, part[2]-bottom, part[1]-part[0])
         body.position.x = 0.0 if side else (TERRACE.x+TERRACE.y)*0.5
         body.position.y = (part[2]+bottom)*0.5
-        body.collision_layer = 0 if side else BIT
+        body.collision_layer = BIT if not side and part[3] != "hidden" else 0
 
 static func step_foot(part: Array, height_at: Callable) -> float:
     var low := minf(height_at.call(part[0]+0.3), height_at.call(part[1]-0.3))-0.1
@@ -143,7 +143,8 @@ func _physics_process(_delta: float) -> void:
     for i in range(parts.size()):
         var part: Array = parts[i]
         var on: bool = falling and z > part[0]-0.8 and z < part[1]+0.8 and feet >= part[2]-0.08
-        var layer := BIT if not side or on else 0
+        var solid: bool = not side and part[3] != "hidden"
+        var layer := BIT if solid or on else 0
         if bodies[i].collision_layer != layer:
             bodies[i].collision_layer = layer
         if over_terrace and on and feet < part[2]+0.12:

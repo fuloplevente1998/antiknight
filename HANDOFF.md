@@ -11,8 +11,8 @@
 - A 3D ugróblokkok hátul és kétoldalt is zártak. A teljes szélességű statikus
   ütköző ugyanott tartja meg a játékost mindkét irányból.
 - A 3D teraszlapok és kőlépcsők zártak, a lépcsők hátulról is ütköznek.
-  A lelépőknek hátfala van. A 2D felső út egyirányú maradt. Ellenőrizve
-  a 2., 7. és 14. pályán, valamint `upper_way_smoke` alatt.
+  A 2D felső út és a dupla ugrással elérhető rejtett lapok egyirányúak.
+  A hosszabb pályák árkádjai egyszerűbbek a háromszögkeret tartásához.
 - A kapitányarénák üstje és hordója 3D modellt kapott a meglévő modellkészletből.
   A csillár, az arénakar és a titkos kar is 3D-ben kész. Tesztelve a 7. pályán.
 - Az előmelegítés csak az aktív nézethez tartozó geometriákat másolja. A
@@ -26,6 +26,7 @@
   az 1–2. pályán, a `side_view_smoke` és a célzott `scene_quality_smoke`.
 - Helyi Android teszt-APK 0.2.3 (45), arm64, 156,33 MiB, ellenőrzött tesztaláírás
   és 110 előfordított Mobile shaderfájl. A letöltés a chatben van.
+- A GitHub kézi `preview_only` futás az eddigi tesztaláírókulcsot használja.
 
 ## Folyamatban / blokkolt
 
@@ -33,8 +34,8 @@
 
 ## Következő
 
-- Telefonos próba a 2., 5., 7., 10. és 14. pályán. Mérendő a pályakezdés
-  képkockaideje, az első lidérc, valamint a teraszok oda-vissza bejárása.
+- Telefonos próba a 2., 5., 7. és 14. pályán. Mérendő a pályakezdés képkockaideje
+  és az első lidérc, majd teraszpróba mindkét irányból.
 
 ## Kiadás és munkaszabály
 

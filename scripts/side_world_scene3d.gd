@@ -92,6 +92,7 @@ const LEDGE := Vector2(0.16, 0.36) # Thinnest and thickest of the broken stones 
 const REACH := 2.4
 const DECK := Upper.TERRACE_THICK
 const POST_OFF := 0.55 # Its posts stand this far from a gap.
+const DETAILED_TERRACE_LENGTH := 720.0
 const BLAZE := 1.55 # Fires of the 3D view against those of the side view.
 const KETTLES := {"ust": 0.75, "olvasztotegely": 0.7} # Burn in the 3D view only.
 const TURN := -0.24 # The pictures face the 3D camera, which looks across the way.
@@ -986,6 +987,7 @@ func _terrace(parts: Array, under := []) -> void:
     var far: float = Upper.TERRACE.y
     var post := far-0.24 # The middle of the posts.
     var height_at := func(z: float) -> float: return Course.height_at(_course, z)
+    var compact: bool = _course["end"] >= DETAILED_TERRACE_LENGTH
     for part: Array in parts:
         var z0: float = part[0]
         var z1: float = part[1]
@@ -1006,25 +1008,25 @@ func _terrace(parts: Array, under := []) -> void:
                     if z > low[0]-0.2 and z < low[1]+0.2 and low[2] < top-0.5:
                         foot = maxf(foot, low[2])
                 var neck := top-DECK
-                if neck-foot > 1.2:
+                if compact:
+                    _slab(stones, post-0.24, post+0.24, z-0.24, z+0.24, neck, foot, 0.92)
+                elif neck-foot > 1.2:
                     _pillar(stones, Vector3(post,0,z), Vector2(0.24,0.24), [[neck,0.12,0.92], [neck-0.3,-0.04,0.7],
                         [foot+0.5,-0.02,0.86], [foot,0.12,0.74]], 0.09, false, true)
                 else:
                     _pillar(stones, Vector3(post,0,z), Vector2(0.24,0.24), [[neck,0.04,0.7], [foot,0.06,0.6]], 0.09, false, true)
-                # A corbel carries the deck out over the way.
-                var reach := minf(0.75, neck-foot-0.1)
-                for side: float in [-1.0, 1.0]:
-                    if side < 0.0:
-                        _quad(stones, _corners([[Vector3(near+0.1,neck,z-0.1),1.0],[Vector3(post,neck,z-0.1),0.8],[Vector3(post,neck-reach,z-0.1),0.62],[Vector3(near+0.34,neck-0.16,z-0.1),0.85]], 0, 1), Vector3.FORWARD)
-                    else:
-                        _quad(stones, _corners([[Vector3(near+0.34,neck-0.16,z-0.1),0.7],[Vector3(near+0.34,neck-0.16,z+0.1),0.7],[Vector3(post,neck-reach,z+0.1),0.5],[Vector3(post,neck-reach,z-0.1),0.5]], 2, 1), Vector3.LEFT)
+                if not compact:
+                    # A corbel carries the deck out over the way.
+                    var reach := minf(0.75, neck-foot-0.1)
+                    _quad(stones, _corners([[Vector3(near+0.1,neck,z-0.1),1.0],[Vector3(post,neck,z-0.1),0.8],[Vector3(post,neck-reach,z-0.1),0.62],[Vector3(near+0.34,neck-0.16,z-0.1),0.85]], 0, 1), Vector3.FORWARD)
+                    _quad(stones, _corners([[Vector3(near+0.34,neck-0.16,z-0.1),0.7],[Vector3(near+0.34,neck-0.16,z+0.1),0.7],[Vector3(post,neck-reach,z+0.1),0.5],[Vector3(post,neck-reach,z-0.1),0.5]], 2, 1), Vector3.LEFT)
                 if under.is_empty():
                     _shade(Vector3(post-0.1, foot+0.1, z), 1.3, 1.2)
                     _sprout(Vector3(post-0.3, foot+0.1, z), 0.7)
             for i in range(places.size()-1):
-                _arch(stones, post-0.17, far-0.05, places[i]+0.2, places[i+1]-0.2, top-DECK, minf(0.95, (places[i+1]-places[i])*0.26))
+                _arch(stones, post-0.17, far-0.05, places[i]+0.2, places[i+1]-0.2, top-DECK, minf(0.95, (places[i+1]-places[i])*0.26), 4 if compact else 6)
             var tall: float = 0.75 if part[3] == "tower" else 0.45
-            var count := maxi(1, int((z1-z0)/1.65))
+            var count := maxi(1, int((z1-z0)/(3.3 if compact else 1.65)))
             for i in range(count):
                 _pillar(stones, Vector3(far-0.15, 0, z0+(z1-z0)*(i+0.5)/count), Vector2(0.15,0.32), [[top+tall,-0.04,1.15], [top,0.0,0.72]], 0.05, true, true)
         # The painted cap stones mark the edge the hero sees, round its corner.
@@ -1058,10 +1060,9 @@ func _posts(z0: float, z1: float, under: Array) -> Array:
     return out
 
 # The wall between two posts: straight above, hollowed to an arch below.
-func _arch(tool: SurfaceTool, x0: float, x1: float, z0: float, z1: float, top: float, tall: float) -> void:
+func _arch(tool: SurfaceTool, x0: float, x1: float, z0: float, z1: float, top: float, tall: float, steps: int) -> void:
     if z1-z0 < 0.6:
         return
-    var steps := 6
     var low := func(k: int) -> Vector3:
         var t := absf(2.0*k/steps-1.0)
         return Vector3(x0, top-0.14-(tall-0.14)*(1.0-sqrt(maxf(0.0, 1.0-t*t))), lerpf(z0, z1, float(k)/steps))

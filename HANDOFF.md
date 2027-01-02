@@ -1,5 +1,8 @@
 # HANDOFF — AntiKnight állás (2026-12-31)
 
+## Folyamatban
+- Ág: `size/paving-form-512` (nincs a mainen) — a paving_form textúrák 512-es méretkorlátja, 11 importfájlban. Szemre ellenőrizendő: 3. és 14. pálya.
+
 ## Folyamatban: 3D-modellek a 3D nézetben (munkaág, mainen NINCS)
 - Kész: 39 modell `assets/figures/` (csere: `python3 -I tools/import_figures.py assets/figures <név>.glb`), `scripts/figure.gd`, `assets/materials/figure*.gdshader*`; bekötve: `painted_foe.gd`, `captain.gd`, `pickup.gd`, `gimmick.gd` (kapu, bokor), `gimmicks.gd` (fáklya), `warm_up.gd`. 2D-ben a képek maradnak.
 - Helyben zöld: `foes_smoke` side=0/1, `captains_smoke` (1. pálya), `world_art_smoke`.

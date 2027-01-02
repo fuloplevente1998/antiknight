@@ -4,7 +4,7 @@
 - Kész: 39 modell `assets/figures/` (csere: `python3 -I tools/import_figures.py assets/figures <név>.glb`), `scripts/figure.gd`, `assets/materials/figure*.gdshader*`; bekötve: `painted_foe.gd`, `captain.gd`, `pickup.gd`, `gimmick.gd` (kapu, bokor), `gimmicks.gd` (fáklya), `warm_up.gd`. 2D-ben a képek maradnak.
 - Helyben zöld: `foes_smoke` side=0/1, `captains_smoke` (1. pálya), `world_art_smoke`.
 - Mind a 33 alak játékbeli képen átnézve, rendben; kapu és fáklya a hős felé fordítva. Hátravan: bokor és felvehető tárgyak közeli képe; méretcsökkentés; CODEMAP.
-- Lidérc (wisp) 3D-ben: modell helyett effekt (izzó mag, lángnyelvek, szikrák); 2D-ben marad a kép. Levi kérte.
+- Lidérc (wisp) 3D-ben: modell helyett effekt (izzó mag, lángnyelvek, szikrák); 2D-ben marad a kép. Codex csinálja.
 
 ## Döntött
 - Név: **AntiKnight**, csomag `com.fultechstudios.antiknight` (teszt: `.preview`).
@@ -41,10 +41,10 @@
 - Képhiba-tesztek a build előtt; hibánál nem készül APK (`android-build.yml`).
 
 ## Következő
-1. Levi próbája a 0.2.2-vel: ÖNTESZT, akadások; a 3. pálya közepén jelzett
-   lagg oka nincs igazolva (szkriptidő és rajzhívás ott nem ugrik ki).
-2. KÉSŐBB, nagy munka (Levi kérte): a 3D-ben az új ellenfelek, kapitányok és
-   felvehetők csak kivágott képek → valódi 3D forma kell.
+1. Lidérc 3D-effekt: Codex (Sol 6.2 vezet, Astra 6.3 High rajzol), ág
+   `codex/liderc-3d`, feladat: `docs/codex/LIDERC-3D.md`.
+2. Levi próbája a 0.2.3-mal: önteszt; a 3. pálya közepi lagg oka nincs igazolva.
+3. Gyengébb modellek javítása: denevér, farkasember, 9. és 14. kapitány.
 
 ## Tudni kell
 - `tools/ground_side_props.py` egyszer futott le a képeken, újra NE.
